@@ -43,7 +43,7 @@ which one, with its install line above. Do not work around a missing CLI.
 | --- | --- | --- |
 | `bd version` is below 1.3.0 | an old `bd` is first on `PATH` | `brew upgrade beads`, then `hash -r` |
 | `validate-plan` warns: "bd doctor produced no JSON" | `bd doctor` cannot run in this beads mode (its stderr follows the message, for example `proxy.doctor.unsupported` in proxied-server mode) | run beads in server mode; report the stderr to the lead |
-| `validate-plan` exits 2: "origin/<branch>:<plan> is missing" | the plan file is not pushed to the phase's integration branch | push the plan file and `.atm-bd/phase-<x>.toml` to it, or pass `--index` |
+| `validate-plan` exits 2: "origin/<branch>:<plan> is missing" | the plan or phase file is not pushed to `plan/phase-<x>` | push both files to that plan branch, or pass `--index` |
 | `validate-plan` exits 5: "metadata.integration_branch is …; .atm-bd/phase-<x>.toml names …" | the phase root's integration branch is missing or differs from the phase file | `bd update <root> --set-metadata integration_branch=<branch>` |
 | `bd doctor` reports an error | the beads database is unhealthy | report the check to the user; never import into or dispatch from it |
 | `sc-compose render` rejects `autoescape` or `}}}` | an XML or markdown template given to `sc-compose` | render those with `atm compose`; `sc-compose` is for the JSON templates |
