@@ -402,7 +402,7 @@ else:
 
 
 class LivePlan(Repo):
-    """Without --index the plan file comes from the phase file's integration branch, never from a fixed base."""
+    """Without --index the phase and plan files come from the plan branch."""
 
     def setUp(self):
         super().setUp()
@@ -412,13 +412,13 @@ class LivePlan(Repo):
         git(self.repo, "add", "-A")
         git(self.repo, "commit", "-qm", "config")
         git(self.repo, "push", "-q", "origin", "main")
-        git(self.repo, "checkout", "-qb", "integrate/phase-t")
+        git(self.repo, "checkout", "-qb", "plan/phase-t")
         plan = self.repo / "plans/phase-t.jsonl"
         plan.parent.mkdir(parents=True)
         plan.write_text(lines(PLAN))
         git(self.repo, "add", "-A")
         git(self.repo, "commit", "-qm", "plan")
-        git(self.repo, "push", "-q", "origin", "integrate/phase-t")
+        git(self.repo, "push", "-q", "origin", "plan/phase-t")
         git(self.repo, "checkout", "-q", "main")
         bin_dir.mkdir()
         (bin_dir / "bd").write_text(FAKE_BD)
@@ -430,7 +430,7 @@ class LivePlan(Repo):
         self.beads.write_text(json.dumps(beads))
         return self.run_vp(*(args or ("--phase", "t")), env={**self.env, **env})
 
-    def test_reads_the_plan_from_the_integration_branch(self):
+    def test_reads_phase_and_plan_from_plan_branch(self):
         out = self.live()
         self.assertEqual((out.returncode, out.stdout), (0, "plan valid: 2 sprints\n"), out.stderr)
         self.assertEqual(self.live(VALID, "--root", "x-phase-t").returncode, 0)
@@ -479,11 +479,29 @@ class LivePlan(Repo):
         self.assertIn("x-phase-t: integration_branch: Field required", out.stdout)
 
     def test_plan_missing_on_the_branch_cannot_run(self):
-        (self.repo / ".atm-bd/phase-t.toml").write_text(TOML.replace("integrate/phase-t", "integrate/phase-u"))
-        git(self.repo, "push", "-q", "origin", "main:refs/heads/integrate/phase-u")
+        git(self.repo, "push", "-q", "origin", "main:refs/heads/plan/phase-t", "--force")
         out = self.live()
         self.assertEqual(out.returncode, 2)
-        self.assertIn("origin/integrate/phase-u:plans/phase-t.jsonl is missing", out.stderr)
+        self.assertIn("origin/plan/phase-t:plans/phase-t.jsonl is missing", out.stderr)
+
+    def test_primary_checkout_needs_no_phase_file(self):
+        (self.repo / ".atm-bd/phase-t.toml").unlink()
+        out = self.live()
+        self.assertEqual(out.returncode, 0, out.stderr)
+
+    def test_artifact_check_uses_published_phase_and_plan(self):
+        plan = self.base / "expected.jsonl"
+        plan.write_text(lines(PLAN))
+        (self.repo / ".atm-bd/phase-t.toml").unlink()
+        script = ROOT / "scripts" / "check-phase-artifact"
+        out = run_subprocess([str(script), "--root", "x-phase-t", "--index", str(plan)],
+                             cwd=self.repo, capture_output=True, text=True, env=self.env)
+        self.assertEqual(out.returncode, 0, out.stderr)
+        plan.write_text(lines([{"sprint": "different"}]))
+        out = run_subprocess([str(script), "--root", "x-phase-t", "--index", str(plan)],
+                             cwd=self.repo, capture_output=True, text=True, env=self.env)
+        self.assertEqual(out.returncode, 5)
+        self.assertIn("published plan file differs", out.stderr)
 
     def test_doctor_problems_are_warnings(self):
         why = "proxy.doctor.unsupported: doctor is not supported in proxied-server mode"

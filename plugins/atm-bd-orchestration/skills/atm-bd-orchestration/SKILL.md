@@ -126,8 +126,7 @@ Only the legacy `templates.dev_fix` key is tolerated in addition to those six.
 | `policy_path` | `qa-template`, `dev-template`, `fix-assignment`, `schema-reviewer-assignment` |
 | `reviewers_round1` | `qa-template` (sprint reviews) |
 
-There is no base-branch key: `validate-plan` reads the plan file from the
-`integration_branch` the phase file `.atm-bd/phase-<x>.toml` names.
+`validate-plan` reads the phase and plan files from `plan/phase-<x>`.
 
 ## Roles
 
@@ -294,7 +293,7 @@ No dev bead is dispatched until the plan passes review.
 2. Generate the initial phase diagram before review:
    `.claude/skills/sprint-review/scripts/sprint-review --root <root>`
    writes `<plans_dir>/phase-<x>/phase-<x>-dag.html`; the script never commits
-   or pushes. The phase integration branch must contain the plan file
+   or pushes. The phase plan branch `plan/phase-<x>` must contain the plan file
    `<plans_dir>/phase-<x>.jsonl`, the phase file `.atm-bd/phase-<x>.toml` and
    that DAG, committed together and pushed by the planner. Do not open the
    diagram unless `--view` was requested and Wyvern is available.
@@ -391,8 +390,7 @@ Close a sprint container when every child is closed (`bd children <sprint>
 After every bead write, run `.claude/skills/atm-beads/scripts/validate-plan --phase <x>`. On any problem,
 stop dispatching and report it to the user; never repair the graph
 (`bd dep`, `--parent`) beyond adding a dependency discovered in motion. A DAG problem is fixed by replanning: edit
-the plan file in a `/sc-git-worktree` branch off the root's
-`integration_branch` and merge the plan PR into it. While a phase is in motion its sprint set is frozen; the lead only adds
+the plan file on `plan/phase-<x>`; after plan review passes, merge its PR into the trunk, then merge the trunk into the integration branch before dispatch. While a phase is in motion its sprint set is frozen; the lead only adds
 dependencies: to fix beads created during the phase, and any dependency
 discovered in motion (a blocker refusal names it), sprint beads included,
 with `bd dep add <bead> --blocked-by <blocker>`. A discovered dependency
@@ -494,8 +492,9 @@ atm task assign <agent> --task-id <bead> \
   `sprint_index_common.load_phase_config(repo, phase)["templates"][purpose]`;
   pass that repository-root-relative path unchanged. The dispatch table names
   the purpose for each ready bead; never substitute a literal default filename.
-- Before the first dispatch of a phase, create the root's `integration_branch`
-  from the base branch and push it.
+- Before first dispatch, merge the plan branch PR into the trunk after plan review passes; create the
+  root's `integration_branch` from that trunk or merge the trunk into the existing
+  integration branch, then push it.
 - For a dev or finding bead, create its branch and worktree from the current
   top of its stack (its `pr_target` or a descendant of it), passed as the
   assignment's `pr_target`: `git fetch origin && git worktree add -b <branch> <worktree>
