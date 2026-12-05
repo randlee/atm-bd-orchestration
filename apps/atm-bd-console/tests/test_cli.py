@@ -138,9 +138,9 @@ def test_default_phase_skips_closed_root_and_uses_newest_open(tmp_path, monkeypa
     older = phase_dir / "phase-old.toml"
     newer = phase_dir / "phase-new.toml"
     latest_closed = phase_dir / "phase-closed.toml"
-    older.write_text('root = "atm-phase-old"')
-    newer.write_text('root = "atm-phase-new"')
-    latest_closed.write_text('root = "atm-phase-closed"')
+    older.write_text('[plugin]\nroot = "atm-phase-old"')
+    newer.write_text('[plugin]\nroot = "atm-phase-new"')
+    latest_closed.write_text('[plugin]\nroot = "atm-phase-closed"')
     os.utime(older, ns=(1_000, 1_000))
     os.utime(newer, ns=(2_000, 2_000))
     os.utime(latest_closed, ns=(3_000, 3_000))
@@ -157,8 +157,8 @@ def test_default_phase_skips_closed_root_and_uses_newest_open(tmp_path, monkeypa
 def test_default_phase_all_closed_lists_each_phase_and_root(tmp_path, monkeypatch) -> None:
     phase_dir = tmp_path / ".atm-bd"
     phase_dir.mkdir()
-    (phase_dir / "phase-old.toml").write_text('root = "atm-phase-old"')
-    (phase_dir / "phase-new.toml").write_text('root = "atm-phase-new"')
+    (phase_dir / "phase-old.toml").write_text('[plugin]\nroot = "atm-phase-old"')
+    (phase_dir / "phase-new.toml").write_text('[plugin]\nroot = "atm-phase-new"')
 
     class Root:
         status = SprintState.CLOSED

@@ -190,14 +190,18 @@ def phase_file(repo_root: str, x: str) -> Result[PhaseFile]:
         raw = tomllib.loads(text.value)
     except tomllib.TOMLDecodeError as error:
         return Err(ParseFailed("parse_failed", str(path), str(error), f"repair the TOML in {path}"))
-    lead = raw.get("lead")
+    # The atm-bd phase file: atm-bd owns the top level, this profile's plan, root and templates are in [plugin].
+    plugin = raw.get("plugin")
+    raw = {**raw, **(plugin if isinstance(plugin, dict) else {})}
+    lead = raw.get("phase-lead")
     if not isinstance(lead, str) or not lead.strip():
-        return Err(ConfigInvalid("config_invalid", "lead", repr(lead), f"set lead in {path} to a nonempty ATM identity"))
-    code_checkout = raw.get("code_checkout")
+        return Err(ConfigInvalid("config_invalid", "phase-lead", repr(lead),
+                                 f"set phase-lead in {path} to a nonempty ATM identity"))
+    code_checkout = raw.get("external_repo")
     if code_checkout is not None and (not isinstance(code_checkout, str) or not code_checkout.strip()
                                       or Path(code_checkout).is_absolute()):
-        return Err(ConfigInvalid("config_invalid", "code_checkout", repr(code_checkout),
-                                 f"set code_checkout in {path} to a repository-relative path of the code repository"))
+        return Err(ConfigInvalid("config_invalid", "external_repo", repr(code_checkout),
+                                 f"set external_repo in {path} to a repository-relative path of the code repository"))
     templates = _phase_templates(Path(repo_root), raw.get("templates"))
     if isinstance(templates, Err):
         return templates

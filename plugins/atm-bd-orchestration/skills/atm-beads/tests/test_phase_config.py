@@ -8,7 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-from phase_fixtures import TEMPLATE_DIRECTORY, TEMPLATE_NAMES, phase_data, phase_toml, run_subprocess, write_phase
+from phase_fixtures import TEMPLATE_DIRECTORY, TEMPLATE_NAMES, phase_data, phase_file_data, phase_toml, run_subprocess, write_phase
 
 SCRIPTS = Path(__file__).resolve().parents[1] / "scripts"
 sys.path.insert(0, str(SCRIPTS))
@@ -25,7 +25,7 @@ class PhaseConfigTests(unittest.TestCase):
         self.data = phase_data(lead="appointed-lead")
 
     def write(self, data):
-        self.path.write_text(phase_toml(data), encoding="utf-8")
+        self.path.write_text(phase_toml(data, "t"), encoding="utf-8")
 
     def test_explicit_lead_and_all_installed_templates(self):
         self.assertEqual(load_phase_config(self.repo, "t"), self.data)
@@ -45,7 +45,7 @@ class PhaseConfigTests(unittest.TestCase):
                 data = copy.deepcopy(self.data)
                 data["code_checkout"] = value
                 self.write(data)
-                with self.assertRaisesRegex(RuntimeError, "code_checkout: optional repository-relative path"):
+                with self.assertRaisesRegex(RuntimeError, "external_repo: optional repository-relative path"):
                     load_phase_config(self.repo, "t")
 
     def test_every_missing_blank_or_non_string_value_names_its_key(self):
@@ -107,7 +107,7 @@ class PhaseConfigTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, f"{key}: required"):
                     load_phase_config(self.repo, "t")
                 with self.assertRaisesRegex(RuntimeError, f"{key}: required"):
-                    validate_phase_config(self.repo, "t", data)
+                    validate_phase_config(self.repo, "t", phase_file_data(data, "t"))
 
     def test_unknown_top_level_key_fails_in_both_readers(self):
         data = copy.deepcopy(self.data)
@@ -116,7 +116,7 @@ class PhaseConfigTests(unittest.TestCase):
         with self.assertRaisesRegex(RuntimeError, "unknown key.*unexpected"):
             load_phase_config(self.repo, "t")
         with self.assertRaisesRegex(RuntimeError, "unknown key.*unexpected"):
-            validate_phase_config(self.repo, "t", data)
+            validate_phase_config(self.repo, "t", phase_file_data(data, "t"))
 
     def test_unknown_template_keys_and_retired_aliases_fail(self):
         for key in ("dev_assign", "fix_review", "sanity_assign", "qa_assign", "unknown"):
@@ -159,6 +159,7 @@ class PhaseConfigTests(unittest.TestCase):
         config = self.repo / ".claude/project/atm-bd-orchestration.yaml"
         config.parent.mkdir(parents=True)
         config.write_text("bead_prefix: chosen\nplans_dir: work/plans\nintegration_branch_pattern: custom/{phase}\n")
+        (self.repo / ".atm.toml").write_text('[atm]\ndefault_team = "test-team"\n')
 
     def test_init_writes_explicit_lead_and_six_defaults_without_overwrite(self):
         self.configure_repo()

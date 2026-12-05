@@ -96,15 +96,17 @@ declare these values as required variables with no defaults, so the lead fills
 them from that file (start each vars file from `.claude/skills/atm-beads/scripts/repo_config.py json`); a missing
 one fails the render. Phase-specific variables come from
 `sprint_index_common.load_phase_config(repo, phase)`: supply `lead` from that
-phase's `lead`, and use its `templates` entry for the assignment purpose.
-An optional `code_checkout` path in `.atm-bd/phase-<x>.toml` selects the code
+phase's `phase-lead`, and use its `[plugin.templates]` entry for the assignment purpose.
+An optional `external_repo` path in `.atm-bd/phase-<x>.toml` selects the code
 repository's primary checkout relative to the beads repository root. If absent,
 the code repository defaults to the beads repository. The console verifies that
 the selected path is a Git toplevel with a GitHub `origin`; phase data, beads,
 plans and console state remain in the beads repository.
-The shared phase reader requires `plan`, `root`, `integration_branch`, `lead`,
-and the `templates` table, and rejects unknown top-level keys. `code_checkout`
-is optional. An optional `team` names the ATM team that owns the phase's tasks; without it `atm-bd queues` and the console use `.atm.toml` `[atm] default_team`, never the caller's `ATM_TEAM`. The table requires `dev`, `fix`, `sanity`, `qa`,
+The phase file is the atm-bd phase file: `atm-bd verify --phase <x>` accepts it. atm-bd owns the top level
+(`phase`, `team`, `phase-lead`, `integration_branch`, optional `external_repo`); this package owns the
+`[plugin]` table (`profile`, `plan`, `root` and `[plugin.templates]`). The shared phase reader requires all of
+them except `external_repo` and rejects unknown keys. `team` names the ATM team that owns the phase's tasks,
+never the caller's `ATM_TEAM`. The templates table requires `dev`, `fix`, `sanity`, `qa`,
 `plan_review` and `review`; each points to an existing repository-relative
 file inside `.claude/skills/atm-bd-orchestration/templates/`. The phase lead
 has no repository YAML, registry-role, CLI identity or environment fallback.
@@ -121,7 +123,7 @@ Only the legacy `templates.dev_fix` key is tolerated in addition to those six.
 | `lint_command` | `dev-template`, `fix-assignment`, `dev-sanity-template` |
 | `integration_branch_pattern` | the root's `integration_branch` (`plan-root.json.j2`), then `review-template` and `plan-review-template` (`integration_branch`) |
 | `plans_dir` | `sprint_index_common.py` (`phase_path`), `sprint-report`, `sprint-review`, `plan-review-template` |
-| `code_checkout` (optional) | console Git and GitHub reads; relative to the beads repository root |
+| `external_repo` (optional) | console Git and GitHub reads; relative to the beads repository root |
 | `requirements_globs`, `adr_globs` | `plan-review-template`, `fix-assignment` |
 | `policy_path` | `qa-template`, `dev-template`, `fix-assignment`, `schema-reviewer-assignment` |
 | `reviewers_round1` | `qa-template` (sprint reviews) |
@@ -551,7 +553,7 @@ Copied from codex-orchestration and updated for beads, plus the templates
 this workflow adds. `sprint-plan.md.j2` is not carried over: the plan is
 written to beads with the `atm-beads` templates.
 This table catalogs the shipped files. Assignment dispatch uses the matching
-purpose in the phase file's `[templates]` table, including when it overrides
+purpose in the phase file's `[plugin.templates]` table, including when it overrides
 one of these defaults; close and package-internal data templates retain their paths.
 
 | Template | Kind | Used by |

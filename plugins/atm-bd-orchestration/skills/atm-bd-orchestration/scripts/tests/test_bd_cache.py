@@ -216,7 +216,7 @@ def test_no_phase_uses_planning_repository_beads_dir_with_code_checkout(tmp_path
     workspace(checkout, database="configureddb")
     settings = tmp_path / ".atm-bd"
     settings.mkdir()
-    (settings / "phase-x.toml").write_text('code_checkout = "checkout"\n')
+    (settings / "phase-x.toml").write_text('external_repo = "checkout"\n')
 
     called = []
     resolve = bc.phase_settings_module.beads_directory

@@ -96,7 +96,7 @@ def test_code_checkout_override_uses_phase_path_and_explicit_github_identity(tmp
     code_root.mkdir()
     _team_config(beads_root)
     phase = beads_root / ".atm-bd" / "phase-bh.toml"
-    phase.write_text(phase.read_text().replace("[templates]", 'code_checkout = "../atm-bd-orchestration"\n\n[templates]'))
+    phase.write_text(phase.read_text().replace("[plugin]", 'external_repo = "../atm-bd-orchestration"\n\n[plugin]'))
     calls = []
 
     def fake_run(argv, _fix, *, cwd, **_kwargs):
@@ -123,7 +123,7 @@ def test_code_checkout_override_uses_phase_path_and_explicit_github_identity(tmp
 def test_failed_toplevel_read_keeps_the_original_command_error(tmp_path, monkeypatch) -> None:
     _team_config(tmp_path)
     phase = tmp_path / ".atm-bd" / "phase-bh.toml"
-    phase.write_text(phase.read_text().replace("[templates]", 'code_checkout = "../not-a-repo"\n\n[templates]'))
+    phase.write_text(phase.read_text().replace("[plugin]", 'external_repo = "../not-a-repo"\n\n[plugin]'))
 
     def fake_run(argv, _fix, **_kwargs):
         assert argv == ("git", "rev-parse", "--show-toplevel")
@@ -211,7 +211,7 @@ def test_undecodable_console_toml_is_a_typed_io_error(tmp_path) -> None:
 
 def _lead_only_phase(tmp_path) -> None:
     (tmp_path / ".atm-bd").mkdir(exist_ok=True)
-    (tmp_path / ".atm-bd" / "phase-bh.toml").write_text('lead = "fenix"\n')
+    (tmp_path / ".atm-bd" / "phase-bh.toml").write_text('phase-lead = "fenix"\n')
 
 
 def _no_team_fix(tmp_path) -> str:
@@ -227,7 +227,7 @@ def test_no_phase_team_and_no_atm_toml_names_both_lines_to_add(tmp_path) -> None
 
 def test_the_phase_team_wins_without_any_atm_toml(tmp_path) -> None:
     _lead_only_phase(tmp_path)
-    (tmp_path / ".atm-bd" / "phase-bh.toml").write_text('lead = "fenix"\nteam = "sc-compose"\n')
+    (tmp_path / ".atm-bd" / "phase-bh.toml").write_text('phase-lead = "fenix"\nteam = "sc-compose"\n')
     caller = phase_caller(tmp_path, "bh")
     assert caller == Ok(Caller("sc-compose", "fenix"))
 

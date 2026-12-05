@@ -29,7 +29,7 @@ flowchart LR
 
 Tracked `.atm-bd/<phase>.toml` names the plan file, the phase root, the
 integration branch, the phase lead and the assignment template for each
-purpose (`[templates]`: `dev`, `fix`, `sanity`, `qa`, `plan_review`,
+purpose (`[plugin.templates]`: `dev`, `fix`, `sanity`, `qa`, `plan_review`,
 `review`); `validate-plan` checks that the integration branch equals the
 root's `metadata.integration_branch`. The close hooks and the bd-cache cron
 send their escalations to that `lead`.

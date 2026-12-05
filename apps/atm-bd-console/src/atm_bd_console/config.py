@@ -100,19 +100,20 @@ class Caller:
 
 def phase_caller(root: Path, phase: str) -> Result[Caller]:
     """The ATM team and identity internal calls use for a phase: the phase file's `team`, else .atm.toml
-    `[atm] default_team`, and its `lead`. The caller's ATM_TEAM and ATM_IDENTITY never apply."""
+    `[atm] default_team`, and its `phase-lead`. The caller's ATM_TEAM and ATM_IDENTITY never apply."""
     path = root / ".atm-bd" / f"phase-{phase}.toml"
     try:
         raw = tomllib.loads(path.read_text(encoding="utf-8"))
     except FileNotFoundError:
-        return Err(NotFound("not_found", str(path), f"commit {path} with lead and team for phase {phase}"))
+        return Err(NotFound("not_found", str(path), f"commit {path} with phase-lead and team for phase {phase}"))
     except (OSError, UnicodeDecodeError) as error:
         return Err(IoFailed("io_failed", str(path), str(error), f"make {path} readable"))
     except tomllib.TOMLDecodeError as error:
         return Err(ParseFailed("parse_failed", str(path), str(error), f"repair the TOML in {path}"))
-    lead = raw.get("lead")
+    lead = raw.get("phase-lead")
     if not isinstance(lead, str) or not lead.strip():
-        return Err(ConfigInvalid("config_invalid", "lead", repr(lead), f"set lead in {path} to a nonempty ATM identity"))
+        return Err(ConfigInvalid("config_invalid", "phase-lead", repr(lead),
+                                 f"set phase-lead in {path} to a nonempty ATM identity"))
     team = raw.get("team")
     if team is None:
         fallback = _team(root)

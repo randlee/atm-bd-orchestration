@@ -1,9 +1,14 @@
+phase = "bh"
+team = "atm-dev"
+phase-lead = "fenix"
+integration_branch = "integrate/phase-bh"
+
+[plugin]
+profile = "atm_bd_console.profile:Profile"
 plan = "docs/plans/phase-bh.jsonl"
 root = "atm-phase-bh"
-integration_branch = "integrate/phase-bh"
-lead = "fenix"
 
-[templates]
+[plugin.templates]
 dev = ".claude/skills/atm-bd-orchestration/templates/dev-template.xml.j2"
 dev_fix = ".claude/skills/atm-bd-orchestration/templates/dev-fix.xml.j2"
 fix = ".claude/skills/atm-bd-orchestration/templates/fix-assignment.xml.j2"

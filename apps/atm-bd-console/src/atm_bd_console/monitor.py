@@ -126,9 +126,10 @@ def default_open_phase(repo_root: Path) -> tuple[str | None, str | None]:
                 values = tomllib.load(source)
         except (OSError, UnicodeError, tomllib.TOMLDecodeError) as error:
             return None, f"config_invalid: {path}: {error}; repair the phase file or pass --phase <id>"
-        root_id = values.get("root") if isinstance(values, dict) else None
+        plugin = values.get("plugin") if isinstance(values, dict) else None
+        root_id = plugin.get("root") if isinstance(plugin, dict) else None
         if not isinstance(root_id, str) or not root_id:
-            return None, f"config_invalid: {path}: missing root; set root in {path}"
+            return None, f"config_invalid: {path}: missing plugin.root; set root under [plugin] in {path}"
         shown = beads_source.show((root_id,))
         if isinstance(shown, Err):
             return None, f"phase {phase} root {root_id} could not be read: {shown.error.fix}"
@@ -140,6 +141,6 @@ def default_open_phase(repo_root: Path) -> tuple[str | None, str | None]:
     for path in paths:
         with path.open("rb") as source:
             values = tomllib.load(source)
-        roots.append(f"{path.name} (root {values.get('root', '<missing>')})")
+        roots.append(f"{path.name} (root {values['plugin']['root']})")
     return None, "no open phase roots; all configured phases are closed: " + ", ".join(roots) + "; pass --phase <id> after opening a phase"
 

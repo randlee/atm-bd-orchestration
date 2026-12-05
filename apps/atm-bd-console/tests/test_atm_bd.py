@@ -104,7 +104,7 @@ def test_phase_file_reads_the_real_toml_and_its_plan() -> None:
 
 def test_phase_file_retains_optional_code_checkout_path(repo: Path) -> None:
     toml = repo / TOML
-    toml.write_text(toml.read_text().replace("[templates]", 'code_checkout = "../code"\n\n[templates]'))
+    toml.write_text(toml.read_text().replace("[plugin]", 'external_repo = "../code"\n\n[plugin]'))
     result = phase_file(str(repo), "bh")
     assert isinstance(result, Ok)
     assert result.value.code_checkout == "../code"
@@ -113,10 +113,10 @@ def test_phase_file_retains_optional_code_checkout_path(repo: Path) -> None:
 @pytest.mark.parametrize("value", ['""', "42", '"/absolute/path"'])
 def test_phase_file_rejects_invalid_code_checkout(repo: Path, value: str) -> None:
     toml = repo / TOML
-    toml.write_text(toml.read_text().replace("[templates]", f"code_checkout = {value}\n\n[templates]"))
+    toml.write_text(toml.read_text().replace("[plugin]", f"external_repo = {value}\n\n[plugin]"))
     error = _err(phase_file(str(repo), "bh"))
     assert isinstance(error, ConfigInvalid)
-    assert error.key == "code_checkout"
+    assert error.key == "external_repo"
 
 
 def test_phase_file_root_comes_from_the_toml_and_sprints_from_the_plan(repo: Path) -> None:

@@ -134,12 +134,17 @@ The phase file `.atm-bd/phase-bh.toml` supplies the assignment identity and
 template paths:
 
 ```toml
+phase = "bh"
+team = "atm-dev"
+phase-lead = "solar"
+integration_branch = "integrate/phase-bh"
+
+[plugin]
+profile = "atm_bd_console.profile:Profile"
 plan = "docs/plans/phase-bh.jsonl"
 root = "atm-phase-bh"
-integration_branch = "integrate/phase-bh"
-lead = "solar"
 
-[templates]
+[plugin.templates]
 dev = ".claude/skills/atm-bd-orchestration/templates/dev-template.xml.j2"
 fix = ".claude/skills/atm-bd-orchestration/templates/fix-assignment.xml.j2"
 sanity = ".claude/skills/atm-bd-orchestration/templates/dev-sanity-template.xml.j2"
@@ -154,7 +159,7 @@ root. A leftover `dev_fix` key is ignored; any other unknown key is rejected.
 
 `root` must end in `-phase-<phase>`. `plan` must name an existing file of
 nonempty JSONL rows, `{"sprint": "<name>", "depends_on": ["<name>", ...]}`;
-`depends_on` is optional. An optional `code_checkout` gives a relative path to
+`depends_on` is optional. An optional top-level `external_repo` gives a relative path to
 the code repository. That checkout, or the repository root when it is absent,
 must be a git toplevel whose `origin` is a GitHub URL; this is checked even
 with `--github off`.

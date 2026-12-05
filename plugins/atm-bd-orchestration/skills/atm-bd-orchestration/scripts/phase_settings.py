@@ -44,9 +44,9 @@ def phase_settings(repo_root: Path, phase: str) -> PhaseSettings:
     except (OSError, UnicodeError, tomllib.TOMLDecodeError) as exc:
         raise PhaseSettingsError(f"cannot read {phase_path}: {exc}") from exc
 
-    lead = phase_data.get("lead")
+    lead = phase_data.get("phase-lead")
     if not isinstance(lead, str) or not lead.strip():
-        raise PhaseSettingsError(f"set lead in {phase_path} to a nonempty ATM identity")
+        raise PhaseSettingsError(f"set phase-lead in {phase_path} to a nonempty ATM identity")
     team = phase_data.get("team")
     if team is None:
         atm_path = root / ".atm.toml"
@@ -62,9 +62,9 @@ def phase_settings(repo_root: Path, phase: str) -> PhaseSettings:
             f"or set atm.default_team in {root / '.atm.toml'}"
         )
 
-    checkout_value = phase_data.get("code_checkout")
+    checkout_value = phase_data.get("external_repo")
     if checkout_value is not None and (not isinstance(checkout_value, str) or not checkout_value.strip()):
-        raise PhaseSettingsError(f"code_checkout in {phase_path} must be a nonempty path")
+        raise PhaseSettingsError(f"external_repo in {phase_path} must be a nonempty path")
     checkout = (root / checkout_value).resolve() if checkout_value else None
     try:
         configured_identity = repo_config.load(root).get("tool_identity", "atm-bd@tool")
