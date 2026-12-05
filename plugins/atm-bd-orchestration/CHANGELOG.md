@@ -2,6 +2,9 @@
 
 ## [Unreleased]
 
+### Changed
+- Boundary finding ids in the examples, tests and the ceremony-finding-screen agent use the sc-rust 0.15 `BND-F<NNN>` form in place of `RBQA-`.
+
 ## [0.21.0] - 2026-12-02
 
 ### Changed
