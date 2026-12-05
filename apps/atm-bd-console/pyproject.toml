@@ -9,11 +9,6 @@ authors = [{ name = "Rand Lee" }]
 requires-python = ">=3.11"
 dependencies = ["rich>=15.0.0,<16", "textual>=8.2.8,<9", "sc-observability>=1.5.0,<2", "pyyaml", "pydantic", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0", "sc-sha>=1.7.0,<2"]
 
-[project.optional-dependencies]
-# The framework the profile (lite) monitor tick runs on. Not on PyPI until the lite profile release; a profile phase
-# without it stops with a named error (monitor.route). Install from a checkout: uv tool install './apps/atm-bd-console[lite]'
-lite = ["atm-bd-types", "atm-bd-core"]
-
 [project.urls]
 Repository = "https://github.com/randlee/atm-bd-orchestration"
 Issues = "https://github.com/randlee/atm-bd-orchestration/issues"
@@ -22,7 +17,7 @@ Issues = "https://github.com/randlee/atm-bd-orchestration/issues"
 atm-bd = "atm_bd_console.cli:main"
 
 [dependency-groups]
-dev = ["pytest", "ruff", "pyright", "hatchling==1.31.0", "atm-bd-types", "atm-bd-core"]
+dev = ["pytest", "ruff", "pyright", "hatchling==1.31.0"]
 
 [build-system]
 requires = ["hatchling==1.31.0", "sc-sha>=1.7.0,<2"]
@@ -42,6 +37,4 @@ testpaths = ["tests"]
 line-length = 120
 
 [tool.uv.sources]
-atm-bd-types = { path = "../../crates/atm-bd-types", editable = true }
-atm-bd-core = { path = "../../plugins/atm-bd-orchestration/core", editable = true }
 bd-cache-rs = { git = "https://github.com/randlee/beads-cache", rev = "f57859f5c01fa463eb57ef11679e00118532c993", subdirectory = "crates/bd-cache-py" }
