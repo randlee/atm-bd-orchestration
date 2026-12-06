@@ -2,6 +2,7 @@
 from types import SimpleNamespace
 from typing import cast
 
+import pytest
 from atm_bd import phase as atm_bd_phase
 from atm_bd import plugins
 from atm_bd.profile import CoreProfile
@@ -24,6 +25,16 @@ def test_console_runs_the_console_parser_for_the_phase(monkeypatch):
     ctx = cast(PhaseContext, SimpleNamespace(config=SimpleNamespace(phase="bh"), argv=["--dry-run"]))
     assert profile.Profile().console(ctx) == 7
     assert seen == [["console", "--phase", "bh", "--dry-run"]]
+
+
+def test_cron_runs_one_monitor_tick_for_the_phase_and_fails_when_the_tick_fails(monkeypatch):
+    seen, status = [], [0, 3]
+    monkeypatch.setattr(cli, "main", lambda argv: seen.append(argv) or status.pop(0))
+    ctx = cast(PhaseContext, SimpleNamespace(config=SimpleNamespace(phase="bh"), argv=["--dry-run"]))
+    assert profile.Profile().cron(ctx) == []
+    with pytest.raises(ValueError, match="the cron tick failed"):
+        profile.Profile().cron(ctx)
+    assert seen == [["cron", "--phase", "bh", "--dry-run"]] * 2
 
 
 def test_install_gives_the_core_its_flags_and_the_skill_installer_the_rest(monkeypatch, tmp_path):

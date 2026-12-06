@@ -13,8 +13,8 @@ wheels = [
 
 [[package]]
 name = "atm-bd"
-version = "0.24.0"
-source = { git = "https://github.com/randlee/atm-bd?subdirectory=crates%2Fatm-bd-types&rev=74aec35#74aec35e61c055a5962c970cec66de5d2bad214f" }
+version = "0.25.0"
+source = { git = "https://github.com/randlee/atm-bd?subdirectory=crates%2Fatm-bd-types&rev=470281e#470281e267f7fa3d9ad1a31671aef836df3ebaac" }
 dependencies = [
     { name = "packaging" },
     { name = "pyyaml" },
@@ -47,7 +47,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "atm-bd", git = "https://github.com/randlee/atm-bd?subdirectory=crates%2Fatm-bd-types&rev=74aec35" },
+    { name = "atm-bd", git = "https://github.com/randlee/atm-bd?subdirectory=crates%2Fatm-bd-types&rev=470281e" },
     { name = "pydantic" },
     { name = "pyyaml" },
     { name = "rich", specifier = ">=15.0.0,<16" },

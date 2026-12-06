@@ -8,7 +8,7 @@ from atm_bd_types import AtmCommand
 
 
 class Profile(CoreProfile):
-    """Orchestration overrides what differs from the core defaults: install and console."""
+    """Orchestration overrides what differs from the core defaults: install, cron and console."""
 
     def install(self, ctx: PhaseContext) -> list[AtmCommand]:
         """The core install (base roles, `--rust`, the install record), then this package's rendered skills.
@@ -28,8 +28,18 @@ class Profile(CoreProfile):
             raise ValueError("atm-bd-orchestration: the skills were not installed; fix the error above and retry")
         return commands
 
+    def cron(self, ctx: PhaseContext) -> list[AtmCommand]:
+        """One headless tick of the orchestration monitor; it acts itself, so it returns no command for the core."""
+        if self._monitor("cron", ctx) != 0:
+            raise ValueError("atm-bd-orchestration: the cron tick failed; fix the error above and retry")
+        return []
+
     def console(self, ctx: PhaseContext) -> int:
+        return self._monitor("console", ctx)
+
+    @staticmethod
+    def _monitor(command: str, ctx: PhaseContext) -> int:
         from .cli import main
 
-        phase = ["--phase", ctx.config.phase] if ctx.config else []  # the console picks the open phase when none
-        return main(["console", *phase, *ctx.argv])
+        phase = ["--phase", ctx.config.phase] if ctx.config else []  # the monitor picks the open phase when none
+        return main([command, *phase, *ctx.argv])
