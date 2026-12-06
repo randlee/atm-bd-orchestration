@@ -95,7 +95,7 @@ phase-lead = "appointed-phase-lead"
 integration_branch = "integrate/phase-<x>"
 
 [plugin]
-profile = "atm_bd_console.profile:Profile"
+profile = "atm-bd-orchestration"
 plan = "<plans_dir>/phase-<x>.jsonl"
 root = "<prefix>-phase-<x>"
 

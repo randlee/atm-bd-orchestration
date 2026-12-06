@@ -140,7 +140,7 @@ phase-lead = "solar"
 integration_branch = "integrate/phase-bh"
 
 [plugin]
-profile = "atm_bd_console.profile:Profile"
+profile = "atm-bd-orchestration"
 plan = "docs/plans/phase-bh.jsonl"
 root = "atm-phase-bh"
 

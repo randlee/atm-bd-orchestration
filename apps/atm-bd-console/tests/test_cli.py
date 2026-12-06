@@ -203,6 +203,7 @@ def test_headless_and_show_do_not_load_textual(tmp_path) -> None:
     assert check.returncode == 0, check.stderr
 
 
+@pytest.mark.xfail(strict=True, reason="atm-bd 0.24.0 has no `atm-bd cron` command; it comes back when the core adds it")
 def test_installed_cron_command_runs_one_headless_tick(tmp_path) -> None:
     repo = tmp_path / "repo"
     repo.mkdir()

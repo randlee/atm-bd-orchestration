@@ -1,66 +1,35 @@
 """atm-bd-orchestration as an atm-bd profile: the `atm_bd.plugins` entry point names this class."""
 from __future__ import annotations
 
-from pathlib import Path
+import argparse
 
-# name -> the one-line summary `atm-bd --help` shows. `cli.main` owns each command's own arguments.
-COMMANDS = {
-    "queues": "show phase bead queues",
-    "console": "run the orchestration console for a phase",
-    "cron": "run one tick and exit",
-    "show": "show the last recorded snapshot of a phase",
-    "snapshot": "record one snapshot of a phase and exit",
-    "skill": "install or list atm-bd-orchestration skills",
-}
+from atm_bd.profile import CoreProfile, PhaseContext, context
+from atm_bd_types import AtmCommand
 
 
-class Profile:
-    """The PhaseProfile contract of atm-bd, for orchestration phases."""
+class Profile(CoreProfile):
+    """Orchestration overrides what differs from the core defaults: install and console."""
 
-    def name(self) -> str:
-        return "orchestration"
+    def install(self, ctx: PhaseContext) -> list[AtmCommand]:
+        """The core install (base roles, `--rust`, the install record), then this package's rendered skills.
 
-    def skill(self) -> str:
-        return "atm-bd-orchestration"
+        `--rust` and `--ref` are the core's; every other option (`--set NAME=VALUE`, `--overwrite`, `--codex`) goes
+        to the skill installer.
+        """
+        from .skill import run
 
-    def assets(self) -> Path:
-        # The skills are rendered per repository by `atm-bd skill install`, not copied: nothing to copy here.
-        return Path(__file__).parent / "profile_assets"
+        core = argparse.ArgumentParser(add_help=False)
+        core.add_argument("--rust", action="store_true")
+        core.add_argument("--ref")
+        known, skill_args = core.parse_known_args(ctx.argv)
+        core_args = [*(["--rust"] if known.rust else []), *(["--ref", known.ref] if known.ref else [])]
+        commands = super().install(context(ctx.profile, ctx.beads_repo, None, core_args))
+        if run(["--dest", str(ctx.beads_repo), *skill_args]) != 0:
+            raise ValueError("atm-bd-orchestration: the skills were not installed; fix the error above and retry")
+        return commands
 
-    def roles(self) -> dict[str, str]:
-        return {}
-
-    def languages(self) -> list[str]:
-        return []
-
-    def hooks(self) -> list:
-        return []
-
-    def crons(self) -> list:
-        return []
-
-    def validate(self, _ctx) -> list:
-        return []
-
-    def start(self, _ctx) -> None:
-        return None
-
-    def stop(self, _ctx) -> None:
-        return None
-
-    def install(self, _repo: Path):
-        return None
-
-    def verify_dev_evidence(self, _ctx, _req, _bead):
-        return None
-
-    def decide(self, _facts, _params) -> list:
-        return []
-
-    def commands(self) -> list[tuple[str, str]]:
-        return list(COMMANDS.items())
-
-    def run_command(self, name: str, argv: list[str]) -> int:
+    def console(self, ctx: PhaseContext) -> int:
         from .cli import main
 
-        return main([name, *argv])
+        phase = ["--phase", ctx.config.phase] if ctx.config else []  # the console picks the open phase when none
+        return main(["console", *phase, *ctx.argv])

@@ -195,7 +195,7 @@ class PhaseEndFindingTests(unittest.TestCase):
             template.write_text("fixture")
             (phase_dir / "phase-d.toml").write_text(
                 'phase = "d"\nteam = "test-team"\nphase-lead = "lead"\nintegration_branch = "integrate/phase-d"\n'
-                'external_repo = "../code"\n[plugin]\nprofile = "atm_bd_console.profile:Profile"\n'
+                'external_repo = "../code"\n[plugin]\nprofile = "atm-bd-orchestration"\n'
                 'plan = "plan.jsonl"\nroot = "t-phase-d"\n[plugin.templates]\n'
                 + "".join(f'{key} = "{template_path}"\n' for key in
                           ("dev", "fix", "sanity", "qa", "plan_review", "review"))
@@ -416,7 +416,7 @@ class EmbeddedFindingRecoveryTests(unittest.TestCase):
             template.write_text("fixture")
             (phase_dir / "phase-d.toml").write_text(
                 'phase = "d"\nteam = "test-team"\nphase-lead = "lead"\nintegration_branch = "integrate/phase-d"\n'
-                '[plugin]\nprofile = "atm_bd_console.profile:Profile"\nplan = "plan.jsonl"\nroot = "t-phase-d"\n'
+                '[plugin]\nprofile = "atm-bd-orchestration"\nplan = "plan.jsonl"\nroot = "t-phase-d"\n'
                 '[plugin.templates]\n'
                 + "".join(f'{key} = "{template_path}"\n' for key in ("dev", "fix", "sanity", "qa", "plan_review", "review")))
             formula_dir = phase_dir / "formula"

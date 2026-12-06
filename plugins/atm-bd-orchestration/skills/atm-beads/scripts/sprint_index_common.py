@@ -166,7 +166,7 @@ def phase_config_path(repo: Path, phase: str) -> Path:
     return Path(repo) / PHASE_DIR / f"phase-{phase}.toml"
 
 
-PROFILE = "atm_bd_console.profile:Profile"
+PROFILE = "atm-bd-orchestration"
 # The atm-bd phase file: atm-bd owns the top-level fields, the profile owns the [plugin] table.
 CORE_KEYS = {"phase", "team", "phase-lead", "integration_branch", "external_repo", "hooks", "cron", "plugin"}
 PLUGIN_KEYS = {"profile", "plan", "root", "templates"}

@@ -37,6 +37,6 @@ testpaths = ["tests"]
 line-length = 120
 
 [tool.uv.sources]
-# Until atm-bd 0.25.0 is published: the profile contract branch (randlee/atm-bd#124).
-atm-bd = { git = "https://github.com/randlee/atm-bd", rev = "07f814d", subdirectory = "crates/atm-bd-types" }
+# Until atm-bd is published: develop after the cron stack (randlee/atm-bd#151).
+atm-bd = { git = "https://github.com/randlee/atm-bd", rev = "74aec35", subdirectory = "crates/atm-bd-types" }
 bd-cache-rs = { git = "https://github.com/randlee/beads-cache", rev = "f57859f5c01fa463eb57ef11679e00118532c993", subdirectory = "crates/bd-cache-py" }

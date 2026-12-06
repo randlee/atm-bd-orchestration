@@ -36,7 +36,7 @@ def phase_data(phase="t", prefix="x", plans_dir="plans", lead="phase-lead"):
     }
 
 
-PROFILE = "atm_bd_console.profile:Profile"
+PROFILE = "atm-bd-orchestration"
 CORE_NAMES = {"lead": "phase-lead", "code_checkout": "external_repo"}
 PLUGIN_NAMES = ("plan", "root")
 
