@@ -13,9 +13,20 @@ wheels = [
 
 [[package]]
 name = "atm-bd"
+version = "0.25.0"
+source = { git = "https://github.com/randlee/atm-bd?subdirectory=crates%2Fatm-bd-types&rev=470281e#470281e267f7fa3d9ad1a31671aef836df3ebaac" }
+dependencies = [
+    { name = "packaging" },
+    { name = "pyyaml" },
+    { name = "tomlkit" },
+]
+
+[[package]]
+name = "atm-bd-orchestration"
 version = "0.21.0"
 source = { editable = "." }
 dependencies = [
+    { name = "atm-bd" },
     { name = "pydantic" },
     { name = "pyyaml" },
     { name = "rich" },
@@ -26,16 +37,8 @@ dependencies = [
     { name = "textual" },
 ]
 
-[package.optional-dependencies]
-lite = [
-    { name = "atm-bd-core" },
-    { name = "atm-bd-types" },
-]
-
 [package.dev-dependencies]
 dev = [
-    { name = "atm-bd-core" },
-    { name = "atm-bd-types" },
     { name = "hatchling" },
     { name = "pyright" },
     { name = "pytest" },
@@ -44,8 +47,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "atm-bd-core", marker = "extra == 'lite'", editable = "../../plugins/atm-bd-orchestration/core" },
-    { name = "atm-bd-types", marker = "extra == 'lite'", editable = "../../crates/atm-bd-types" },
+    { name = "atm-bd", git = "https://github.com/randlee/atm-bd?subdirectory=crates%2Fatm-bd-types&rev=470281e" },
     { name = "pydantic" },
     { name = "pyyaml" },
     { name = "rich", specifier = ">=15.0.0,<16" },
@@ -55,51 +57,14 @@ requires-dist = [
     { name = "sc-sha", specifier = ">=1.7.0,<2" },
     { name = "textual", specifier = ">=8.2.8,<9" },
 ]
-provides-extras = ["lite"]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "atm-bd-core", editable = "../../plugins/atm-bd-orchestration/core" },
-    { name = "atm-bd-types", editable = "../../crates/atm-bd-types" },
     { name = "hatchling", specifier = "==1.31.0" },
     { name = "pyright" },
     { name = "pytest" },
     { name = "ruff" },
 ]
-
-[[package]]
-name = "atm-bd-core"
-version = "0.3.0"
-source = { editable = "../../plugins/atm-bd-orchestration/core" }
-dependencies = [
-    { name = "atm-bd-types" },
-    { name = "bd-cache-rs" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "atm-bd-types", editable = "../../crates/atm-bd-types" },
-    { name = "bd-cache-rs", git = "https://github.com/randlee/beads-cache?subdirectory=crates%2Fbd-cache-py&rev=f57859f5c01fa463eb57ef11679e00118532c993" },
-]
-
-[[package]]
-name = "atm-bd-types"
-version = "0.4.0"
-source = { editable = "../../crates/atm-bd-types" }
-
-[package.metadata]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "pyright", extras = ["nodejs"], specifier = "==1.1.414" },
-    { name = "pytest", specifier = "==9.1.1" },
-    { name = "ruff", specifier = "==0.17.0" },
-]
-
-[[package]]
-name = "bd-cache-rs"
-version = "0.1.0"
-source = { git = "https://github.com/randlee/beads-cache?subdirectory=crates%2Fbd-cache-py&rev=f57859f5c01fa463eb57ef11679e00118532c993#f57859f5c01fa463eb57ef11679e00118532c993" }
 
 [[package]]
 name = "colorama"
@@ -576,6 +541,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/00/21/39a76b01bd5eea82a04baaca7580e105d8c59450df03998345bb2cfb307b/textual-8.2.8.tar.gz", hash = "sha256:3f106a9fbc73e39dd266c9712432087de78a6d644084c7c241d6a25c3169115b", size = 1860502, upload-time = "2026-06-30T06:51:24.495Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/fb/be/35261223d9416a0751cdff1c7b4a6f881387218a12d439fe22fefebc8c04/textual-8.2.8-py3-none-any.whl", hash = "sha256:267375fd402dc8d981457212efa71f0e3365fd17bba144ba9bb3ed7563cb374a", size = 731418, upload-time = "2026-06-30T06:51:26.364Z" },
+]
+
+[[package]]
+name = "tomlkit"
+version = "0.15.3"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/c9/85/4a7c68111c057a6498f5bc721ef93b388b420bb31d7020759f18a5f0c2ec/tomlkit-0.15.3.tar.gz", hash = "sha256:b3c3020ec1a4bd469d12e31fb4da938e7f6ba758cdbec3fd9047db63120eaf81", size = 204435, upload-time = "2026-11-24T07:21:10.422Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c3/49/6b0a22e69c844c0b18cb66c206bdd791693d0cf845badc5f84e6448f2192/tomlkit-0.15.3-py3-none-any.whl", hash = "sha256:a83ce6de3b648e68dd9b50aabadad749ba823eb58b1d026f3c0a283c4767a9c1", size = 55467, upload-time = "2026-11-24T07:21:11.239Z" },
 ]
 
 [[package]]

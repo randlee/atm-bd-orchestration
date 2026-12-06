@@ -10,10 +10,11 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+import tomllib
 from typing import TypedDict
 
 import repo_config
-from sprint_index_common import DEFAULT_TEMPLATES, phase_config_path, validate_phase_config
+from sprint_index_common import DEFAULT_TEMPLATES, PROFILE, phase_config_path, validate_phase_config
 
 
 class InitConfig(TypedDict):
@@ -30,6 +31,7 @@ def main(argv: list[str]) -> int:
     create = commands.add_parser("init", help="write new phase settings; never overwrite an existing phase")
     create.add_argument("--phase", required=True)
     create.add_argument("--lead", required=True, help="the appointed lead for this phase")
+    create.add_argument("--team", help="the ATM team the phase runs in; default: .atm.toml [atm] default_team")
     args = parser.parse_args(argv)
     repo = repo_config.repo_root()
     path = phase_config_path(repo, args.phase)
@@ -43,13 +45,24 @@ def main(argv: list[str]) -> int:
         "lead": args.lead,
         "templates": dict(DEFAULT_TEMPLATES),
     }
-    validate_phase_config(repo, args.phase, data)
-    scalars = "".join(f"{key} = {json.dumps(value, ensure_ascii=False)}\n"
-                      for key, value in data.items() if key != "templates")
-    templates = "".join(f"{key} = {json.dumps(value)}\n" for key, value in data["templates"].items())
+    team = args.team
+    if team is None:
+        atm_toml = repo / ".atm.toml"
+        team = (tomllib.loads(atm_toml.read_text(encoding="utf-8")) if atm_toml.exists() else {}).get(
+            "atm", {}).get("default_team")
+    if not isinstance(team, str) or not team.strip():
+        raise RuntimeError(f"pass --team <ATM team>, or set atm.default_team in {repo / '.atm.toml'}")
+    core = {"phase": args.phase, "team": team, "phase-lead": data["lead"],
+            "integration_branch": data["integration_branch"]}
+    plugin = {"profile": PROFILE, "plan": data["plan"], "root": data["root"]}
+    validate_phase_config(repo, args.phase, {**core, "plugin": {**plugin, "templates": data["templates"]}})
+
+    def table(values: dict[str, str]) -> str:
+        return "".join(f"{key} = {json.dumps(value, ensure_ascii=False)}\n" for key, value in values.items())
+
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("x", encoding="utf-8") as stream:
-        stream.write(scalars + "\n[templates]\n" + templates)
+        stream.write(f"{table(core)}\n[plugin]\n{table(plugin)}\n[plugin.templates]\n{table(data['templates'])}")
     print(path.relative_to(repo))
     return 0
 

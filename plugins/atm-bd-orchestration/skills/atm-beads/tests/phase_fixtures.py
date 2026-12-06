@@ -32,15 +32,33 @@ def phase_data(phase="t", prefix="x", plans_dir="plans", lead="phase-lead"):
         "integration_branch": f"integrate/phase-{phase}",
         "lead": lead,
         "templates": {key: str(TEMPLATE_DIRECTORY / name) for key, name in TEMPLATE_NAMES.items()},
+        "team": "test-team",
     }
 
 
-def phase_toml(data):
-    scalars = "".join(f"{key} = {json.dumps(value)}\n" for key, value in data.items() if key != "templates")
-    if "templates" not in data:
-        return scalars
-    return scalars + "\n[templates]\n" + "".join(
-        f"{key} = {json.dumps(value)}\n" for key, value in data["templates"].items())
+PROFILE = "atm-bd-orchestration"
+CORE_NAMES = {"lead": "phase-lead", "code_checkout": "external_repo"}
+PLUGIN_NAMES = ("plan", "root")
+
+
+def phase_file_data(data, phase=None):
+    """The atm-bd phase file table for `data`, which is keyed as load_phase_config returns it."""
+    if phase is None:
+        phase = str(data.get("root") or "").rpartition("-phase-")[2] or "t"
+    plugin = {"profile": PROFILE, **{key: data[key] for key in (*PLUGIN_NAMES, "templates") if key in data}}
+    return {"phase": phase, **{CORE_NAMES.get(key, key): value for key, value in data.items() if key not in plugin},
+            "plugin": plugin}
+
+
+def phase_toml(data, phase=None):
+    def table(values):
+        return "".join(f"{key} = {json.dumps(value)}\n" for key, value in values.items() if not isinstance(value, dict))
+
+    file_data = phase_file_data(data, phase)
+    text = f"{table(file_data)}\n[plugin]\n{table(file_data['plugin'])}"
+    if "templates" in data:
+        text += f"\n[plugin.templates]\n{table(data['templates'])}"
+    return text
 
 
 def install_templates(repo):

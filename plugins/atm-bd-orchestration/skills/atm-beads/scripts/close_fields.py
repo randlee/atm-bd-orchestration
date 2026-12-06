@@ -31,7 +31,7 @@ def is_fix_bead(bead: dict) -> bool:
 
 def reassignment(root: Path, phase: str, bead: dict, config: dict) -> tuple[Path, dict]:
     meta = bead.get("metadata") or {}
-    phase_config = tomllib.loads((root / ".atm-bd" / f"phase-{phase}.toml").read_text())
+    phase_config = tomllib.loads((root / ".atm-bd" / f"phase-{phase}.toml").read_text())["plugin"]
     template = root / phase_config["templates"]["fix" if is_fix_bead(bead) else "dev"]
     values = {name: meta[name] for name in ("sprint", "stack", "pr_target", "branch")}
     values.update(task_id=bead["id"], worktree_path=meta["worktree"], phase_root=phase_config["root"],

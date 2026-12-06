@@ -86,7 +86,7 @@ class JevClientTests(unittest.TestCase):
             write_phase(repo, "x", lead=phase_lead)
             phase_path = repo / ".atm-bd" / "phase-x.toml"
             phase_text = phase_path.read_text()
-            phase_path.write_text(phase_text.replace("\n[templates]", '\nteam = "phase-team"\n\n[templates]'))
+            phase_path.write_text(phase_text.replace('team = "test-team"', 'team = "phase-team"'))
             config = repo / ".claude/project/atm-bd-orchestration.yaml"
             config.parent.mkdir(parents=True)
             config.write_text(f"tool_identity: {tool_identity}\n")
@@ -173,7 +173,7 @@ class JevClientTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             repo = Path(directory)
             path = write_phase(repo, "x")
-            for invalid in ("lead = ''\n", "not valid TOML"):
+            for invalid in ("phase-lead = ''\n", "not valid TOML"):
                 with self.subTest(invalid=invalid):
                     path.write_text(invalid)
                     with patch.object(client.repo_config, "repo_root", return_value=repo), \

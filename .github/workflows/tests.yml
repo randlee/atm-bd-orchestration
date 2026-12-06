@@ -69,7 +69,7 @@ jobs:
           uv run --frozen --python '${{ steps.python.outputs.python-path }}' --with build==1.3.0 --project apps/atm-bd-console python -m build --wheel --sdist --outdir "$RUNNER_TEMP/twine-dist" apps/atm-bd-console
           uv run --frozen --python '${{ steps.python.outputs.python-path }}' --with twine==6.1.0 --project apps/atm-bd-console python -m twine check "$RUNNER_TEMP"/twine-dist/*.whl "$RUNNER_TEMP"/twine-dist/*.tar.gz
       - name: Built wheel installs from PyPI alone
-        # The repo's uv path sources hide dependencies that are not on PyPI (0.19.13 required atm-bd-core).
+        # The repo's uv sources hide dependencies that are not on PyPI.
         shell: bash
         run: |
           set -euo pipefail
@@ -161,28 +161,3 @@ jobs:
       - name: Package tests
         working-directory: plugins/atm-bd-orchestration
         run: uv run --frozen --project ../../apps/atm-bd-console python -m pytest -q -rs
-
-  atm-bd-types:
-    name: atm-bd-types crate and wheel
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
-      - uses: astral-sh/setup-uv@v5
-      - name: Rust format, clippy, tests
-        run: |
-          cargo fmt --all --check
-          cargo clippy --all-targets -- -D warnings
-          cargo clippy --all-targets --features python -- -D warnings
-          cargo test -p atm-bd-types
-      - name: Wheel tests (reply bytes, stubs, pyright strict on the lite hooks)
-        working-directory: crates/atm-bd-types
-        run: |
-          uv run --frozen --no-editable ruff check .
-          uv run --frozen --no-editable pytest -q

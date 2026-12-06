@@ -278,7 +278,7 @@ Every error names the setting or tool at fault, so paste it to Claude and ask fo
 | You see | It means | Fix |
 | --- | --- | --- |
 | `--phase <phase> is required` | No phase given | Add `--phase <x>`; lowercase letters and digits only |
-| `` `set lead in <repo>/.atm-bd/phase-<x>.toml to a nonempty ATM identity` config_invalid lead `` | The phase file is from an older version | Add `lead = "<member>"` and a `[templates]` table by hand. `phase-config init` never overwrites a phase file, so to recreate it, move the old one aside first |
+| `` `set phase-lead in <repo>/.atm-bd/phase-<x>.toml to a nonempty ATM identity` config_invalid phase-lead `` | The phase file is from an older version | Rename `lead` to `phase-lead`, add `phase` and `team`, and move `plan`, `root` and `[templates]` under `[plugin]` with `profile = "atm-bd-orchestration"`. `phase-config init` never overwrites a phase file, so to recreate it, move the old one aside first |
 | `config_invalid` naming a `templates.` key | A template entry is missing, unknown, or names a missing file | Keep exactly six: dev, fix, sanity, qa, plan_review, review. A leftover `dev_fix` is ignored |
 | `` `install atm-bd-orchestration into this repository` not_found <repo>/.claude/project/atm-bd-orchestration.yaml `` | No settings file for the team | Run `atm-bd skill` in the repo |
 | `not_found: install bd and retry` (or atm, git) | A tool is missing from PATH | Install it (see machine setup) |

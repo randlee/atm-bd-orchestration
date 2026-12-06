@@ -24,6 +24,7 @@ import re
 import subprocess
 import tomllib
 from pathlib import Path
+from collections.abc import Mapping
 from typing import NotRequired, TypeAlias, TypeGuard, TypedDict
 
 import repo_config
@@ -72,7 +73,7 @@ class PhaseConfig(TypedDict):
     lead: str
     templates: PhaseTemplates
     code_checkout: NotRequired[str]
-    team: NotRequired[str]
+    team: str
 
 
 class IndexSprint(TypedDict):
@@ -165,34 +166,68 @@ def phase_config_path(repo: Path, phase: str) -> Path:
     return Path(repo) / PHASE_DIR / f"phase-{phase}.toml"
 
 
+PROFILE = "atm-bd-orchestration"
+# The atm-bd phase file: atm-bd owns the top-level fields, the profile owns the [plugin] table.
+CORE_KEYS = {"phase", "team", "phase-lead", "integration_branch", "external_repo", "hooks", "cron", "plugin"}
+PLUGIN_KEYS = {"profile", "plan", "root", "templates"}
+
+
+def phase_file_fields(path: Path, phase: str, raw: Mapping[object, object]) -> dict[str, object]:
+    """The settings of an atm-bd phase file under the names this package uses.
+
+    `phase-lead` is `lead`, `external_repo` is `code_checkout`, and plan, root and templates come from `[plugin]`.
+    """
+    if "lead" in raw or "root" in raw or "templates" in raw:
+        raise RuntimeError(
+            f"{path}: this is the old phase file layout; rename lead to phase-lead and code_checkout to "
+            f'external_repo, add phase = "{phase}" and team = "<ATM team>", and move plan, root and [templates] '
+            f'under [plugin] with profile = "{PROFILE}"'
+        )
+    plugin = raw.get("plugin")
+    if not is_object_mapping(plugin):
+        raise RuntimeError(f'{path}: add a [plugin] table with profile = "{PROFILE}", plan and root')
+    problems: list[str] = []
+    unknown = sorted(str(key) for key in set(raw) - CORE_KEYS)
+    if unknown:
+        problems.append(f"unknown key(s): {', '.join(unknown)}")
+    unknown = sorted(str(key) for key in set(plugin) - PLUGIN_KEYS)
+    if unknown:
+        problems.append(f"plugin: unknown key(s): {', '.join(unknown)}")
+    if raw.get("phase") != phase:
+        problems.append(f'phase: must be "{phase}"')
+    if plugin.get("profile") != PROFILE:
+        problems.append(f'plugin.profile: must be "{PROFILE}"')
+    if problems:
+        raise RuntimeError(f"{path}: " + "; ".join(problems))
+    fields: dict[str, object] = {key: plugin[key] for key in ("plan", "root", "templates") if key in plugin}
+    for name, key in (("lead", "phase-lead"), ("team", "team"), ("integration_branch", "integration_branch"),
+                      ("code_checkout", "external_repo")):
+        if key in raw:
+            fields[name] = raw[key]
+    return fields
+
+
 def validate_phase_config(repo: Path, phase: str, raw_data: object) -> PhaseConfig:
     """Validate the complete tracked phase settings."""
     path = phase_config_path(repo, phase)
     if not is_object_mapping(raw_data):
         raise RuntimeError(f"{path}: expected a table at the top level")
-    data: dict[str, object] = {}
-    for key, value in raw_data.items():
-        if not isinstance(key, str):
-            raise RuntimeError(f"{path}: expected string keys in the top-level table")
-        data[key] = value
+    data = phase_file_fields(path, phase, raw_data)
     problems: list[str] = []
     for key in PHASE_KEYS:
         value = data.get(key)
         if not isinstance(value, str) or not value.strip():
             problems.append(f"{key}: required nonempty string")
-    unknown = set(data) - set(PHASE_KEYS) - {"lead", "templates", "code_checkout", "team"}
-    if unknown:
-        problems.append(f"unknown key(s): {', '.join(sorted(unknown))}")
     code_checkout = data.get("code_checkout")
     if "code_checkout" in data and (
         not isinstance(code_checkout, str)
         or not code_checkout.strip()
         or Path(code_checkout).is_absolute()
     ):
-        problems.append("code_checkout: optional repository-relative path to the code repository")
+        problems.append("external_repo: optional repository-relative path to the code repository")
     lead = data.get("lead")
     if not isinstance(lead, str) or not lead.strip():
-        problems.append("lead: required nonempty string")
+        problems.append("phase-lead: required nonempty string")
     templates = data.get("templates")
     if templates is None:
         problems.append("templates: required table with keys " + ", ".join(DEFAULT_TEMPLATES))
@@ -251,11 +286,10 @@ def validate_phase_config(repo: Path, phase: str, raw_data: object) -> PhaseConf
         "integration_branch": required_config_string(data, "integration_branch"),
         "lead": required_config_string(data, "lead"),
         "templates": typed_templates,
+        "team": required_config_string(data, "team"),
     }
     if "code_checkout" in data:
         result["code_checkout"] = required_config_string(data, "code_checkout")
-    if "team" in data:
-        result["team"] = required_config_string(data, "team")
     return result
 
 

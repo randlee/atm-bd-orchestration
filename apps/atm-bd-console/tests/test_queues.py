@@ -277,7 +277,7 @@ def test_phase_uses_console_phase_file_reader(monkeypatch, tmp_path: Path):
     calls = []
     phase_path = tmp_path / ".atm-bd" / "phase-bj.toml"
     phase_path.parent.mkdir(parents=True, exist_ok=True)
-    phase_path.write_text('plan = "docs/plans/phase-bj.jsonl"\nroot = "atm-phase-bj"\nintegration_branch = "integrate/phase-bj"\ncode_checkout = "../product"\n')
+    phase_path.write_text('integration_branch = "integrate/phase-bj"\nexternal_repo = "../product"\n[plugin]\nplan = "docs/plans/phase-bj.jsonl"\nroot = "atm-phase-bj"\n')
     code_root = tmp_path / "../product"
     def validate(root, checkout):
         calls.append((str(root), checkout))
@@ -545,7 +545,7 @@ def env_runner(seen):
 def test_the_phase_decides_team_identity_and_bd_database_not_the_callers_env(
         monkeypatch, tmp_path: Path, phase_line, atm_toml, team):
     (tmp_path / ".atm-bd").mkdir()
-    (tmp_path / ".atm-bd" / "phase-bj.toml").write_text(f'lead = "comps"\n{phase_line}')
+    (tmp_path / ".atm-bd" / "phase-bj.toml").write_text(f'phase-lead = "comps"\n{phase_line}')
     if atm_toml:
         (tmp_path / ".atm.toml").write_text(atm_toml)
     monkeypatch.setattr(config, "phase_caller", REAL_CALLER)
@@ -564,7 +564,7 @@ def test_the_phase_decides_team_identity_and_bd_database_not_the_callers_env(
 
 def test_no_phase_team_and_no_default_team_is_a_named_error_before_any_read(monkeypatch, tmp_path: Path, capsys):
     (tmp_path / ".atm-bd").mkdir()
-    (tmp_path / ".atm-bd" / "phase-bj.toml").write_text('lead = "comps"\n')
+    (tmp_path / ".atm-bd" / "phase-bj.toml").write_text('phase-lead = "comps"\n')
     monkeypatch.setattr(config, "phase_caller", REAL_CALLER)
     run, calls = fixed_runner()
     args = SimpleNamespace(phase=None, root=ROOT, stack=False, json=False, all=False, min_age=10, state_file=None)

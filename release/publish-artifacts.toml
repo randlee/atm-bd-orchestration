@@ -1,8 +1,8 @@
 schema_version = 1
 
 [project]
-name = "atm-bd"
-archive_prefix = "atm-bd"
+name = "atm-bd-orchestration"
+archive_prefix = "atm-bd-orchestration"
 description = "ATM and Beads orchestration console"
 homepage = "https://github.com/randlee/atm-bd-orchestration"
 license = "MIT"
@@ -14,14 +14,14 @@ os = "ubuntu-latest"
 archive = "tar.gz"
 
 [[python_packages]]
-artifact = "atm-bd"
-package = "atm-bd"
+artifact = "atm-bd-orchestration"
+package = "atm-bd-orchestration"
 manifest = "apps/atm-bd-console/pyproject.toml"
 module = "atm_bd_console"
 publish = "pypi"
 
 [[python_distributions]]
-name = "atm-bd"
+name = "atm-bd-orchestration"
 source = "apps/atm-bd-console"
 # Generic PEP517 label; the real backend is hatchling in apps/atm-bd-console/pyproject.toml.
 build_system = "setuptools"

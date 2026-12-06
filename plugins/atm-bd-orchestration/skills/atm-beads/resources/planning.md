@@ -89,12 +89,17 @@ runtime gate appears in this file.
 The tracked phase file `.atm-bd/phase-<x>.toml` holds exactly:
 
 ```toml
+phase = "<x>"
+team = "<ATM team>"
+phase-lead = "appointed-phase-lead"
+integration_branch = "integrate/phase-<x>"
+
+[plugin]
+profile = "atm-bd-orchestration"
 plan = "<plans_dir>/phase-<x>.jsonl"
 root = "<prefix>-phase-<x>"
-integration_branch = "integrate/phase-<x>"
-lead = "appointed-phase-lead"
 
-[templates]
+[plugin.templates]
 dev = ".claude/skills/atm-bd-orchestration/templates/dev-template.xml.j2"
 fix = ".claude/skills/atm-bd-orchestration/templates/fix-assignment.xml.j2"
 sanity = ".claude/skills/atm-bd-orchestration/templates/dev-sanity-template.xml.j2"

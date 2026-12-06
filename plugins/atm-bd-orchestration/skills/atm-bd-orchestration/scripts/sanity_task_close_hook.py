@@ -208,7 +208,7 @@ class Runtime:
     def lead(self):
         try:
             config = tomllib.loads((self.root / ".atm-bd" / f"phase-{self.envelope['phase']}.toml").read_text())
-            lead = config["lead"]
+            lead = config["phase-lead"]
         except (OSError, ValueError, KeyError) as error:
             raise Failure("SANITY_CLOSE.CONFIG", f"phase lead unavailable: {error}") from error
         require(isinstance(lead, str) and bool(lead.strip()), "lead", "must be a nonempty identity", "phase-lead")

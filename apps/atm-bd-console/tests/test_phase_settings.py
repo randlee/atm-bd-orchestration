@@ -23,7 +23,7 @@ def set_setting(root: Path, key: str, value: object, *, absent: bool = False) ->
     ) + "\n")
 
 
-@pytest.mark.parametrize("key", ("lead", *PHASE_TEMPLATES))
+@pytest.mark.parametrize("key", ("phase-lead", *PHASE_TEMPLATES))
 @pytest.mark.parametrize("damage", ("absent", "empty", "whitespace", "non_string"))
 def test_invalid_phase_setting_fails_launch_before_effects(phase_repo, monkeypatch, capsys, key, damage):
     values = {"absent": None, "empty": "", "whitespace": "  ", "non_string": 17}
@@ -31,7 +31,7 @@ def test_invalid_phase_setting_fails_launch_before_effects(phase_repo, monkeypat
     monkeypatch.setenv("ATM_IDENTITY", "environment-lead")
     with (phase_repo / ".claude/project/atm-bd-orchestration.yaml").open("a") as stream:
         stream.write('\nlead: "repository-lead"\n')
-    expected = key if key == "lead" else f"templates.{key}"
+    expected = key if key == "phase-lead" else f"templates.{key}"
     loaded = config.load_config(phase_repo, "bh")
     assert isinstance(loaded, Err) and isinstance(loaded.error, ConfigInvalid)
     assert loaded.error.key == expected
@@ -94,7 +94,7 @@ def test_unrecognized_template_purposes_are_rejected(phase_repo, purpose):
 
 def test_missing_templates_table_names_first_required_purpose(phase_repo):
     path = phase_repo / ".atm-bd/phase-bh.toml"
-    path.write_text(path.read_text().split("[templates]")[0])
+    path.write_text(path.read_text().split("[plugin.templates]")[0])
     result = atm_bd.phase_file(str(phase_repo), "bh")
     assert isinstance(result, Err) and isinstance(result.error, ConfigInvalid)
     assert result.error.key == "templates.dev"
@@ -128,7 +128,7 @@ def test_real_assignment_receives_phase_lead_and_configured_path(phase_repo, mon
     template = f".claude/skills/atm-bd-orchestration/templates/custom-{kind}.xml.j2"
     (phase_repo / template).write_text("custom assignment")
     set_setting(phase_repo, kind, template)
-    set_setting(phase_repo, "lead", "phase-owner")
+    set_setting(phase_repo, "phase-lead", "phase-owner")
     (phase_repo / "docs/plans/phase-bh.jsonl").write_text('{"sprint": "bh-6"}\n')
     monkeypatch.setenv("ATM_IDENTITY", "environment-owner")
     with (phase_repo / ".claude/project/atm-bd-orchestration.yaml").open("a") as stream:
@@ -200,7 +200,7 @@ esac
 
     loaded = config.load_config(phase_repo, "bh", github="off")
     assert isinstance(loaded, Ok) and loaded.value.lead == "phase-owner"
-    set_setting(phase_repo, "lead", "updated-phase-owner")
+    set_setting(phase_repo, "phase-lead", "updated-phase-owner")
     updated_template = f".claude/skills/atm-bd-orchestration/templates/updated-{kind}.xml.j2"
     (phase_repo / updated_template).write_text("updated assignment")
     set_setting(phase_repo, kind, updated_template)
@@ -214,11 +214,11 @@ esac
     assert assigned[-1][5] == "updated-phase-owner"
     assert assigned[-1][11] == updated_template
 
-    set_setting(phase_repo, "lead", None, absent=True)
+    set_setting(phase_repo, "phase-lead", None, absent=True)
     before = fake_bin.argv()
     acquired = acquire_lock(phase_repo, root.id)
     assert isinstance(acquired, Ok)
     with acquired.value as store:
         invalid, _ = runner.step(loaded.value, INITIAL_STATE, False, store)
-    assert any(isinstance(error, ConfigInvalid) and error.key == "lead" for error in invalid.errors)
+    assert any(isinstance(error, ConfigInvalid) and error.key == "phase-lead" for error in invalid.errors)
     assert fake_bin.argv() == before

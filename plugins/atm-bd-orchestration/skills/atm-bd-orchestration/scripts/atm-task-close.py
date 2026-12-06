@@ -151,7 +151,7 @@ class Hook:
             raise CloseError("VARS.INVALID", "ATM_IDENTITY is not set", "Run as the assigned ATM member.")
         config = read_config(self.root, role, values.get("verdict", ""))
         self.config = config
-        self.lead = read_toml_setting(self.root / ".atm-bd" / f"phase-{values['phase']}.toml", ("lead",))
+        self.lead = read_toml_setting(self.root / ".atm-bd" / f"phase-{values['phase']}.toml", ("phase-lead",))
         try:
             team = phase_settings.phase_settings(self.root, values["phase"]).team
         except phase_settings.PhaseSettingsError as error:

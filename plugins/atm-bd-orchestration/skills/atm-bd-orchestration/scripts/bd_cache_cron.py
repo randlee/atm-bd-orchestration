@@ -49,9 +49,10 @@ def phases(root, only=None):
                                       "run the cron module with Python 3.11 or newer")
         data = tomllib.loads(path.read_text())
         name = path.stem[len("phase-"):]
-        if data.get("root") and (only is None or name in only):
+        phase_root = (data.get("plugin") or {}).get("root")
+        if phase_root and (only is None or name in only):
             settings = phase_settings.phase_settings(root, name)
-            found[name] = {"root": data["root"], "lead": settings.lead,
+            found[name] = {"root": phase_root, "lead": settings.lead,
                            "team": settings.team, "tool_identity": settings.tool_identity}
     return found
 

@@ -104,6 +104,10 @@ def test_display_identity_rejects_package_copied_under_a_foreign_git_root(tmp_pa
     assert build.display_identity() == __version__
 
 
+# The wheel ships no script of its own: atm-bd mounts its commands. This runs the console parser the profile calls.
+VERSION_COMMAND = "from atm_bd_console.cli import main; main(['--version'])"
+
+
 @pytest.mark.skipif(which("uv") is None, reason="uv is required to build and install the test wheel")
 @pytest.mark.parametrize("dirty", [False, True])
 def test_built_wheel_keeps_git_identity_outside_a_repository(tmp_path: Path, dirty: bool) -> None:
@@ -141,12 +145,12 @@ def test_built_wheel_keeps_git_identity_outside_a_repository(tmp_path: Path, dir
     installed = Path(run("locate installed package", [str(python), "-c",
                          "import atm_bd_console; print(atm_bd_console.__file__)"]).stdout.strip())
     assert installed.is_relative_to(purelib)
-    assert run("wheel version", [str(venv / "bin" / "atm-bd"), "--version"]).stdout.strip() == expected_version
+    assert run("wheel version", [str(python), "-c", VERSION_COMMAND]).stdout.strip() == expected_version
     assert run("wheel display identity", [str(python), "-c",
                "from atm_bd_console.build import display_identity; print(display_identity())"], cwd=tmp_path).stdout.strip() == expected_display_identity
     run("sdist build", build_command("--sdist", "--out-dir", str(dist)), cwd=copied)
     run("sdist install", [*install, "--reinstall", str(next(dist.glob("*.tar.gz")))])
-    assert run("sdist version", [str(venv / "bin" / "atm-bd"), "--version"]).stdout.strip() == expected_version
+    assert run("sdist version", [str(python), "-c", VERSION_COMMAND]).stdout.strip() == expected_version
     assert run("sdist display identity", [str(python), "-c",
                "from atm_bd_console.build import display_identity; print(display_identity())"], cwd=tmp_path).stdout.strip() == expected_display_identity
 
