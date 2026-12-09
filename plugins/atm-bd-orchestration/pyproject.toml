@@ -19,4 +19,4 @@ packages = ["atm_bd_orchestration"]
 package-dir = {atm_bd_orchestration = "."}
 
 [tool.setuptools.package-data]
-atm_bd_orchestration = ["manifest.yaml", "registry.yaml", "CHANGELOG.md", ".claude-plugin/*", "config/*", "agents/*", "skills/**/*", "skills/**/.*"]
+atm_bd_orchestration = ["manifest.yaml", "registry.yaml", "CHANGELOG.md", ".claude-plugin/*", "assets/*", "config/*", "agents/*", "skills/**/*", "skills/**/.*"]

@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from test_install import QA, lock, make_repo, needs_sc_compose, run, sha, snapshot
+from test_install import QA, current_installer_tools, lock, make_repo, needs_sc_compose, run, sha, snapshot  # noqa: F401 - autouse fake atm, bd, jq
 
 cli = pytest.importorskip("atm_bd.cli", reason="the atm-bd framework is not installed; profile not verified")
 RECORD = (".atm-bd/installed.toml", ".atm-bd/python")  # the framework's record, which every atm-bd install writes
@@ -28,6 +28,16 @@ def test_the_profile_is_installed():
     from atm_bd import plugins
 
     assert plugins.specs()["atm-bd-orchestration"] == "atm_bd_orchestration.atm_bd_profile:PhaseProfile"
+
+
+def test_the_installed_roles_toml_names_an_existing_file_for_every_role():
+    import tomllib
+
+    import atm_bd_orchestration
+
+    assets = Path(atm_bd_orchestration.__file__).parent / "assets"  # where atm-bd looks: the package's assets/
+    roles = tomllib.loads((assets / "roles.toml").read_text(encoding="utf-8"))["roles"]
+    assert roles and all((assets / file).is_file() for file in roles.values()), roles
 
 
 @needs_sc_compose

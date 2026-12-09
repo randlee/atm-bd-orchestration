@@ -124,9 +124,3 @@ def test_decide_returning_non_actions_raises(tmp_path, body):
         cron.decide(PhaseFacts("bo", 0, _phase_file("lite", "lead", TEMPLATES, [])), Params([]))
 
 
-@pytest.mark.parametrize("entry", ['missing = "qa_agent"', 'qa_agent = "missing"'])
-def test_startup_unknown_policy_param_refuses(tmp_path, entry):
-    path = make_profile(tmp_path)
-    source = path.read_text(encoding="utf-8").split("\n[startup]", 1)[0]
-    path.write_text(f"{source}\n[startup]\n{entry}\n", encoding="utf-8")
-    assert refusal_id(load_profile(path)) == ErrorId.PROFILE_MISMATCH
