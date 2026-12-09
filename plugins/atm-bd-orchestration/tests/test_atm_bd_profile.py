@@ -30,6 +30,16 @@ def test_the_profile_is_installed():
     assert plugins.specs()["atm-bd-orchestration"] == "atm_bd_orchestration.atm_bd_profile:PhaseProfile"
 
 
+def test_the_installed_roles_toml_names_an_existing_file_for_every_role():
+    import tomllib
+
+    import atm_bd_orchestration
+
+    assets = Path(atm_bd_orchestration.__file__).parent / "assets"  # where atm-bd looks: the package's assets/
+    roles = tomllib.loads((assets / "roles.toml").read_text(encoding="utf-8"))["roles"]
+    assert roles and all((assets / file).is_file() for file in roles.values()), roles
+
+
 @needs_sc_compose
 def test_atm_bd_install_matches_install_py_byte_for_byte(tmp_path, capsys):
     repo = make_repo(tmp_path)
