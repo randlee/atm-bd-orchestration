@@ -1,0 +1,22 @@
+# The atm-bd profile: `atm-bd install atm-bd-orchestration` runs install.py's main() unchanged.
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "atm-bd-orchestration"
+version = "0.21.0"
+description = "atm-bd profile that installs atm-bd-orchestration"
+requires-python = ">=3.11"
+dependencies = ["atm-bd>=0.25.0", "pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0"]
+license = {text = "MIT"}
+
+[project.entry-points."atm_bd.plugins"]
+atm-bd-orchestration = "atm_bd_orchestration.atm_bd_profile:PhaseProfile"
+
+[tool.setuptools]
+packages = ["atm_bd_orchestration"]
+package-dir = {atm_bd_orchestration = "."}
+
+[tool.setuptools.package-data]
+atm_bd_orchestration = ["manifest.yaml", "registry.yaml", "CHANGELOG.md", ".claude-plugin/*", "assets/*", "config/*", "agents/*", "skills/**/*", "skills/**/.*"]

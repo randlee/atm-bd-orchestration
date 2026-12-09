@@ -13,7 +13,7 @@ from atm_bd_core.tick import tick
 from atm_bd_types import Assign, CollectError, ErrorId, FactKind, Notify, PhaseFacts, Refusal, Report, TaskFact, TaskState
 from atm_bd_core import Decision, OutcomeKind, Ports, TickResult
 
-from .helpers import STARTUP_PARAMS, LEAD, QA, Collector, Runner, dev_bead, make_primary, make_profile, ports, qa_bead
+from .helpers import AGENT_PARAMS, LEAD, QA, Collector, Runner, dev_bead, make_primary, make_profile, ports, qa_bead
 
 NOW = 1_700_000_000
 
@@ -258,7 +258,7 @@ def test_qualified_recipient_does_not_require_team(tmp_path, monkeypatch):
 
 
 def test_missing_params_report_goes_to_the_lead_once_then_stays_a_row(tmp_path):
-    make_profile(tmp_path, policy='[params]\nqa_agent = "qa-agent"\n' + STARTUP_PARAMS)
+    make_profile(tmp_path, policy='[params]\nqa_agent = "qa-agent"\n' + AGENT_PARAMS)
     make_primary(tmp_path)
     runner, collector = Runner(), Collector([qa_bead()])
     first = run(tmp_path, runner, collector)
@@ -276,7 +276,7 @@ def test_missing_params_report_goes_to_the_lead_once_then_stays_a_row(tmp_path):
 
 
 def test_unreadable_reported_keys_hold_reports_instead_of_resending(tmp_path):
-    make_profile(tmp_path, policy='[params]\nqa_agent = "qa-agent"\n' + STARTUP_PARAMS)
+    make_profile(tmp_path, policy='[params]\nqa_agent = "qa-agent"\n' + AGENT_PARAMS)
     make_primary(tmp_path)
     keys = tmp_path / "primary/.atm-bd/state/phase-bo/reported-keys.json"
     keys.parent.mkdir(parents=True)
@@ -362,7 +362,7 @@ def test_report_deduplication_uses_same_ledger_when_filename_changes(tmp_path, m
 
 
     monkeypatch.setattr(reported, "REPORTED_KEYS", "renamed-reports.json")
-    make_profile(tmp_path, policy='[params]\nqa_agent = "qa-agent"\n' + STARTUP_PARAMS)
+    make_profile(tmp_path, policy='[params]\nqa_agent = "qa-agent"\n' + AGENT_PARAMS)
     make_primary(tmp_path)
     runner, collector = Runner(), Collector([qa_bead()])
     first = run(tmp_path, runner, collector)
@@ -376,7 +376,7 @@ def test_report_deduplication_uses_same_ledger_when_filename_changes(tmp_path, m
 
 
 def test_sends_run_as_the_configured_tool_identity_without_as(tmp_path):
-    make_profile(tmp_path, policy='[params]\nqa_agent = "qa-agent"\n' + STARTUP_PARAMS)
+    make_profile(tmp_path, policy='[params]\nqa_agent = "qa-agent"\n' + AGENT_PARAMS)
     make_primary(tmp_path)
     runner = Runner()
     tick(tmp_path / "skill" / "profile.toml", "bo", tmp_path / "primary", ports=ports(runner), now=NOW,
