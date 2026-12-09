@@ -1430,8 +1430,8 @@ def test_each_role_example_renders_every_shared_template(world, role):
     hook.validate(values, role)
     if role in ("dev", "fix"):
         values = {**world.values, **values}
-    values.update(beads_dir=str(world.root / ".beads"),
-                  close_context={**values, "phase_lead": "phase-lead"})
+    values.update(beads_dir=str(world.root / ".beads"), signature="quality-mgr@my-team")
+    values.update(close_context={**values, "phase_lead": "phase-lead"})
     common = ("dev-sanity-complete.md.j2", "qa-template.xml.j2", "qa-complete.md.j2")
     names = {
         "dev": ("dev-complete.md.j2", "dev-sanity-template.xml.j2", *common, "rebase-required.xml.j2"),
