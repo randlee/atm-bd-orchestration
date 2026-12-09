@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pytest
 
-from test_install import QA, lock, make_repo, needs_sc_compose, run, sha, snapshot
+from test_install import QA, current_installer_tools, lock, make_repo, needs_sc_compose, run, sha, snapshot  # noqa: F401 - autouse fake atm, bd, jq
 
 cli = pytest.importorskip("atm_bd.cli", reason="the atm-bd framework is not installed; profile not verified")
 RECORD = (".atm-bd/installed.toml", ".atm-bd/python")  # the framework's record, which every atm-bd install writes

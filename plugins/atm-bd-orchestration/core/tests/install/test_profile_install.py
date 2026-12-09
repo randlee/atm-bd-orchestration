@@ -53,18 +53,7 @@ def test_registers_each_declared_hook_and_cron_with_runtime_launchers(tmp_path, 
 
     monkeypatch.setattr(installer.subprocess, "run", run)
     installer.install(PROFILE, tmp_path, "sample", ROOT, "0 * * * * *", "owner/repo")
-    startup = (tmp_path / ".atm.toml").read_text(encoding="utf-8")
-    assert startup.startswith(unrelated)
-    installer.set_startup(tmp_path, load_profile(PROFILE))
-    assert (tmp_path / ".atm.toml").read_text(encoding="utf-8") == startup
-    entries = tomllib.loads(startup)["startup"]
-    assert entries["unrelated"] == {"all": ["leave me alone"]}
-    params = tomllib.loads((PROFILE.parent / "policy.toml").read_text(encoding="utf-8"))["params"]
-    for agent, role in ((params["dev_agent"], "dev"), (params["qa_agent"], "qa"), (params["lead"], "lead")):
-        [line] = entries[agent]["all"]
-        assert line == (f"Your role is {role} in the lite profile. Work only from the assigned template; "
-                        "do not load the full orchestration skill. Use atm task start and atm task close as the only "
-                        "task transitions. Never write your own task bead. Run no cache commands; hooks refresh their reads.")
+    assert (tmp_path / ".atm.toml").read_text(encoding="utf-8") == unrelated  # install writes no startup entries
     config = tomllib.loads((phase_dir / "phase-sample.toml").read_text(encoding="utf-8"))
     assert config["repo"] == "owner/repo"
     path = Path(config["profile_path"])
@@ -225,16 +214,6 @@ def test_cache_requirement_uses_core_project_source(tmp_path):
         f"bd-cache-rs @ git+https://example.test/cache@{revision}#subdirectory=python/cache")
 
 
-def test_startup_uses_arbitrary_declared_policy_parameters(tmp_path):
-    policy = tmp_path / "policy.toml"
-    policy.write_text('[params]\nworker_name = "worker"\nworker_message = "instructions"\n', encoding="utf-8")
-    loaded = LoadedProfile(Profile("test", ["stage"], {}, {}, "policy.toml",
-                                   startup={"worker_name": "worker_message"}), tmp_path)
-    installer.set_startup(tmp_path, loaded)
-    assert tomllib.loads((tmp_path / ".atm.toml").read_text(encoding="utf-8"))["startup"] == {
-        "worker": {"all": ["instructions"]}}
-
-
 def test_phase_paths_remove_template_tables_and_preserve_unrelated_tables(tmp_path):
     phase_dir = tmp_path / ".atm-bd"
     phase_dir.mkdir()
@@ -259,19 +238,6 @@ def test_rewrite_rejects_invalid_input_and_output_without_modifying_original(tmp
     with pytest.raises(tomllib.TOMLDecodeError):
         installer._rewrite(path, lambda source: pytest.fail("invalid input must not be transformed"))
     assert path.read_text(encoding="utf-8") == "invalid = ["
-
-
-def test_startup_preserves_indented_nested_table(tmp_path):
-    policy = tmp_path / "policy.toml"
-    policy.write_text('[params]\nname = "worker"\nmessage = "new"\n', encoding="utf-8")
-    path = tmp_path / ".atm.toml"
-    path.write_text('[startup.worker]\nall = ["old"]\n  [startup.worker.extra]\nkeep = true\n',
-                    encoding="utf-8")
-    loaded = LoadedProfile(Profile("test", ["stage"], {}, {}, "policy.toml",
-                                   startup={"name": "message"}), tmp_path)
-    installer.set_startup(tmp_path, loaded)
-    assert tomllib.loads(path.read_text(encoding="utf-8"))["startup"]["worker"] == {
-        "all": ["new"], "extra": {"keep": True}}
 
 
 def test_empty_final_templates_header_is_removed(tmp_path):

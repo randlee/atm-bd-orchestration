@@ -79,29 +79,6 @@ def set_phase_paths(primary: Path, phase: str, manifest: Path) -> None:
     _rewrite(path, transform)
 
 
-def set_startup(primary: Path, installed: LoadedProfile) -> None:
-    """Install role instructions without changing unrelated configuration blocks."""
-    policy = tomllib.loads(installed.path(installed.profile.policy).read_text(encoding="utf-8"))
-    params = policy.get("params", {})
-    pairs = [(params.get(agent), params.get(message)) for agent, message in installed.profile.startup.items()]
-    if any(not isinstance(agent, str) or not re.fullmatch(r"[A-Za-z0-9_-]+", agent) for agent, _ in pairs):
-        raise ValueError("startup agent params must name valid identities")
-    if len({agent for agent, _ in pairs}) != len(pairs):
-        raise ValueError("startup entries must use distinct agent identities")
-    if any(not isinstance(message, str) or not message for _, message in pairs):
-        raise ValueError("startup message params must contain non-empty text")
-
-    def transform(source: str) -> str:
-        for agent, message in pairs:
-            header = f"startup.{agent}"
-            pattern = rf"(?ms)^[ \t]*\[{re.escape(header)}\][^\n]*(?:\n|\Z).*?(?=^[ \t]*\[|\Z)"
-            source = re.sub(pattern, "", source)
-            source += f"\n[{header}]\nall = [{json.dumps(message)}]\n"
-        return source
-
-    _rewrite(primary / ".atm.toml", transform, missing_ok=True)
-
-
 def cache_requirement(core: Path) -> str:
     """Use the same cache source and revision as the core project."""
     with (core / "pyproject.toml").open("rb") as source:
@@ -155,7 +132,6 @@ def install(profile_path: Path, primary: Path, phase: str, checkout: Path, expre
         raise ValueError("phase must be a single path component")
     primary = primary.resolve()
     set_repo(primary, phase, repo)
-    set_startup(primary, loaded)
     target = primary / ".atm-bd" / "install" / phase
     target.mkdir(parents=True, exist_ok=True)
     python = target / "venv" / "bin" / "python"

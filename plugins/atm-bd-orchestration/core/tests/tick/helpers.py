@@ -25,9 +25,9 @@ from atm_bd_types._native import _bead, _layer, _stack
 SHIPPED = Path(__file__).resolve().parents[1] / "fixtures" / "lite-profile"
 LEAD = "lead-agent"
 QA = "qa-agent"
-STARTUP_PARAMS = 'dev_agent = "dev-agent"\nlead = "lead-agent"\ndev_startup = "dev instructions"\nqa_startup = "qa instructions"\nlead_startup = "lead instructions"\n'
+AGENT_PARAMS = 'dev_agent = "dev-agent"\nlead = "lead-agent"\n'
 POLICY = ('[params]\nqa_agent = "qa-agent"\nqa_template = "templates/qa.xml.j2"\n'
-          'dev_template = "templates/dev.xml.j2"\nland_template = "templates/land.xml.j2"\n' + STARTUP_PARAMS)
+          'dev_template = "templates/dev.xml.j2"\nland_template = "templates/land.xml.j2"\n' + AGENT_PARAMS)
 HOOK_FILES = ["scripts/atm-bd-task-assign-hook.py", "scripts/atm-bd-task-start-hook.py",
               "scripts/atm-bd-task-hook.py"]
 TEMPLATE_FILES = ["templates/refuse.md.j2", "templates/dev-close.md.j2", "templates/qa-pass.md.j2",
