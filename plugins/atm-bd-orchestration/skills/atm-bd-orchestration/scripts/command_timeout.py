@@ -2,7 +2,7 @@
 """The one deadline for every bd, git, gh and validate-plan command the gates and the close hook run.
 
 `ATM_BD_GATE_TIMEOUT_S` sets it in seconds and wins when set; otherwise the repository key `gate_timeout_s` of
-`.claude/project/atm-bd-orchestration.yaml` applies; the default is 180. On 2026-10-20 (load 45-55 with five
+`.atm-bd/atm-bd-orchestration/config.yaml` applies; the default is 180. On 2026-10-20 (load 45-55 with five
 developers building) a fixed 30s refused three dispatches in a row with `GATE_CANNOT_RUN`.
 """
 from __future__ import annotations

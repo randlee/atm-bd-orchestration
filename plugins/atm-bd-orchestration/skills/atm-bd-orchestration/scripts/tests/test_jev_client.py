@@ -87,7 +87,7 @@ class JevClientTests(unittest.TestCase):
             phase_path = repo / ".atm-bd" / "phase-x.toml"
             phase_text = phase_path.read_text()
             phase_path.write_text(phase_text.replace("\n[templates]", '\nteam = "phase-team"\n\n[templates]'))
-            config = repo / ".claude/project/atm-bd-orchestration.yaml"
+            config = repo / ".atm-bd/atm-bd-orchestration/config.yaml"
             config.parent.mkdir(parents=True)
             config.write_text(f"tool_identity: {tool_identity}\n")
             return self.run_startup(argv, environ, repo, run)

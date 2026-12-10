@@ -368,7 +368,7 @@ class AssignmentGateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             self.assertEqual(gates.repo_timeout({}, root), 180)  # no configuration file
-            config = root / ".claude/project/atm-bd-orchestration.yaml"
+            config = root / ".atm-bd/atm-bd-orchestration/config.yaml"
             config.parent.mkdir(parents=True)
             config.write_text("gate_timeout_s: 777\n")
             self.assertEqual(gates.repo_timeout({}, root), 777)
@@ -387,7 +387,7 @@ class AssignmentGateTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp, patch.object(command_timeout, "REPO_ROOT", Path(tmp)), \
                 patch.dict(os.environ, env, clear=True), patch.object(gates, "COMMAND_TIMEOUT", gates.COMMAND_TIMEOUT), \
                 patch.object(gates, "VALIDATE_PLAN_TIMEOUT", gates.VALIDATE_PLAN_TIMEOUT):
-            config = Path(tmp) / ".claude/project/atm-bd-orchestration.yaml"
+            config = Path(tmp) / ".atm-bd/atm-bd-orchestration/config.yaml"
             config.parent.mkdir(parents=True)
             for configured, validate in ((777, 777), (200, 300)):
                 with self.subTest(gate_timeout_s=configured):

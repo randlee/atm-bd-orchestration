@@ -1,12 +1,12 @@
 # console
 
-Package sources: `apps/atm-bd-console` (`atm-bd console`, `atm-bd cron`); `.claude/project/atm-bd-orchestration.yaml`; `.atm-bd/phase-<x>.toml`. Authority: atm-core ADR-065 (time), ADR-066 (tool identity), ADR-067 (one structured log); anchors ANC-041 to ANC-050 in atm-core `docs/plans/phase-bi/anchors.json`; Rand's rulings quoted verbatim on beads atm-phase-bi.7, .9, .10, .12 and .13 (2026-10-18).
+Package sources: `apps/atm-bd-console` (`atm-bd console`, `atm-bd cron`); `.atm-bd/atm-bd-orchestration/config.yaml`; `.atm-bd/phase-<x>.toml`. Authority: atm-core ADR-065 (time), ADR-066 (tool identity), ADR-067 (one structured log); anchors ANC-041 to ANC-050 in atm-core `docs/plans/phase-bi/anchors.json`; Rand's rulings quoted verbatim on beads atm-phase-bi.7, .9, .10, .12 and .13 (2026-10-18).
 
 ## Requirements
 
 ### Identity (ADR-066)
 
-1. Every ATM message the console sends goes out as the constant address `atm-bd@tool`. The only override is one optional key, `tool_identity: <identity>@<team>`, in the repository's `.claude/project/atm-bd-orchestration.yaml`.
+1. Every ATM message the console sends goes out as the constant address `atm-bd@tool`. The only override is one optional key, `tool_identity: <identity>@<team>`, in the repository's `.atm-bd/atm-bd-orchestration/config.yaml`.
 2. The console never takes its sender from `ATM_IDENTITY`, from a flag, or from the phase file. `ATM_TEAM` may select the team the console executes against; it is never the sender's team.
 3. The environment the console sets on its own `atm` subprocesses derives from 1 and is internal; it is not an input.
 4. The `tool` team with member `atm-bd` exists before the console sends: the install creates it when missing (`atm teams add-member tool atm-bd`), and the console reports a typed startup error naming that step if the address does not resolve.

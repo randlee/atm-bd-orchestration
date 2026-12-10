@@ -136,7 +136,7 @@ while that phase is paused or complete.
 The variables are declared once, in `config/atm-bd-orchestration.yaml.j2`. The
 `required_variables` have no defaults; only `max_sanity_rounds` (default 5) and `gate_timeout_s` (default 180)
 are optional. Install renders the template strictly with the sc-compose Python wheel into
-`<repo>/.claude/project/atm-bd-orchestration.yaml` and fails, naming every
+`<repo>/.atm-bd/atm-bd-orchestration/config.yaml` and fails, naming every
 missing variable and the registry key that sets it. Skills read that file at run
 time (`skills/atm-beads/scripts/repo_config.py`).
 
@@ -187,7 +187,7 @@ registry roles, environment identity, or default templates.
 
 Before validating or pouring a new phase, run
 `.claude/skills/atm-beads/scripts/phase-config init --phase <x> --lead <appointed-lead>`.
-It needs the rendered `.claude/project/atm-bd-orchestration.yaml` first. It
+It needs the rendered `.atm-bd/atm-bd-orchestration/config.yaml` first. It
 writes the lead, the six standard template paths and repository-derived
 plan/root/branch values, refusing to overwrite an existing phase. It does not
 create the plan JSONL or `.atm.toml`. See

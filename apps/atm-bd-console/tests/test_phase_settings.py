@@ -29,7 +29,7 @@ def test_invalid_phase_setting_fails_launch_before_effects(phase_repo, monkeypat
     values = {"absent": None, "empty": "", "whitespace": "  ", "non_string": 17}
     set_setting(phase_repo, key, values[damage], absent=damage == "absent")
     monkeypatch.setenv("ATM_IDENTITY", "environment-lead")
-    with (phase_repo / ".claude/project/atm-bd-orchestration.yaml").open("a") as stream:
+    with (phase_repo / ".atm-bd/atm-bd-orchestration/config.yaml").open("a") as stream:
         stream.write('\nlead: "repository-lead"\n')
     expected = key if key == "lead" else f"templates.{key}"
     loaded = config.load_config(phase_repo, "bh")
@@ -131,7 +131,7 @@ def test_real_assignment_receives_phase_lead_and_configured_path(phase_repo, mon
     set_setting(phase_repo, "lead", "phase-owner")
     (phase_repo / "docs/plans/phase-bh.jsonl").write_text('{"sprint": "bh-6"}\n')
     monkeypatch.setenv("ATM_IDENTITY", "environment-owner")
-    with (phase_repo / ".claude/project/atm-bd-orchestration.yaml").open("a") as stream:
+    with (phase_repo / ".atm-bd/atm-bd-orchestration/config.yaml").open("a") as stream:
         stream.write('\nlead: "repository-owner"\n')
     root = replace(BEAD, id="atm-phase-bh", status=SprintState.OPEN, parent=None, labels=("phase-bh",), metadata={})
     sprint = replace(BEAD, id=SPRINT.id, status=SprintState.OPEN, parent=root.id, labels=("stage:sprint",), metadata={

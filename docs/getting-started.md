@@ -126,7 +126,7 @@ Upgrading a repo from 0.18.x to 0.19.x: rerun `atm-bd skill`, add the `.gitignor
 The installer does these things:
 
 1. It copies the orchestration skills and templates into `.claude/`, `.codex/` and `.cursor/`, and the agents into `.claude/` only, even when the team has Codex teammates. `--codex` installs `.codex/` alone.
-2. It writes the team's settings to `.claude/project/atm-bd-orchestration.yaml`, writes the role members back into `roles:` in `registry.yaml`, and records every file it wrote in `.claude/project/atm-bd-orchestration.lock.json`. `atm-bd skill` also writes an install record, `.claude/atm-bd-install.json`.
+2. It writes the team's settings to `.atm-bd/atm-bd-orchestration/config.yaml`, writes the role members back into `roles:` in `registry.yaml`, and records every file it wrote in `.claude/project/atm-bd-orchestration.lock.json`. `atm-bd skill` also writes an install record, `.claude/atm-bd-install.json`.
 3. It adds the `atm-bd` member to the separate ATM team `tool` (not your team), which the console and the bd-cache cron send notices from as `atm-bd@tool`. If it can't, the install stops with the command to run.
 4. For a `.claude` install, it adds the dev-sanity member (`roles.dev-sanity` in `registry.yaml`) to your team as a Claude Code agent on sonnet, if the team doesn't have it yet. If it can't, the install still finishes and prints `NOT DONE:` with what to do, usually the exact `atm teams add-member` command to run.
 
@@ -213,7 +213,7 @@ Two files are easy to mix up. The **sprint index**, `<plans_dir>/phase-<x>.jsonl
    - `.claude/skills/sprint-review/scripts/sprint-review --root <root>` draws the phase diagram locally.
    - `.claude/skills/atm-beads/scripts/validate-plan --phase <x>` checks the live beads. It reads the sprint index from the pushed integration branch, so it needs the push.
 7. **Switch on the hook and the crons.** Run these from the repo root before dev work starts.
-   - Register the sanity close hook, with `<prefix>` your bead id prefix and the `dev_sanity_member` from `.claude/project/atm-bd-orchestration.yaml`:
+   - Register the sanity close hook, with `<prefix>` your bead id prefix and the `dev_sanity_member` from `.atm-bd/atm-bd-orchestration/config.yaml`:
      `atm hook register task.close --phase <x> --cwd . --module .claude/skills/atm-bd-orchestration/scripts/sanity_task_close_hook.py --custom '{"task_prefix":"<prefix>-<x>-","sanity_agents":["<dev_sanity_member>"]}'`
    - Once the hook is registered, dev-sanity must close through it (the daemon close flow). In 0.19.2 the dev's close sets this on the sanity assignment (`sanity_close_mode`) by itself. With 0.19.1 the assignment still says `legacy`, so the lead tells the dev-sanity member once, by `atm send`, that the hook is on for phase `<x>` and to use the daemon flow (`.claude/agents/dev-sanity.md`, "Close first, then stack handoff").
    - Start the bd-cache cron, with the team from `.atm.toml`. It runs for the whole repo, and stops itself when no phase is active, so at each phase start check `atm cron list` and start it again when it isn't listed:
@@ -280,7 +280,7 @@ Every error names the setting or tool at fault, so paste it to Claude and ask fo
 | `--phase <phase> is required` | No phase given | Add `--phase <x>`; lowercase letters and digits only |
 | `` `set lead in <repo>/.atm-bd/phase-<x>.toml to a nonempty ATM identity` config_invalid lead `` | The phase file is from an older version | Add `lead = "<member>"` and a `[templates]` table by hand. `phase-config init` never overwrites a phase file, so to recreate it, move the old one aside first |
 | `config_invalid` naming a `templates.` key | A template entry is missing, unknown, or names a missing file | Keep exactly six: dev, fix, sanity, qa, plan_review, review. A leftover `dev_fix` is ignored |
-| `` `install atm-bd-orchestration into this repository` not_found <repo>/.claude/project/atm-bd-orchestration.yaml `` | No settings file for the team | Run `atm-bd skill` in the repo |
+| `` `install atm-bd-orchestration into this repository` not_found <repo>/.atm-bd/atm-bd-orchestration/config.yaml `` | No settings file for the team | Run `atm-bd skill` in the repo |
 | `not_found: install bd and retry` (or atm, git) | A tool is missing from PATH | Install it (see machine setup) |
 | `` `run atm teams add-member tool atm-bd --agent-type tool --model none to provision atm-bd@tool` not_found atm-bd@tool `` | The console's sender, `atm-bd` on the team `tool`, doesn't exist | Run the command it prints |
 | `io_failed` on `.atm.toml` | You launched from a subfolder, or the file is missing | `cd` to the repo root |

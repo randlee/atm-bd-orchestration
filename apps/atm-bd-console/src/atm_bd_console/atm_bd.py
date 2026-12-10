@@ -71,7 +71,7 @@ DISPATCH_KEYS: Mapping[str, str] = {
     "round": "round", "policy": "policy_path", "reviewers": "reviewers_round1",
     "sprint_bead": "sprint_bead", "carry_forward": "carry_forward",
 }
-REPO_CONFIG_PATH = ".claude/project/atm-bd-orchestration.yaml"
+REPO_CONFIG_PATH = ".atm-bd/atm-bd-orchestration/config.yaml"
 # RepoConfig field -> key in the repository configuration file; primary_checkout is repo_root (per-machine path).
 REPO_KEYS = (
     ("bead_prefix", "bead_prefix"), ("sanity_member", "dev_sanity_member"), ("qa_member", "qa_member"),
@@ -249,7 +249,7 @@ def _yaml_value(value: str) -> Any:
 
 
 def repo_config(repo_root: str) -> Result[RepoConfig]:
-    """`.claude/project/atm-bd-orchestration.yaml`; a missing key is Err(NotFound) naming it.
+    """`.atm-bd/atm-bd-orchestration/config.yaml`; a missing key is Err(NotFound) naming it.
     primary_checkout is `repo_root`, never read from the file (plan-owner ruling on atm-bh-4)."""
     path = Path(repo_root) / REPO_CONFIG_PATH
     text = _read(path, "install atm-bd-orchestration into this repository")

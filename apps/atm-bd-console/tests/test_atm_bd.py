@@ -3,7 +3,7 @@
 D2: phase_file and repo_config on copies of atm-core's real phase-bh files.
 
 tests/fixtures/beads/repo/ adapts atm-core's `.atm-bd/phase-bh.toml` with phase settings,
-`docs/plans/phase-bh.jsonl` and `.claude/project/atm-bd-orchestration.yaml` (2026-10-14).
+`docs/plans/phase-bh.jsonl` and `.atm-bd/atm-bd-orchestration/config.yaml` (2026-10-14).
 
 D3: phase() over recorded `bd --json` output of real phase-bh beads (atm-core, 2026-10-14).
 
@@ -65,7 +65,7 @@ from atm_bd_console.types import (
 REPO = Path(__file__).parent / "fixtures" / "beads" / "repo"
 TOML = ".atm-bd/phase-bh.toml"
 PLAN = "docs/plans/phase-bh.jsonl"
-CONFIG = ".claude/project/atm-bd-orchestration.yaml"
+CONFIG = ".atm-bd/atm-bd-orchestration/config.yaml"
 
 # Hand-mapped from docs/plans/phase-bh.jsonl: sprint <name> -> container atm-<name> (prefix of root atm-phase-bh).
 EXPECTED_PHASE_FILE = PhaseFile(

@@ -311,7 +311,7 @@ artifacts:
 # Installation policy/metadata
 install:
   scope: local-only  # the skills run repo-relative scripts (.claude/skills/...), so only a repo's .claude/.codex
-  hook: install.py   # renders .claude/project/atm-bd-orchestration.yaml, places and records every file
+  hook: install.py   # renders .atm-bd/atm-bd-orchestration/config.yaml, places and records every file
 
 # Runtime requirements
 requires:

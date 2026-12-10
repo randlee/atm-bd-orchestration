@@ -479,7 +479,7 @@ def test_deadline_injection_convention_matches_assignment_gates(world, monkeypat
 def test_main_applies_a_yaml_gate_timeout_written_after_import(world, monkeypatch, tmp_path):
     import command_timeout
     root = tmp_path / "yaml-root"
-    config = root / ".claude/project/atm-bd-orchestration.yaml"
+    config = root / ".atm-bd/atm-bd-orchestration/config.yaml"
     config.parent.mkdir(parents=True)
     monkeypatch.setattr(command_timeout, "REPO_ROOT", root)
     monkeypatch.delenv("ATM_BD_GATE_TIMEOUT_S", raising=False)

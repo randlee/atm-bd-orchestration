@@ -49,7 +49,7 @@ into `<dest>/.claude`, or `<dest>/.codex` with `--codex`. A destination that
 already ends in `.claude` or `.codex` is used as is. The command wraps the
 plugin's `install.py`, with the same checks and install plan, and adds manifest
 verification and the install record. Like `install.py`, it renders
-`.claude/project/atm-bd-orchestration.yaml` and provisions the `atm-bd@tool`
+`.atm-bd/atm-bd-orchestration/config.yaml` and provisions the `atm-bd@tool`
 team member. The consuming-repository prerequisites are listed in the
 [plugin README](https://github.com/randlee/atm-bd-orchestration/blob/main/plugins/atm-bd-orchestration/README.md#install).
 
@@ -84,7 +84,7 @@ provenance or signatures.
   directory; there is no walk up to the git root.
 - `--phase` is required and must match `[a-z0-9]+`.
 - `.atm.toml` must set `[atm] default_team`.
-- `.claude/project/atm-bd-orchestration.yaml`, written by `atm-bd skill`, is
+- `.atm-bd/atm-bd-orchestration/config.yaml`, written by `atm-bd skill`, is
   required by `console`, `cron`, and `snapshot`.
 - Unless `--github off` is given, `gh` must be installed and authenticated.
   Nothing checks this up front; failures appear when `gh` runs.
@@ -170,7 +170,7 @@ the key before the console starts. A missing phase file, plan file, or
 TOML or plan rows produce `parse_failed`. Console `--as` is removed; `lead` is read only from
 the phase file, with no environment or repository YAML fallback. Each tick
 reloads these phase settings. Team and QA recipients still come from
-`.atm.toml` and `.claude/project/atm-bd-orchestration.yaml`, respectively.
+`.atm.toml` and `.atm-bd/atm-bd-orchestration/config.yaml`, respectively.
 
 The console automatically assigns ready QA work using `templates.qa`. It
 passes the configured path to `atm task assign --template` and the phase lead
@@ -185,7 +185,7 @@ additional console dispatch kinds.
 Plain notifications use `atm-bd@tool` by default, independently of the lead
 used for assignments. The skill installer provisions the default tool identity.
 To use another sender, set `tool_identity: "member@team"` in
-`.claude/project/atm-bd-orchestration.yaml` and provision that identity in ATM.
+`.atm-bd/atm-bd-orchestration/config.yaml` and provision that identity in ATM.
 Environment variables and command-line flags do not select the sender; ATM
 subprocess identity and team are set from the selected sender. Failed sends
 remain visible in snapshot errors and cron error lines. Task assignments remain

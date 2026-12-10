@@ -37,7 +37,7 @@ Report each item as present, missing or wrong, quoting the evidence:
 - The agents and skills atm-bd does not ship, as listed in "One-time repo setup": `.claude/agents/quality-mgr.md`, an agent file for every name in `reviewers_round1`, `req-qa`, `arch-qa`, `plan-scope-reviewer` and `ceremony-finding-screen`, and the `sc-gh-stack` and `sc-gh-stack-view` skills.
 - These may already exist from an earlier install. Note any that do, and whether they're in the current format:
   - `.claude/skills/atm-bd-orchestration/`
-  - `.claude/project/atm-bd-orchestration.yaml`
+  - `.atm-bd/atm-bd-orchestration/config.yaml`
   - the install records `.claude/project/atm-bd-orchestration.lock.json` and `.claude/atm-bd-install.json`
   - `.atm-bd/phase-*.toml`. The current format needs nonempty `plan`, `root`, `integration_branch` and `lead`, and a `[templates]` table with dev, fix, sanity, qa, plan_review and review, each an existing file under `.claude/skills/atm-bd-orchestration/templates/`. A legacy `dev_fix` entry is tolerated; any other key is an error. `code_checkout` is optional.
 - `.gitignore` has these three lines: `.atm-bd/sanity-close/`, `.atm-bd/*.bd-cache.sqlite3*`, `.atm-bd/*.bd-cache.drain.*`.
@@ -54,7 +54,7 @@ Step 4: install (only after I approve)
 1. Create or fix `.atm.toml` (including the approved startup blocks), `.claude/agents/registry.yaml` and the beads server mode, as approved.
 2. Run `atm-bd skill` from the repo root. Add `--set name=value` for anything approved but missing from the registry. It installs the skills into `.claude`, `.codex` and `.cursor`, and the agents into `.claude` only; use no harness flag.
 3. If it fails, report the exact error and stop. Don't retry with different flags unless I say so.
-4. Show me the list of changes it prints, every `NOT DONE:` line, and the recommended `.atm.toml` block. Confirm that `.claude/project/atm-bd-orchestration.yaml` was written, that `atm-bd` is a member of the `tool` team (`atm members --team tool`), and that the dev-sanity member is on our team. If `tool_identity` is set in that file, confirm that identity exists instead of `atm-bd`. For a `NOT DONE:` line, run the command it gives only after I approve.
+4. Show me the list of changes it prints, every `NOT DONE:` line, and the recommended `.atm.toml` block. Confirm that `.atm-bd/atm-bd-orchestration/config.yaml` was written, that `atm-bd` is a member of the `tool` team (`atm members --team tool`), and that the dev-sanity member is on our team. If `tool_identity` is set in that file, confirm that identity exists instead of `atm-bd`. For a `NOT DONE:` line, run the command it gives only after I approve.
 5. Add the remaining team members (lead, quality-mgr, each dev) as approved, with the `atm teams add-member` command in "Setting up the team".
 6. Add the three `.gitignore` lines from step 2 if any are missing.
 7. If a phase file already existed, this is an upgrade: follow the upgrade paragraph in "One-time repo setup". Ask me before the step 7 hook and crons for each active phase (see step 5 below). Run `.claude/skills/atm-bd-orchestration/scripts/close_fields_backfill.py --phase <x>` once for each active phase and show me the plan it prints; add `--apply --actor <identity>` only after I approve.

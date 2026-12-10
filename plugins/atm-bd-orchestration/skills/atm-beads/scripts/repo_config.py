@@ -6,8 +6,11 @@
 # pyright: strict
 """The repository's atm-bd-orchestration configuration, read at run time.
 
-The installer renders `.claude/project/atm-bd-orchestration.yaml` in the
-consuming repository; every script reads it through `load()`. Only
+TEMPORARY: this plain-PyYAML reader stands in for sc-config; delete it (bead abd-e96) when sc-config 0.4.0 is
+published and read the same two files through sc-config instead. It reads the profile file
+`.atm-bd/atm-bd-orchestration/config.yaml` and, when present, `.atm-bd/shared.yaml` (values shared by
+every atm-bd profile), the sc-config layout. It does no layering: a key set in both files is an error.
+Every script reads the configuration through `load()`. Only
 max_sanity_rounds (5) and gate_timeout_s (180) have defaults: a missing file raises `ConfigNotFound`, a missing key raises
 `ConfigKeyMissing`, and both name the file.
 
@@ -25,7 +28,8 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Literal, TypeAlias, TypeGuard, overload
 
-RELATIVE_PATH = Path(".claude/project/atm-bd-orchestration.yaml")
+RELATIVE_PATH = Path(".atm-bd/atm-bd-orchestration/config.yaml")
+SHARED_PATH = Path(".atm-bd/shared.yaml")
 ConfigValue: TypeAlias = str | int | float | bool | None | Sequence["ConfigValue"] | dict[str, "ConfigValue"]
 
 
@@ -132,10 +136,7 @@ def repo_root(start: Path | None = None) -> Path:
     return Path(out)
 
 
-def load(repo: Path | None = None) -> RepoConfig:
-    """Load the configuration of `repo` (default: the git toplevel of the working directory)."""
-    root = Path(repo) if repo is not None else repo_root()
-    path = root / RELATIVE_PATH
+def _read_mapping(path: Path) -> dict[str, ConfigValue]:
     try:
         text = path.read_text(encoding="utf-8")
     except FileNotFoundError as exc:
@@ -150,6 +151,21 @@ def load(repo: Path | None = None) -> RepoConfig:
         raise ConfigError(f"{path}: invalid YAML: {exc}") from exc
     if not is_config_mapping(data):
         raise ConfigError(f"{path}: expected a mapping at the top level")
+    return data
+
+
+def load(repo: Path | None = None) -> RepoConfig:
+    """Load the configuration of `repo` (default: the git toplevel of the working directory)."""
+    root = Path(repo) if repo is not None else repo_root()
+    path = root / RELATIVE_PATH
+    data = _read_mapping(path)
+    shared_path = root / SHARED_PATH
+    if shared_path.is_file():
+        shared = _read_mapping(shared_path)
+        both = sorted(set(shared) & set(data))
+        if both:
+            raise ConfigError(f"{path} and {shared_path} both set {', '.join(both)}; keep each key in one file")
+        data.update(shared)
     if "lead" in data:
         raise ConfigError(f"{path}: lead belongs in .atm-bd/phase-<x>.toml; set each phase's lead and re-run the installer to remove the repository lead")
     rounds = data.setdefault("max_sanity_rounds", 5)

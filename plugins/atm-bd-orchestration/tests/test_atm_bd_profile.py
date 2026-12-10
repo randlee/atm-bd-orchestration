@@ -85,7 +85,7 @@ def test_set_wins_over_the_registry(tmp_path, capsys):
     repo = make_repo(tmp_path)
     rc, err = run_atm_bd(repo, *QA, "--set", "test_command=make check", capsys=capsys)
     assert rc == 0, err
-    assert "test_command: \"make check\"" in (repo / ".claude/project/atm-bd-orchestration.yaml").read_text()
+    assert "test_command: \"make check\"" in (repo / ".atm-bd/atm-bd-orchestration/config.yaml").read_text()
 
 
 @needs_sc_compose
