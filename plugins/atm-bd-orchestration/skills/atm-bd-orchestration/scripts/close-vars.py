@@ -222,7 +222,7 @@ def assign_command(repo: Path, values: dict, out: str) -> list[str]:
     except (RuntimeError, repo_config.ConfigError, KeyError) as error:
         raise close_fields.CloseFieldsError("CLOSE_VARS.CONFIG", f"cannot name the QA template or member: {error}",
                                             f"Fix .atm-bd/phase-{values['phase']}.toml templates.qa or qa_member in "
-                                            ".claude/project/atm-bd-orchestration.yaml.") from error
+                                            ".atm-bd/atm-bd-orchestration/config.yaml.") from error
     return [f"atm task assign {member} --task-id {values['task_id']} --template {template} --vars {out}"]
 
 

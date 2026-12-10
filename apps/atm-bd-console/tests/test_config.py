@@ -52,7 +52,7 @@ def test_notification_sender_only_uses_repo_yaml_not_environment_or_console_toml
     monkeypatch.setenv("ATM_TEAM", "source")
     result = load_config(tmp_path, "bh")
     assert isinstance(result, Ok) and result.value.notification_sender == "atm-bd@tool"
-    path = tmp_path / ".claude/project/atm-bd-orchestration.yaml"
+    path = tmp_path / ".atm-bd/atm-bd-orchestration/config.yaml"
     path.write_text('tool_identity: "notify@automation" # repo override\n')
     result = load_config(tmp_path, "bh")
     assert isinstance(result, Ok) and result.value.notification_sender == "notify@automation"
@@ -66,7 +66,7 @@ def test_notification_sender_only_uses_repo_yaml_not_environment_or_console_toml
 
 def test_invalid_repository_yaml_is_a_typed_configuration_error(tmp_path) -> None:
     _team_config(tmp_path)
-    path = tmp_path / ".claude/project/atm-bd-orchestration.yaml"
+    path = tmp_path / ".atm-bd/atm-bd-orchestration/config.yaml"
     path.write_text("tool_identity: [\n")
     result = load_config(tmp_path, "bh")
     assert isinstance(result, Err) and isinstance(result.error, ConfigInvalid)

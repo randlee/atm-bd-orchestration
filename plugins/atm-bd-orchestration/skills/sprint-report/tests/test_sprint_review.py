@@ -180,7 +180,7 @@ class PlanCheckTests(unittest.TestCase):
             run('config', 'user.name', 'Artifact test', cwd=repo)
             (repo / 'README').write_text('base')
             # a non-default plans_dir proves the check reads it from the repository configuration
-            config = repo / '.claude/project/atm-bd-orchestration.yaml'
+            config = repo / '.atm-bd/atm-bd-orchestration/config.yaml'
             config.parent.mkdir(parents=True)
             config.write_text('plans_dir: work/plans\n')
             sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'atm-beads/tests'))

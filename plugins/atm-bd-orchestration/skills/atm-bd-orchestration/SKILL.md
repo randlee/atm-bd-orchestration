@@ -87,8 +87,10 @@ each use with its verbatim error in the log or evidence and announce it the same
 
 ## Repository configuration
 
-Repository values live in one file, `.claude/project/atm-bd-orchestration.yaml`,
-which the installer renders from the consuming repository. Scripts read it at
+Repository values live in `.atm-bd/atm-bd-orchestration/config.yaml`, which
+the installer renders from the consuming repository, plus values shared by every
+atm-bd profile in `.atm-bd/shared.yaml` when it exists; a key belongs in one
+file only. Scripts read it at
 run time through
 [`.claude/skills/atm-beads/scripts/repo_config.py`](../atm-beads/scripts/repo_config.py);
 a missing file or key is a named error, never a default. Dispatch templates

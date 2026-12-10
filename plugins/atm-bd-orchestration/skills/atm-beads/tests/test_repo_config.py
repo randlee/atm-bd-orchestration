@@ -53,6 +53,18 @@ class LoadTests(unittest.TestCase):
             repo_config.load(repo)
         self.assertIn(str(repo_config.RELATIVE_PATH), str(caught.exception))
 
+    def test_shared_file_values_are_read_with_the_profile_file(self):
+        repo = make_repo(self.base, "bead_prefix: myp\n")
+        (repo / repo_config.SHARED_PATH).write_text("repo_url: https://example.invalid/r\n")
+        config = repo_config.load(repo)
+        self.assertEqual((config["bead_prefix"], config["repo_url"]), ("myp", "https://example.invalid/r"))
+
+    def test_a_key_in_both_files_is_an_error_not_an_override(self):
+        repo = make_repo(self.base, "bead_prefix: myp\n")
+        (repo / repo_config.SHARED_PATH).write_text("bead_prefix: other\n")
+        with self.assertRaisesRegex(repo_config.ConfigError, "both set bead_prefix"):
+            repo_config.load(repo)
+
     def test_non_mapping_is_rejected(self):
         repo = make_repo(self.base, "- a\n- b\n")
         with self.assertRaises(repo_config.ConfigError):

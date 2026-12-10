@@ -39,7 +39,7 @@ def setup(tmp_path):
     (root / ".atm-bd").mkdir(exist_ok=True)
     (root / ".atm-bd" / "phase-x.toml").write_text('root = "root-x"\nlead = "lead-x"\nteam = "team-x"\n')
     (root / ".atm-bd" / "phase-y.toml").write_text('root = "root-y"\nlead = "lead-y"\nteam = "team-y"\n')
-    config = root / ".claude/project/atm-bd-orchestration.yaml"
+    config = root / ".atm-bd/atm-bd-orchestration/config.yaml"
     config.parent.mkdir(parents=True)
     config.write_text("max_sanity_rounds: 5\ntool_identity: configured-bot@tools\n")
     bd = FakeBd()

@@ -211,7 +211,7 @@ def test_installed_cron_command_runs_one_headless_tick(tmp_path) -> None:
     shutil.copytree(fixtures / "docs/plans", repo / "docs/plans")
     shutil.copytree(fixtures / ".claude/skills", repo / ".claude/skills")
     (repo / ".claude/project").mkdir(parents=True)
-    shutil.copy2(fixtures / ".claude/project/atm-bd-orchestration.yaml", repo / ".claude/project/atm-bd-orchestration.yaml")
+    shutil.copy2(fixtures / ".atm-bd/atm-bd-orchestration/config.yaml", repo / ".atm-bd/atm-bd-orchestration/config.yaml")
     (repo / ".atm.toml").write_text('[atm]\ndefault_team = "atm-dev"\n', encoding="utf-8")
     (repo / ".atm-bd/console.toml").write_text('[console]\ngithub = "off"\n', encoding="utf-8")
     (repo / "docs/plans/phase-bh.jsonl").write_text('{"sprint": "bh-1"}\n', encoding="utf-8")

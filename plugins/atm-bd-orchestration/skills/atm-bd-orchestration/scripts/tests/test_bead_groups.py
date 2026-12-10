@@ -403,7 +403,7 @@ class EmbeddedFindingRecoveryTests(unittest.TestCase):
 
             run("git", "init", "-q")
             run(str(bd), "init", "--prefix", "t", "--non-interactive", "--quiet")
-            cfg = root / ".claude/project/atm-bd-orchestration.yaml"
+            cfg = root / ".atm-bd/atm-bd-orchestration/config.yaml"
             cfg.parent.mkdir(parents=True)
             cfg.write_text('worktree_base: /tmp/worktrees\nlint_command: just lint\npolicy_path: policy.md\n'
                            'max_sanity_rounds: 5\nreviewers_round1: [req-qa]\n')

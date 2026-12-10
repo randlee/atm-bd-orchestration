@@ -44,7 +44,7 @@ the agents into `.claude` only, even when the team has Codex teammates. A
 `install.py` reads the configuration from the repository's
 `.claude/agents/registry.yaml` (no defaults: a missing variable fails the install
 and is named), renders it with `sc-compose --strict` into
-`.claude/project/atm-bd-orchestration.yaml`, writes the `roles:` it resolved, and
+`.atm-bd/atm-bd-orchestration/config.yaml`, writes the `roles:` it resolved, and
 records every file it placed in `.claude/project/atm-bd-orchestration.lock.json`
 so reruns upgrade unmodified files and refuse modified or foreign ones.
 Variables, checks and upgrades: [plugins/atm-bd-orchestration/README.md](plugins/atm-bd-orchestration/README.md).

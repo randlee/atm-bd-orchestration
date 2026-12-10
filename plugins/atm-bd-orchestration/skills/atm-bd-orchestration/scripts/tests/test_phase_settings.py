@@ -11,7 +11,7 @@ def repository(root: Path, *, phase: str, phase_text: str, atm_text: str = '', i
     (root / ".atm-bd" / f"phase-{phase}.toml").write_text(phase_text)
     if atm_text:
         (root / ".atm.toml").write_text(atm_text)
-    config = root / ".claude/project/atm-bd-orchestration.yaml"
+    config = root / ".atm-bd/atm-bd-orchestration/config.yaml"
     config.parent.mkdir(parents=True)
     config.write_text(f"tool_identity: {identity}\n" if identity else "max_sanity_rounds: 5\n")
     return root

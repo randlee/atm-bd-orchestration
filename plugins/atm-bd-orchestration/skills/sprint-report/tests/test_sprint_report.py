@@ -79,7 +79,7 @@ class SprintReportTests(unittest.TestCase):
             helper_dir.mkdir(parents=True)
             for name in ('phase-index-path', 'sprint_index_common.py', 'operation_models.py', 'repo_config.py'):
                 shutil.copy2(skills / 'atm-beads/scripts' / name, helper_dir / name)
-            config = repo / '.claude/project/atm-bd-orchestration.yaml'
+            config = repo / '.atm-bd/atm-bd-orchestration/config.yaml'
             config.parent.mkdir(parents=True)
             config.write_text('plans_dir: docs/plans\n')
             sys.path.insert(0, str(skills / 'atm-beads/tests'))

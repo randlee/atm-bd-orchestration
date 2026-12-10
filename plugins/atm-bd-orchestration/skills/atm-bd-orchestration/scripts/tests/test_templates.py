@@ -788,7 +788,7 @@ class PlanFixRoundTests(unittest.TestCase):
         self.assertEqual(_render(self.PLAN, values).returncode, 0)
 
 
-# Config-backed dispatch variables (the lead fills them from .claude/project/atm-bd-orchestration.yaml).
+# Config-backed dispatch variables (the lead fills them from .atm-bd/atm-bd-orchestration/config.yaml).
 CONFIG_VARS = {
     "dev-template.xml.j2": ("test_command", "lint_command", "policy_path"),
     "fix-assignment.xml.j2": ("test_command", "lint_command", "policy_path", "requirements_globs", "adr_globs"),

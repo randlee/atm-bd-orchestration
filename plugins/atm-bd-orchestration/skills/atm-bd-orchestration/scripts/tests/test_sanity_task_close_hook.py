@@ -26,7 +26,7 @@ class World:
         (tmp_path / ".atm-bd").mkdir()
         (tmp_path / ".atm-bd/phase-test.toml").write_text('lead = "test-lead"\nroot = "atm-phase-test"\n[templates]\ndev = "templates/dev-template.xml.j2"\nfix = "templates/fix-assignment.xml.j2"\n')
         (tmp_path / "templates").symlink_to(SCRIPTS.parent / "templates", target_is_directory=True)
-        config = tmp_path / ".claude/project/atm-bd-orchestration.yaml"
+        config = tmp_path / ".atm-bd/atm-bd-orchestration/config.yaml"
         config.parent.mkdir(parents=True)
         config.write_text('test_command: just test\nlint_command: just lint\npolicy_path: policy.md\nrequirements_globs: ["docs/requirements.md"]\nadr_globs: ["docs/adr/*.md"]\n')
         self.task = "atm-test-1.sanity"

@@ -141,7 +141,7 @@ class PhaseConfigTests(unittest.TestCase):
         data = copy.deepcopy(self.data)
         data.pop("lead")
         self.write(data)
-        config = self.repo / ".claude/project/atm-bd-orchestration.yaml"
+        config = self.repo / ".atm-bd/atm-bd-orchestration/config.yaml"
         config.parent.mkdir(parents=True)
         config.write_text("lead: repository-fallback\n")
         code = ("from pathlib import Path; from sprint_index_common import load_phase_config; "
@@ -156,7 +156,7 @@ class PhaseConfigTests(unittest.TestCase):
                               cwd=self.repo, capture_output=True, text=True)
 
     def configure_repo(self):
-        config = self.repo / ".claude/project/atm-bd-orchestration.yaml"
+        config = self.repo / ".atm-bd/atm-bd-orchestration/config.yaml"
         config.parent.mkdir(parents=True)
         config.write_text("bead_prefix: chosen\nplans_dir: work/plans\nintegration_branch_pattern: custom/{phase}\n")
 
