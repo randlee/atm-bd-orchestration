@@ -35,7 +35,7 @@ STACKS = (str(gates.PRIMARY), ("gh", "api", "repos/{owner}/{repo}/stacks", "--pa
 
 
 def ns(kind, **overrides):
-    values = dict(kind=kind, root="{{ bead_prefix }}-phase-d", bead="bead", pr_target="target", identity="terra",
+    values = dict(kind=kind, root="demo-phase-d", bead="bead", pr_target="target", identity="terra",
                   pr_number="7", commit="head", checked_bead="checked")
     values.update(overrides)
     return SimpleNamespace(**values)
@@ -46,8 +46,8 @@ def dumped(value): return json.dumps(value)
 
 def dev_runner(overrides=None):
     data = {
-        ("bd", "show", gates.stack_bead_id("{{ bead_prefix }}-phase-d"), "--json"): (0, dumped([{"metadata": {}}])),
-        (gates.VALIDATE_PLAN, "--root", "{{ bead_prefix }}-phase-d"): (0, ""),
+        ("bd", "show", gates.stack_bead_id("demo-phase-d"), "--json"): (0, dumped([{"metadata": {}}])),
+        (gates.VALIDATE_PLAN, "--root", "demo-phase-d"): (0, ""),
         ("bd", "ready", "-n", "0", "--json"): (0, dumped([{"id": "bead"}])),
         ("bd", "show", "bead", "--json"): (0, dumped([{"status": "open", "assignee": "", "metadata": {"difficulty": "normal", "pr_target": "target"}}])),
         ("git", "merge-base", "--is-ancestor", "origin/target", "HEAD"): (0, ""),
@@ -89,7 +89,7 @@ def qa_runner(overrides=None):
 
 class AssignmentGateTests(unittest.TestCase):
     def test_runner_timeouts_are_typed_and_name_command(self):
-        for timed_out in ((gates.VALIDATE_PLAN, "--root", "{{ bead_prefix }}-phase-d"),
+        for timed_out in ((gates.VALIDATE_PLAN, "--root", "demo-phase-d"),
                           ("bd", "ready", "-n", "0", "--json"),
                           ("git", "merge-base", "--is-ancestor", "origin/target", "HEAD")):
             with self.subTest(command=timed_out):
@@ -106,7 +106,7 @@ class AssignmentGateTests(unittest.TestCase):
                 # main() resolves the deadline per run from ATM_BD_GATE_TIMEOUT_S; validate-plan keeps its 300 s floor.
                 with patch.dict(os.environ, {"ATM_BD_GATE_TIMEOUT_S": "7"}), patch.object(gates, "COMMAND_TIMEOUT", gates.COMMAND_TIMEOUT), \
                         patch.object(gates, "VALIDATE_PLAN_TIMEOUT", gates.VALIDATE_PLAN_TIMEOUT), redirect_stderr(stderr), redirect_stdout(stdout):
-                    exit_code = gates.main(["dev", "--root", "{{ bead_prefix }}-phase-d", "--bead", "bead",
+                    exit_code = gates.main(["dev", "--root", "demo-phase-d", "--bead", "bead",
                                             "--pr-target", "target", "--identity", "terra"], runner)
                 limit = gates.MIN_VALIDATE_PLAN_TIMEOUT if timed_out[0] == gates.VALIDATE_PLAN else 7
                 self.assertEqual((exit_code, stdout.getvalue().strip()), (2, "GATE_CANNOT_RUN"))
@@ -154,7 +154,7 @@ class AssignmentGateTests(unittest.TestCase):
 
     def test_dev_refusals_and_ready(self):
         cases = [
-            ("plan-invalid.json", dev_runner({(gates.VALIDATE_PLAN, "--root", "{{ bead_prefix }}-phase-d"): (5, "bad")})),
+            ("plan-invalid.json", dev_runner({(gates.VALIDATE_PLAN, "--root", "demo-phase-d"): (5, "bad")})),
             ("not-ready.json", dev_runner({("bd", "ready", "-n", "0", "--json"): (0, "[]")})),
             ("unclaimable.json", dev_runner({("bd", "show", "bead", "--json"): (0, dumped([{"status": "open", "assignee": "other", "metadata": {"difficulty": "normal"}}]))})),
             ("wrong-base.json", dev_runner({("git", "merge-base", "--is-ancestor", "origin/target", "HEAD"): (1, "")})),
@@ -195,7 +195,7 @@ class AssignmentGateTests(unittest.TestCase):
         self.assertEqual(gates.evaluate(ns("dev", worktree="/other"), behind), "WRONG_BASE")
 
     def test_dev_gate_names_why_the_plan_check_refused(self):
-        plan = (gates.VALIDATE_PLAN, "--root", "{{ bead_prefix }}-phase-d")
+        plan = (gates.VALIDATE_PLAN, "--root", "demo-phase-d")
         for code, stderr, expected in ((5, "e-1: missing sprint bead", "PLAN_INVALID"),
                                        (2, "phase-d.toml does not exist", "GATE_CANNOT_RUN")):
             with self.subTest(code=code):

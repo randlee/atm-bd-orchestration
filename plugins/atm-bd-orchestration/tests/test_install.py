@@ -964,17 +964,16 @@ def test_fresh_install(tmp_path, capsys):
     reg = yaml.safe_load(reg_text)
     assert reg["roles"] == {"dev-sanity": "my-sanity", "lead": "my-lead", "quality-mgr": "quality-mgr"}
     assert "# the member running the dev-sanity directive" in reg_text and "skills" in reg
-    # rendered values, the Jev transport, executable scripts, byte-identical templates
+    # no install-time values: the role reads its member from the configuration at run time
     role = (dest / "agents/dev-sanity.md").read_text()
     assert role.startswith("---\nname: dev-sanity\n")
-    assert "| Setting | Where | my-repo |" in role and "`my-sanity`" in role
+    assert "`dev_sanity_member` in `.atm-bd/atm-bd-orchestration/config.yaml`" in role and "`my-sanity`" not in role
     send_commands = re.findall(r"\batm\s+send\b[^`]*", role)
     assert not any("rebase-required.xml.j2" in command for command in send_commands)
     assert "sanity-stack-link notifies the lead" in role
     assert all(not re.search(r"(?<!\S)--task-id(?:=|\s|$)", command) for command in send_commands)
     example = (dest / "skills/atm-bd-orchestration/examples/dev-sanity-template-vars.json").read_text()
-    assert "https://github.com/owner/my-repo/pull/" in example and str(repo.resolve().parent / "my-repo-worktrees") in example
-    assert '"parent": "myp-workflow-issues"' in (dest / "skills/atm-bd-orchestration/examples/workflow-issue-bead-vars.json").read_text()
+    assert example == (PKG / "skills/atm-bd-orchestration/examples/dev-sanity-template-vars.json").read_text()  # a fixed sample
     assert (dest / "skills/atm-bd-orchestration/scripts/jev_client.py").read_bytes() == \
         (PKG / "skills/atm-bd-orchestration/scripts/jev_client.py").read_bytes()
     assert not (repo / "scripts").exists()
@@ -1125,11 +1124,11 @@ def test_reinstall_updates_unmodified_files_and_rerenders(tmp_path, pkg_copy, ca
     assert run(repo, *QA)[0] == 0
     unrelated = repo / ".claude/skills/atm-beads/notes-of-my-own.md"
     unrelated.write_text("not the package's\n")
-    # a new package version changes a copied file and a rendered file
+    # a new package version changes two copied files
     script = "skills/atm-beads/scripts/resolve-role"
     (pkg_copy / script).write_text((pkg_copy / script).read_text() + "# upgraded\n")
     (pkg_copy / "agents/dev-sanity.md").write_text(
-        (pkg_copy / "agents/dev-sanity.md").read_text() + "\nupgraded for {{ dev_sanity_member }}\n")
+        (pkg_copy / "agents/dev-sanity.md").read_text() + "\nupgraded\n")
     # and the repository renames its dev-sanity member
     reg = repo / ".claude/agents/registry.yaml"
     reg.write_text(reg.read_text().replace("dev-sanity: my-sanity", "dev-sanity: quality-mgr"))
@@ -1138,7 +1137,7 @@ def test_reinstall_updates_unmodified_files_and_rerenders(tmp_path, pkg_copy, ca
     assert (repo / ".claude" / script).read_text().endswith("# upgraded\n")
     assert (repo / ".claude" / script).stat().st_mode & 0o111
     role = (repo / ".claude/agents/dev-sanity.md").read_text()
-    assert role.endswith("upgraded for quality-mgr\n") and "`my-sanity`" not in role
+    assert role.endswith("\nupgraded\n") and "`my-sanity`" not in role
     assert yaml.safe_load((repo / install.CONFIG_OUT).read_text())["dev_sanity_member"] == "quality-mgr"
     assert lock(repo)["files"][f".claude/{script}"] == sha((repo / ".claude" / script).read_bytes())
     assert unrelated.read_text() == "not the package's\n"

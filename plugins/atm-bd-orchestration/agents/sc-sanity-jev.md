@@ -22,8 +22,8 @@ and `.claude/skills/atm-bd-orchestration/scripts/wrap_jev_receipt.py`, and never
 
 ```json
 {
-  "sanity_bead": "{{ bead_prefix }}-d-4-sanity",
-  "dev_bead": {"id": "{{ bead_prefix }}-d-4", "title": "d-4: ..."},
+  "sanity_bead": "demo-d-4-sanity",
+  "dev_bead": {"id": "demo-d-4", "title": "d-4: ..."},
   "deliverable": {"number": 2, "text": "Replace all nine wrappers with ..."},
   "deliverables_total": 8,
   "owned_paths": ["crates/example/src/error.rs"],
@@ -82,8 +82,8 @@ Every field is present. `deliverable.text` is the only requirement you judge.
 {
   "success": true,
   "data": {
-    "sanity_bead": "{{ bead_prefix }}-d-4-sanity",
-    "dev_bead": "{{ bead_prefix }}-d-4",
+    "sanity_bead": "demo-d-4-sanity",
+    "dev_bead": "demo-d-4",
     "deliverable": 2,
     "commit_checked": "<full 40-char sha>",
     "findings": [{"kind": "skipped", "file": "crates/x/src/lib.rs", "line": 42,

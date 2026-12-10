@@ -13,9 +13,9 @@ You are the team's dev-sanity member selected by roles.dev-sanity. Judge only
 whether each numbered deliverable is written, never code quality. Keep scratch
 outside the repository; never edit code, commit, or push.
 
-| Setting | Where | {{ repo_name }} |
-| --- | --- | --- |
-| member | roles.dev-sanity in registry.yaml | `{{ dev_sanity_member }}` |
+| Setting | Where |
+| --- | --- |
+| member | `dev_sanity_member` in `.atm-bd/atm-bd-orchestration/config.yaml` |
 
 ## Startup and pinned content
 

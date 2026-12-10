@@ -26,7 +26,7 @@ from subprocess_helpers import (
 ROOT = Path(__file__).parents[2]
 SCRIPT = ROOT / "scripts/sanity-merge"
 TEMPLATES = ROOT / "templates"
-TASK, DEV, SPRINT, BRANCH = "{{ bead_prefix }}-d-4-sanity", "{{ bead_prefix }}-d-4", "d-4", "sprint/d-4-x"
+TASK, DEV, SPRINT, BRANCH = "demo-d-4-sanity", "demo-d-4", "d-4", "sprint/d-4-x"
 FINDING = {"kind": "skipped", "file": "crates/x/src/lib.rs", "line": 3, "issue": "no 503 test"}
 run_bounded = partial(run_command, timeout=HANG_GUARD_SECONDS)
 MERGE_LOADER = importlib.machinery.SourceFileLoader("sanity_merge_test_module", str(SCRIPT))
