@@ -21,7 +21,10 @@ run ID, and findings. It does not invoke a build-running split/merge helper.
 No new shared-vars file and no QA reviewer configuration is needed for closing sanity. The daemon captures the template variables in the
 request; the hook never reads an arbitrary result path from the caller.
 
-Register from the primary checkout (the hook uses its registered cwd):
+`atm-bd start --phase <x>` registers it as `scripts/task.close.py`, which reads
+`task_prefix` (`<bead_prefix>-<x>-`) and `sanity_agents` (`[dev_sanity_member]`)
+from `.atm-bd/atm-bd-orchestration/config.yaml`. To register it by hand instead,
+from the primary checkout (the hook uses its registered cwd):
 
 ```
 atm hook register task.close --phase <x> --cwd . \
