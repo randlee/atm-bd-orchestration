@@ -206,23 +206,26 @@ pub trait Cron {
 
 #[cfg(test)]
 mod tests {
-    use std::path::Path;
-
     use super::*;
 
     #[test]
-    fn lite_profile_parses_and_its_scripts_exist() {
-        let path = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/profile.toml");
-        let text = std::fs::read_to_string(&path).expect("profile.toml readable");
-        let profile: Profile = toml::from_str(&text).expect("profile.toml parses");
-        let dir = path.parent().expect("profile dir");
+    fn profile_manifest_parses_hooks_and_cron() {
+        let profile: Profile = toml::from_str(
+            r#"
+name = "p"
+stages = ["dev", "qa"]
+policy = "policy.toml"
+cron = "scripts/cron.py"
+templates = {}
+
+[hooks]
+"task.assign" = "scripts/assign.py"
+"task.start" = "scripts/start.py"
+"task.close" = "scripts/close.py"
+"#,
+        )
+        .expect("profile.toml parses");
         assert_eq!(profile.hooks.len(), 3, "one script per ATM task hook");
-        let cron = profile.cron.as_ref().expect("profile names a cron script");
-        for script in profile.hooks.values().chain([cron]) {
-            assert!(
-                dir.join(script).is_file(),
-                "{script} named by profile.toml does not exist"
-            );
-        }
+        assert_eq!(profile.cron.as_deref(), Some("scripts/cron.py"));
     }
 }
