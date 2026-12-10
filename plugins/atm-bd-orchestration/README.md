@@ -140,12 +140,16 @@ are optional. Install renders the template strictly with the sc-compose Python w
 missing variable and the registry key that sets it. Skills read that file at run
 time (`skills/atm-beads/scripts/repo_config.py`).
 
+When the file does not set them, `bead_prefix` (`bd config get issue_prefix`),
+`dev_sanity_member` and `qa_member` (the one roster member whose agent type is
+`sanity` or `qa`), `worktree_base` (`../<repo>-worktrees`) and
+`integration_branch_pattern` (`integrate/phase-{phase}`) are read at run time.
+
 | Variable | registry.yaml key | Example |
 | --- | --- | --- |
 | `bead_prefix` | `bead_prefix` | `myp` |
 | `dev_sanity_member` | `roles.dev-sanity` | `dev-sanity` |
 | `qa_member` | `roles.quality-mgr` | `quality-mgr` |
-| `team_lead_member` | `roles.lead` | `team-lead` |
 | `worktree_base` | `worktree_base` | `../my-repo-worktrees` |
 | `test_command` | `test_command` | `just test` |
 | `lint_command` | `lint_command` | `just lint` |
@@ -193,9 +197,8 @@ for the complete file and purpose mapping. Update `lead` there for a handoff.
 
 On upgrade, rerun the installer to remove the old repository YAML `lead`, and
 add `lead` plus all six template entries to each active phase file before
-running phase commands. The installer reads `roles.lead` only for
-`team_lead_member`, the ANC-057 round-cap recipient, and preserves it rather
-than writing it as a phase lead. `--set lead=...` and console/viewer `--as`
+running phase commands. The ANC-057 round-cap escalation goes to the phase
+lead. `--set lead=...` and console/viewer `--as`
 are not supported.
 
 ## Ownership and upgrades

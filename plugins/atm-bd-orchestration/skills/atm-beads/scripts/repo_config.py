@@ -121,10 +121,11 @@ def discover(key: str, root: Path) -> str:
         return prefix
     role = ROLE_OF[key]
     try:
-        members = json.loads(_output(["atm", "members", "--json"], root))["members"]
+        members: object = json.loads(_output(["atm", "members", "--json"], root))["members"]
     except (ValueError, KeyError, TypeError) as exc:
         raise DiscoveryError(f"{key}: `atm members --json` is unreadable: {exc}") from exc
-    bound = sorted({m["name"] for m in members if isinstance(m, dict) and m.get("agent_type") == role
+    rows = members if is_object_list(members) else []
+    bound = sorted({str(m.get("name")) for m in rows if is_object_mapping(m) and m.get("agent_type") == role
                     and isinstance(m.get("name"), str)})
     if len(bound) != 1:
         found = "no roster member" if not bound else f"{len(bound)} roster members ({', '.join(bound)})"

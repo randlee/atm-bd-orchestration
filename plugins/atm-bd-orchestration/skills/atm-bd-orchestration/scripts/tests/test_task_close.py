@@ -1536,11 +1536,13 @@ def test_d1_repository_config_errors_name_generated_path(world, contents):
 
 
 @pytest.mark.parametrize("field", ["dev_sanity_member"])
-def test_d1_missing_repository_field_names_correction(world, field):
+def test_d1_unbound_repository_role_names_correction(world, field, monkeypatch):
+    """Absent from the file, the member is discovered from the roster; no `sanity` binding is CONFIG.INVALID."""
     path = world.root / hook.repo_config.RELATIVE_PATH
     values = hook.yaml.safe_load(path.read_text())
     del values[field]
     path.write_text(hook.yaml.safe_dump(values))
+    monkeypatch.setattr(hook.repo_config, "_output", lambda argv, root: '{"members": []}')
     error = world.run()["err"]
     assert error["code"] == "CONFIG.INVALID"
     assert field in error["message"] and field in error["fix"]

@@ -193,7 +193,7 @@ class DiscoveryTests(unittest.TestCase):
         self.outputs["bd"] = "demo\n"
         config = repo_config.load(self.repo)
         self.assertEqual(self.calls, [])
-        config["bead_prefix"], config["bead_prefix"]
+        self.assertEqual([config["bead_prefix"], config["bead_prefix"]], ["demo", "demo"])
         self.assertEqual(self.calls, [["bd", "config", "get", "issue_prefix"]])
 
     def test_json_resolves_every_discovered_key(self):

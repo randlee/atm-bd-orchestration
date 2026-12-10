@@ -274,7 +274,11 @@ def read_config(root, role, verdict):
                          fix) from error
     fields = ["dev_sanity_member"] if role in ("dev", "fix") else ["qa_member"] if role == "sanity" and verdict == "PASS" else []
     for field in fields:
-        value = config.get(field)
+        try:
+            value = config.get(field)
+        except repo_config.ConfigError as error:
+            raise CloseError("CONFIG.INVALID", f"{path}: {error}",
+                             f"Bind the role in the ATM roster, or set {field} in {path}.") from error
         if not isinstance(value, str) or not value.strip():
             raise CloseError("CONFIG.INVALID", f"{path}: {field} must be a non-empty string",
                              f"Set {field} in the consumer registry and rerun the installer to regenerate {path}.")
