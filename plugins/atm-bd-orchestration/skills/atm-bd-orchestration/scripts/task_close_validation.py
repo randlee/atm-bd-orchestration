@@ -167,20 +167,26 @@ def validate(values, role):
 
 
 SANITY_CLOSE_HOOK_MODULE = "sanity_task_close_hook.py"
+# The module `atm-bd start` registers; it reads sanity_agents from the configuration when custom has none.
+PROFILE_CLOSE_HOOK_MODULE = "task.close.py"
 RESULT_OUTCOMES = {"dev": ("fixed",), "fix": ("fixed", "not_reproducible")}
 OUTCOME_ALIASES = {"completed": "fixed"}
 
 
 def sanity_close_mode(rows, phase, member):
     """`daemon` when `atm hook list --phase <phase> --json` shows an active task.close registration of the sanity
-    close hook that enables `member` (SANITY-CLOSE-HOOK.md); otherwise `legacy`."""
+    close hook that enables `member` (SANITY-CLOSE-HOOK.md); otherwise `legacy`. A `task.close.py` row without
+    custom sanity_agents enables the configured dev-sanity member, which is `member`."""
     for row in rows if isinstance(rows, list) else []:
         if not isinstance(row, dict):
             continue
         custom = row.get("custom")
         agents = custom.get("sanity_agents") if isinstance(custom, dict) else None
+        module = Path(str(row.get("module_path") or "")).name
+        if module == PROFILE_CLOSE_HOOK_MODULE and agents is None:
+            agents = [member]
         if (row.get("phase") == phase and row.get("hook") == "task.close" and row.get("active") is True
-                and Path(str(row.get("module_path") or "")).name == SANITY_CLOSE_HOOK_MODULE
+                and module in (SANITY_CLOSE_HOOK_MODULE, PROFILE_CLOSE_HOOK_MODULE)
                 and isinstance(agents, list) and member in agents):
             return "daemon"
     return "legacy"

@@ -2221,6 +2221,14 @@ def test_sanity_dispatch_is_daemon_mode_when_the_phase_registers_the_sanity_clos
     assert len(listed) == 1 and listed[0]["env"]["ATM_IDENTITY"] == "phase-lead"
 
 
+def test_sanity_dispatch_is_daemon_mode_when_atm_bd_registers_task_close_py(world):
+    """`atm-bd start` registers task.close.py with no custom; it enables the configured dev-sanity member."""
+    world.hooks = [sanity_hook_row(module_path="/repo/.claude/skills/atm-bd-orchestration/scripts/task.close.py",
+                                   custom=None)]
+    assert "ok" in world.run()
+    assert sanity_assignment(world)["values"]["sanity_close_mode"] == "daemon"
+
+
 @pytest.mark.parametrize("rows", [
     [],
     [sanity_hook_row(active=False, disabled_at="2026-10-19T01:00:00Z")],

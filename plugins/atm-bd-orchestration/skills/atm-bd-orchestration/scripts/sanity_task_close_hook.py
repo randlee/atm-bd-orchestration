@@ -507,14 +507,15 @@ def doctor(envelope):
     return {"success": True, "message": "Sanity-only close hook; dev/fix/qa use default processing", "findings": findings}
 
 
-if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help"):
-        print("usage: sanity_task_close_hook.py [doctor] < request.json")
-        raise SystemExit(0)
+def main(argv, prepare=lambda envelope: envelope, usage="sanity_task_close_hook.py"):
+    """Run the hook on the stdin request; `prepare` adjusts a hook request first (task.close.py fills custom)."""
+    if len(argv) > 1 and argv[1] in ("-h", "--help"):
+        print(f"usage: {usage} [doctor] < request.json")
+        return 0
     envelope = {}
     try:
         envelope = json.load(sys.stdin)
-        reply = doctor(envelope) if sys.argv[1] == "doctor" else hook(envelope)
+        reply = doctor(envelope) if argv[1:2] == ["doctor"] else hook(prepare(envelope))
     except Exception as error:
         # A module/storage defect must never fall through to an unvalidated close.
         failure = Failure("SANITY_CLOSE.INTERNAL", f"{type(error).__name__}: {error}", "hook-maintainer")
@@ -522,5 +523,10 @@ if __name__ == "__main__":
             reply = Runtime(envelope).validation_error(failure)
         except Exception:
             print(f"SANITY_CLOSE.INTERNAL: {error}; escalation_to=phase-lead; could not persist/send escalation; caller must notify phase lead", file=sys.stderr)
-            raise SystemExit(1)
+            return 1
     print(json.dumps(reply))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))
