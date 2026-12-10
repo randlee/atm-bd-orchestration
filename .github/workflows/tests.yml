@@ -194,7 +194,7 @@ jobs:
           cargo clippy --all-targets -- -D warnings
           cargo clippy --all-targets --features python -- -D warnings
           cargo test -p atm-bd-types
-      - name: Wheel tests (reply bytes, stubs, pyright strict on the lite hooks)
+      - name: Wheel tests (reply bytes, stubs)
         working-directory: crates/atm-bd-types
         run: |
           uv run --frozen --no-editable ruff check .
