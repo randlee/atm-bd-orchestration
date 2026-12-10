@@ -14,6 +14,11 @@ Every script reads the configuration through `load()`. Only
 max_sanity_rounds (5) and gate_timeout_s (180) have defaults: a missing file raises `ConfigNotFound`, a missing key raises
 `ConfigKeyMissing`, and both name the file.
 
+Discovered keys are not in the file; they are read at run time, on first use, unless the file sets them:
+bead_prefix (`bd config get issue_prefix`), dev_sanity_member and qa_member (the one roster member whose
+`atm members --json` agent_type is `sanity` or `qa`), worktree_base (`../<repo>-worktrees`) and
+integration_branch_pattern (`integrate/phase-{phase}`). A failed lookup raises `DiscoveryError` naming it.
+
     repo_config.py get <key>     print one value (a list or mapping as JSON)
     repo_config.py json          print the whole file as JSON (a dispatch --var-file base)
 
@@ -85,6 +90,50 @@ class ConfigKeyMissing(ConfigError, KeyError):
         return self.args[0]
 
 
+class DiscoveryError(ConfigError):
+    """A discovered key could not be read at run time: its source has no value, or a role is bound twice."""
+
+
+ROLE_OF = {"dev_sanity_member": "sanity", "qa_member": "qa"}
+DISCOVERED = frozenset({"bead_prefix", "worktree_base", "integration_branch_pattern", *ROLE_OF})
+
+
+def _output(argv: list[str], root: Path) -> str:
+    try:
+        result = subprocess.run(argv, cwd=root, capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        raise DiscoveryError(f"`{' '.join(argv)}` could not run: {exc}") from exc
+    if result.returncode:
+        raise DiscoveryError(f"`{' '.join(argv)}` failed: {result.stderr.strip() or result.returncode}")
+    return result.stdout
+
+
+def discover(key: str, root: Path) -> str:
+    """The run-time value of the discovered `key` for the repository at `root`."""
+    if key == "worktree_base":
+        return f"../{root.name}-worktrees"
+    if key == "integration_branch_pattern":
+        return "integrate/phase-{phase}"
+    if key == "bead_prefix":
+        prefix = _output(["bd", "config", "get", "issue_prefix"], root).strip()
+        if not prefix:
+            raise DiscoveryError("bead_prefix: `bd config get issue_prefix` is empty; set the beads issue prefix")
+        return prefix
+    role = ROLE_OF[key]
+    try:
+        members: object = json.loads(_output(["atm", "members", "--json"], root))["members"]
+    except (ValueError, KeyError, TypeError) as exc:
+        raise DiscoveryError(f"{key}: `atm members --json` is unreadable: {exc}") from exc
+    rows = members if is_object_list(members) else []
+    bound = sorted({str(m.get("name")) for m in rows if is_object_mapping(m) and m.get("agent_type") == role
+                    and isinstance(m.get("name"), str)})
+    if len(bound) != 1:
+        found = "no roster member" if not bound else f"{len(bound)} roster members ({', '.join(bound)})"
+        raise DiscoveryError(f"{key}: {found} bound to role `{role}`; bind exactly one with "
+                             f"`atm teams update-member <name> --agent-type {role}`")
+    return bound[0]
+
+
 class RepoConfig(dict[str, ConfigValue]):
     """The parsed file; indexing a key it lacks raises ConfigKeyMissing naming key and file."""
 
@@ -94,7 +143,7 @@ class RepoConfig(dict[str, ConfigValue]):
 
     @overload
     def __getitem__(self, key: Literal[
-        "bead_prefix", "dev_sanity_member", "qa_member", "team_lead_member", "worktree_base",
+        "bead_prefix", "dev_sanity_member", "qa_member", "worktree_base",
         "test_command", "lint_command", "integration_branch_pattern", "plans_dir", "policy_path",
     ]) -> str: ...
 
@@ -110,7 +159,7 @@ class RepoConfig(dict[str, ConfigValue]):
     def __getitem__(self, key: str) -> ConfigValue:
         value = super().__getitem__(key)
         if key in {
-            "bead_prefix", "dev_sanity_member", "qa_member", "team_lead_member", "worktree_base",
+            "bead_prefix", "dev_sanity_member", "qa_member", "worktree_base",
             "test_command", "lint_command", "integration_branch_pattern", "plans_dir", "policy_path",
         } and not isinstance(value, str):
             raise ConfigError(f"{self.path}: {key} must be a string")
@@ -122,7 +171,20 @@ class RepoConfig(dict[str, ConfigValue]):
             raise ConfigError(f"{self.path}: {key} must be an integer")
         return value
 
+    def get(self, key: str, default: ConfigValue = None) -> ConfigValue:  # type: ignore[override]
+        return self[key] if key in self or key in DISCOVERED else default
+
+    def resolved(self) -> dict[str, ConfigValue]:
+        """Every key, the discovered ones included (a dispatch --var-file base)."""
+        for key in sorted(DISCOVERED):
+            self[key]
+        return dict(self)
+
     def __missing__(self, key: str) -> ConfigValue:
+        if key in DISCOVERED:
+            value = discover(key, self.path.parents[2])
+            self[key] = value
+            return value
         raise ConfigKeyMissing(f"{self.path}: required key '{key}' is missing; re-run the atm-bd-orchestration installer")
 
 
@@ -179,7 +241,7 @@ def load(repo: Path | None = None) -> RepoConfig:
 
 def main(argv: list[str]) -> int:
     if argv[:1] == ["json"] and len(argv) == 1:
-        print(json.dumps(dict(load()), indent=2))
+        print(json.dumps(load().resolved(), indent=2))
         return 0
     if argv[:1] == ["get"] and len(argv) == 2:
         value = load()[argv[1]]

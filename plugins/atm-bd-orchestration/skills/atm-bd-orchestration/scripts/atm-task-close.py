@@ -963,7 +963,7 @@ class Hook:
             events = self.task_history[bead]
             if not is_terminal(events):
                 message = f"SANITY.ROUND_CAP {bead} {values['commit']} assignment={self.assignment_id} undone=" + ",".join(str(item["number"]) for item in values["undone"])
-                self.notify(self.config["team_lead_member"], message)
+                self.notify(self.lead, message)
             self.close_task(bead, "dev-sanity-complete.md.j2")
             return "SANITY.ROUND_CAP"
         checked = self.bead(values["checked_bead"])
