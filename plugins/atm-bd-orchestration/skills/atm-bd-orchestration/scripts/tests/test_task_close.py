@@ -777,7 +777,7 @@ def test_failure_cap_exceeds_limit_and_counts_distinct_assignments(world, config
             assert world.beads[checked]["status"] == "closed"
             assert world.beads[bead]["status"] == "in_progress"
     cap_messages = [message for message in world.messages if "SANITY.ROUND_CAP" in message["body"]]
-    assert [(message["type"], message["recipient"]) for message in cap_messages] == [(None, "team-lead")]
+    assert [(message["type"], message["recipient"]) for message in cap_messages] == [(None, "phase-lead")]  # the phase toml lead
 
 
 def test_sanity_fail_message_contains_exact_undone_deliverables(world):
@@ -1545,17 +1545,6 @@ def test_d1_missing_repository_field_names_correction(world, field):
     assert error["code"] == "CONFIG.INVALID"
     assert field in error["message"] and field in error["fix"]
     assert str(path) in error["fix"]
-    assert world.calls == []
-
-
-def test_sanity_fail_without_team_lead_member_names_correction(world):
-    path = world.root / hook.repo_config.RELATIVE_PATH
-    values = hook.yaml.safe_load(path.read_text())
-    del values["team_lead_member"]
-    path.write_text(hook.yaml.safe_dump(values))
-    error = world.run("sanity", verdict="FAIL", undone=[{"number": 1, "reason": "missing"}])["err"]
-    assert error["code"] == "CONFIG.INVALID"
-    assert "team_lead_member" in error["message"] and "team_lead_member" in error["fix"]
     assert world.calls == []
 
 

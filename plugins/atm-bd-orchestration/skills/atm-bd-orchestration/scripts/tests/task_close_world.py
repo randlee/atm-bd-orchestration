@@ -63,7 +63,7 @@ class World:
         (root / ".atm.toml").write_text('[atm]\ndefault_team = "test-team"\n')
         config = root / hook.repo_config.RELATIVE_PATH
         config.parent.mkdir(parents=True)
-        config.write_text('bead_prefix: atm\ndev_sanity_member: sanity\nqa_member: quality\nteam_lead_member: team-lead\ntest_command: just test\nlint_command: just lint\npolicy_path: policy.md\nrequirements_globs: ["docs/requirements.md"]\nadr_globs: ["docs/adr/*.md"]\n')
+        config.write_text('bead_prefix: atm\ndev_sanity_member: sanity\nqa_member: quality\ntest_command: just test\nlint_command: just lint\npolicy_path: policy.md\nrequirements_globs: ["docs/requirements.md"]\nadr_globs: ["docs/adr/*.md"]\n')
         self.path = root / "dispatch.json"
         self.result_path = root / "result.json"
         self.beads = {}

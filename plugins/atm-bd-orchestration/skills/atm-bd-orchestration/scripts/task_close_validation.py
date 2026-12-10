@@ -266,7 +266,7 @@ def read_config(root, role, verdict):
             fix = f"Repair the readable UTF-8 YAML mapping in {path} at the location reported in the error."
         raise CloseError("CONFIG.INVALID", f"{path}: {error}",
                          fix) from error
-    fields = ["dev_sanity_member"] if role in ("dev", "fix") else ["qa_member"] if role == "sanity" and verdict == "PASS" else ["team_lead_member"] if role == "sanity" and verdict == "FAIL" else []
+    fields = ["dev_sanity_member"] if role in ("dev", "fix") else ["qa_member"] if role == "sanity" and verdict == "PASS" else []
     for field in fields:
         value = config.get(field)
         if not isinstance(value, str) or not value.strip():
