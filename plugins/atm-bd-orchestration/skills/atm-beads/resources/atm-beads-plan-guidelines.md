@@ -266,10 +266,10 @@ repository:
   case. Prose and titles may use the upper-case display form.
 - The slug is the same in the sprint bead title and the sprint branch name.
 - Slugs use `a-z`, `0-9` and `-` only. No dots, no underscores, no capitals.
-- All phase work happens on the phase integration branch. Sprint and fix
+- Plans and records go on `plan/phase-<x>`; implementation stacks on the phase integration branch. Sprint and fix
   branches are cut from it, or from the top of their track's stack, and their
-  PRs target it or the layer below. Only the final phase PR targets the
-  repository's base branch.
+  PRs target it or the layer below. The plan PR and final phase PR target the
+  repository's trunk.
 - `feature/` is not used for sprint work.
 - The worktree directory equals the branch name.
 - Phases before a naming rule keep their existing names. Do not rename merged
