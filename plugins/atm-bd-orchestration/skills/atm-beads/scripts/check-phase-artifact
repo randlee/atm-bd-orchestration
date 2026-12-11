@@ -1,10 +1,10 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0"]
+# dependencies = ["atm-bd>=0.25.2", "pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0"]
 # ///
 # pyright: strict
-"""Check that the plan file the phase file `.atm-bd/phase-<p>.toml` names was pushed to its integration
+"""Check that the plan file the phase file `.atm-bd/phase-<p>.toml` names was pushed to its plan
 branch, parses, and equals the local copy. The DAG HTML is local only.
 
 The plan file is the planner's file, never a fresh export."""
@@ -13,14 +13,12 @@ from pathlib import Path
 import subprocess
 import sys
 
-from sprint_index_common import load_phase_config, load_phase_plan, parse_plan, phase_of_root
+from sprint_index_common import load_phase_plan, parse_plan, phase_of_root, read_phase_text, validate_phase_config
 
 
 def check_artifact(repo: Path, root: str, expected_plan_path: Path) -> None:
-    config = load_phase_config(repo, phase_of_root(root))
-    if config['root'] != root:
-        raise RuntimeError(f"--root {root}; the phase file names {config['root']}")
-    branch = config['integration_branch']
+    phase = phase_of_root(root)
+    branch = f'plan/phase-{phase}'
     def git(*args: str) -> str:
         result = subprocess.run(['git', *args], cwd=repo, text=True, capture_output=True)
         if result.returncode:
@@ -29,6 +27,11 @@ def check_artifact(repo: Path, root: str, expected_plan_path: Path) -> None:
     git('check-ref-format', '--branch', branch)
     ref = f'refs/remotes/origin/{branch}'
     git('fetch', '--no-tags', 'origin', f'refs/heads/{branch}:{ref}')
+    phase_text = git('show', f'{ref}:.atm-bd/phase-{phase}.toml')
+    config = validate_phase_config(
+        repo, phase, read_phase_text(f'{ref}:.atm-bd/phase-{phase}.toml', phase, phase_text))
+    if config['root'] != root:
+        raise RuntimeError(f"--root {root}; the phase file names {config['root']}")
     try:
         published_plan = git('show', f"{ref}:{config['plan']}")
     except RuntimeError as exc:
@@ -48,7 +51,7 @@ def main() -> None:
     repo = Path(subprocess.check_output(['git', 'rev-parse', '--show-toplevel'], text=True).strip())
     load_phase_plan(args.index, args.root)
     check_artifact(repo, args.root, args.index)
-    print('canonical phase plan is published on integration')
+    print('canonical phase plan is published on the plan branch')
 
 
 if __name__ == '__main__':

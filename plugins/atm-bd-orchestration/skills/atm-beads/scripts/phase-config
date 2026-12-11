@@ -1,19 +1,20 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0"]
+# dependencies = ["atm-bd>=0.25.2", "pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0"]
 # ///
 # pyright: strict
 """Create a new phase's explicit settings before validating or pouring its plan."""
 from __future__ import annotations
 
 import argparse
-import json
 import sys
+import tomllib
+from pathlib import Path
 from typing import TypedDict
 
 import repo_config
-from sprint_index_common import DEFAULT_TEMPLATES, phase_config_path, validate_phase_config
+from sprint_index_common import DEFAULT_TEMPLATES, phase_config_path, render_phase_file, validate_phase_config
 
 
 class InitConfig(TypedDict):
@@ -24,12 +25,25 @@ class InitConfig(TypedDict):
     templates: dict[str, str]
 
 
+def atm_team(repo: Path) -> str:
+    """`[atm] default_team` from the repository .atm.toml; atm-bd requires a team in every phase file."""
+    path = Path(repo) / ".atm.toml"
+    try:
+        team = tomllib.loads(path.read_text(encoding="utf-8")).get("atm", {}).get("default_team")
+    except (OSError, tomllib.TOMLDecodeError):
+        team = None
+    if not isinstance(team, str) or not team.strip():
+        raise RuntimeError(f"pass --team, or set [atm] default_team in {path}")
+    return team
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
     create = commands.add_parser("init", help="write new phase settings; never overwrite an existing phase")
     create.add_argument("--phase", required=True)
     create.add_argument("--lead", required=True, help="the appointed lead for this phase")
+    create.add_argument("--team", help="the ATM team (default: .atm.toml [atm] default_team)")
     args = parser.parse_args(argv)
     repo = repo_config.repo_root()
     path = phase_config_path(repo, args.phase)
@@ -44,12 +58,10 @@ def main(argv: list[str]) -> int:
         "templates": dict(DEFAULT_TEMPLATES),
     }
     validate_phase_config(repo, args.phase, data)
-    scalars = "".join(f"{key} = {json.dumps(value, ensure_ascii=False)}\n"
-                      for key, value in data.items() if key != "templates")
-    templates = "".join(f"{key} = {json.dumps(value)}\n" for key, value in data["templates"].items())
+    team = args.team or atm_team(repo)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("x", encoding="utf-8") as stream:
-        stream.write(scalars + "\n[templates]\n" + templates)
+        stream.write(render_phase_file(args.phase, {**data, "team": team}))
     print(path.relative_to(repo))
     return 0
 

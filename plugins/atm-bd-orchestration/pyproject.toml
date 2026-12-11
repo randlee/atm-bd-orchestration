@@ -1,22 +1,44 @@
-# The atm-bd profile: `atm-bd install atm-bd-orchestration` runs install.py's main() unchanged.
+# The atm-bd profile (`atm-bd install atm-bd-orchestration` copies assets/ and the starter config) and its console.
 [build-system]
 requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "atm-bd-orchestration"
-version = "0.21.0"
-description = "atm-bd profile that installs atm-bd-orchestration"
+version = "0.22.0"
+description = "atm-bd profile that installs atm-bd-orchestration, with its console"
+readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["atm-bd>=0.25.0", "pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0"]
+dependencies = ["atm-bd>=0.25.2", "pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0", "rich>=15.0.0,<16",
+                "textual>=8.2.8,<9", "sc-observability>=1.5.0,<2", "sc-sha>=1.7.0,<2"]
 license = {text = "MIT"}
+
+[project.urls]
+Repository = "https://github.com/randlee/atm-bd-orchestration"
+Issues = "https://github.com/randlee/atm-bd-orchestration/issues"
 
 [project.entry-points."atm_bd.plugins"]
 atm-bd-orchestration = "atm_bd_orchestration.atm_bd_profile:PhaseProfile"
 
 [tool.setuptools]
-packages = ["atm_bd_orchestration"]
-package-dir = {atm_bd_orchestration = "."}
+packages = ["atm_bd_orchestration", "atm_bd_console"]
+package-dir = {atm_bd_orchestration = ".", atm_bd_console = "atm_bd_console"}
 
 [tool.setuptools.package-data]
-atm_bd_orchestration = ["manifest.yaml", "registry.yaml", "CHANGELOG.md", ".claude-plugin/*", "assets/*", "config/*", "agents/*", "skills/**/*", "skills/**/.*"]
+atm_bd_orchestration = ["manifest.yaml", "CHANGELOG.md", ".claude-plugin/*", "assets/*", "assets/roles/*", "assets/agents/*", "assets/formulas/*", "assets/skills/**/*", "assets/skills/**/.*", "config/*", "agents/*", "skills/**/*", "skills/**/.*"]
+atm_bd_console = ["*.md"]
+
+[dependency-groups]
+dev = ["pytest", "ruff", "pyright"]
+
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint.per-file-ignores]
+# The package root is the plugin directory, whose hyphenated name N999 reads as a module name.
+"atm_bd_console/__init__.py" = ["N999"]
+"atm_bd_console/__main__.py" = ["N999"]

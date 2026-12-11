@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0"]
+# dependencies = ["atm-bd>=0.25.2", "pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0"]
 # ///
 """Close orchestration beads, hand off work, and close the dev task at dev complete.
 
@@ -37,7 +37,7 @@ from stack_top import select_stack_top
 from task_close_validation import (ASSIGNMENT_EVENTS, CloseError, assignment_details, assignment_id_for_round,
                                    sanity_round, sanity_round_key, validate_command_json, header, reviewer_list, validate,
                                    sanity_close_mode, bd_value, read_vars, merge_result, validate_outcome,
-                                   read_toml_setting, read_config)
+                                   read_config)
 
 TEMPLATES = Path(__file__).resolve().parents[1] / "templates"
 ROLES = ("dev", "fix", "sanity", "qa")
@@ -151,9 +151,9 @@ class Hook:
             raise CloseError("VARS.INVALID", "ATM_IDENTITY is not set", "Run as the assigned ATM member.")
         config = read_config(self.root, role, values.get("verdict", ""))
         self.config = config
-        self.lead = read_toml_setting(self.root / ".atm-bd" / f"phase-{values['phase']}.toml", ("lead",))
         try:
-            team = phase_settings.phase_settings(self.root, values["phase"]).team
+            settings = phase_settings.phase_settings(self.root, values["phase"])
+            self.lead, team = settings.lead, settings.team
         except phase_settings.PhaseSettingsError as error:
             raise CloseError("CONFIG.INVALID", str(error), str(error)) from error
         self.env = dict(os.environ)
@@ -963,7 +963,7 @@ class Hook:
             events = self.task_history[bead]
             if not is_terminal(events):
                 message = f"SANITY.ROUND_CAP {bead} {values['commit']} assignment={self.assignment_id} undone=" + ",".join(str(item["number"]) for item in values["undone"])
-                self.notify(self.config["team_lead_member"], message)
+                self.notify(self.lead, message)
             self.close_task(bead, "dev-sanity-complete.md.j2")
             return "SANITY.ROUND_CAP"
         checked = self.bead(values["checked_bead"])

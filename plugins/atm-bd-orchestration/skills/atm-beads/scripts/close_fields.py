@@ -9,7 +9,10 @@ host paths, projected onto the role's fields in `task-close-vars.j2`. It reads n
 from __future__ import annotations
 
 from pathlib import Path
-import tomllib
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import sprint_index_common  # noqa: E402
 
 import yaml
 
@@ -31,13 +34,14 @@ def is_fix_bead(bead: dict) -> bool:
 
 def reassignment(root: Path, phase: str, bead: dict, config: dict) -> tuple[Path, dict]:
     meta = bead.get("metadata") or {}
-    phase_config = tomllib.loads((root / ".atm-bd" / f"phase-{phase}.toml").read_text())
+    phase_config = sprint_index_common.read_phase_file(root / ".atm-bd" / f"phase-{phase}.toml")
     template = root / phase_config["templates"]["fix" if is_fix_bead(bead) else "dev"]
     values = {name: meta[name] for name in ("sprint", "stack", "pr_target", "branch")}
     values.update(task_id=bead["id"], worktree_path=meta["worktree"], phase_root=phase_config["root"],
                   primary_checkout=str(root))
     values.update({name: config[name] for name in ("test_command", "lint_command", "policy_path",
                                                     "requirements_globs", "adr_globs")})
+    values["rebase_check_command"] = config.get("rebase_check_command") or ""  # optional; older configs lack it
     return template, values
 
 

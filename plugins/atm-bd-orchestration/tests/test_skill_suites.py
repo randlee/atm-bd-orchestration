@@ -1,13 +1,12 @@
-"""Run the skills' own test suites against an installed, rendered copy.
+"""Run the skills' own test suites against a copy placed as `atm-bd install` places it.
 
 The upstream suites resolve paths from the repository layout (`.claude/skills/...`,
-`.claude/skills/atm-bd-orchestration/scripts/jev_client.py`) and some scripts carry install-time values, so they run
-inside a throwaway repository installed with a non-default bead prefix (`myp`).
+`.claude/skills/atm-bd-orchestration/scripts/jev_client.py`), so they run inside a throwaway
+repository with the skills under `.claude/skills` and a non-default bead prefix (`myp`).
 Needs `sc-compose`; skipped (and says so) without it.
 """
 from __future__ import annotations
 
-import contextlib
 import json
 import os
 import shutil
@@ -17,8 +16,6 @@ from pathlib import Path
 
 import pytest
 
-import install
-from test_install import make_repo
 from subprocess_helpers import SUITE_TIMEOUT, run_command
 
 PKG = Path(__file__).resolve().parents[1]
@@ -31,40 +28,35 @@ SUITES = (
     ".claude/skills/sprint-report/tests",
     ".claude/skills/prompt-rewrite-judge/scripts/tests",
 )
-
-
-# PATH before any fixture of this module ran: what the installed suites must inherit.
-PATH_BEFORE_FIXTURES = os.environ["PATH"]
-
-# Installer-checked CLIs the installed suites never invoke, so a host without them (CI runners) may
-# fake them for the install step alone. jq and git are not here: the suites run them for real.
-ABSENT_TOOL_FAKES = ("atm", "atm-bd", "bd")
-
-
-@contextlib.contextmanager
-def absent_installer_tools_faked(bin_dir: Path):
-    """Put version-printing fakes of the ABSENT_TOOL_FAKES CLIs missing from this host first on PATH, and
-    restore the real PATH on exit so nothing started afterwards (the installed suites) can see them."""
-    bin_dir.mkdir(exist_ok=True)
-    floors = dict(install.declared_tool_requirements())
-    for name in ABSENT_TOOL_FAKES:
-        if shutil.which(name) is None:
-            path = bin_dir / name
-            path.write_text(f"#!/bin/sh\necho '{name} {floors[name]}'\n")
-            path.chmod(0o755)
-    original = os.environ["PATH"]
-    os.environ["PATH"] = f"{bin_dir}{os.pathsep}{original}"
-    try:
-        yield
-    finally:
-        os.environ["PATH"] = original
+CONFIG = """\
+bead_prefix: myp
+dev_sanity_member: my-sanity
+qa_member: quality-mgr
+worktree_base: ../my-repo-worktrees
+integration_branch_pattern: integrate/phase-{phase}
+test_command: just test
+lint_command: just lint
+plans_dir: docs/plans
+requirements_globs: [docs/requirements.md, "docs/**/requirements.md"]
+adr_globs: ["docs/adr/*.md"]
+policy_path: .claude/project/quality-policy.md
+reviewers_round1: [req-qa, arch-qa]
+"""
+UNSHIPPED = shutil.ignore_patterns("__pycache__", ".pytest_cache", "node_modules", ".sc-compose")
 
 
 @pytest.fixture(scope="module")
 def installed(tmp_path_factory):
-    repo = make_repo(tmp_path_factory.mktemp("suites"))
-    with absent_installer_tools_faked(tmp_path_factory.mktemp("required-tools")):
-        assert install.main(["--dest", str(repo / ".claude"), "--set", "qa_member=quality-mgr"]) == 0
+    repo = tmp_path_factory.mktemp("suites") / "my-repo"
+    run_command(["git", "init", "-q", str(repo)], check=True)
+    run_command(["git", "-C", str(repo), "remote", "add", "origin", "git@github.com:owner/my-repo.git"], check=True)
+    shutil.copytree(PKG / "skills", repo / ".claude/skills", ignore=UNSHIPPED, symlinks=True)
+    shutil.copytree(PKG / "agents", repo / ".claude/agents", ignore=UNSHIPPED, symlinks=True)
+    config = repo / ".atm-bd/atm-bd-orchestration/config.yaml"
+    config.parent.mkdir(parents=True)
+    config.write_text(CONFIG, encoding="utf-8")
+    (repo / ".beads").mkdir()
+    (repo / ".beads/metadata.json").write_text(json.dumps({"backend": "dolt", "dolt_mode": "server"}))
     run_command(["git", "-C", str(repo), "add", "-A"], check=True)
     run_command(["git", "-C", str(repo), "-c", "user.email=t@t", "-c", "user.name=t", "commit", "-qm", "install"], check=True)
     return repo
@@ -82,18 +74,6 @@ def test_installed_suite_passes(installed, suite):
     proc = run_command([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", suite],
                        timeout=SUITE_TIMEOUT, cwd=installed, env=env, stderr=subprocess.STDOUT, text=True)
     assert proc.returncode == 0, proc.stdout[-16000:]   # room for the pour test's server log tails
-
-
-def test_installed_fixture_does_not_leak_installer_tool_shims(installed):
-    """Installed skill suites inherit the real shell tool path, not installer test fakes: the fixture put PATH
-    back exactly, so no fake is resolvable afterwards, and the fakes never stand in for jq or git."""
-    assert os.environ["PATH"] == PATH_BEFORE_FIXTURES
-    for name in ABSENT_TOOL_FAKES:
-        found = shutil.which(name)
-        assert found is None or not Path(found).parent.name.startswith("required-tools"), found
-    assert not {"jq", "git"} & set(ABSENT_TOOL_FAKES)
-    jq = shutil.which("jq")
-    assert jq is not None and not Path(jq).parent.name.startswith("required-tools"), jq
 
 
 def test_dev_bead_ids_take_the_installed_prefix(installed):

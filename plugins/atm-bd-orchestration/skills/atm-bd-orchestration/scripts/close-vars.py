@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0"]
+# dependencies = ["atm-bd>=0.25.2", "pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0"]
 # ///
 """Print the close vars of one poured dev, fix, sanity or QA bead (#557).
 
@@ -222,7 +222,7 @@ def assign_command(repo: Path, values: dict, out: str) -> list[str]:
     except (RuntimeError, repo_config.ConfigError, KeyError) as error:
         raise close_fields.CloseFieldsError("CLOSE_VARS.CONFIG", f"cannot name the QA template or member: {error}",
                                             f"Fix .atm-bd/phase-{values['phase']}.toml templates.qa or qa_member in "
-                                            ".claude/project/atm-bd-orchestration.yaml.") from error
+                                            ".atm-bd/atm-bd-orchestration/config.yaml.") from error
     return [f"atm task assign {member} --task-id {values['task_id']} --template {template} --vars {out}"]
 
 

@@ -1,10 +1,14 @@
 """Phase settings and installed assignment files for cross-skill tests."""
 from __future__ import annotations
 
-import json
 import shutil
+from typing import Any
 import subprocess
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+from sprint_index_common import render_phase_file  # noqa: E402
 
 TEMPLATE_DIRECTORY = Path(".claude/skills/atm-bd-orchestration/templates")
 TEMPLATE_NAMES = {
@@ -25,8 +29,9 @@ def run_subprocess(argv, *, on_timeout=None, **kwargs):
         raise AssertionError(f"{argv!r} timed out; stdout: {error.stdout!r}; stderr: {error.stderr!r}{diagnostic}") from error
 
 
-def phase_data(phase="t", prefix="x", plans_dir="plans", lead="phase-lead"):
-    return {
+def phase_data(phase="t", prefix="x", plans_dir="plans", lead="phase-lead", team="phase-team") -> dict[str, Any]:
+    """atm-bd requires `team`; pass team=None to leave it out."""
+    return ({"team": team} if team else {}) | {
         "plan": f"{plans_dir}/phase-{phase}.jsonl",
         "root": f"{prefix}-phase-{phase}",
         "integration_branch": f"integrate/phase-{phase}",
@@ -35,12 +40,8 @@ def phase_data(phase="t", prefix="x", plans_dir="plans", lead="phase-lead"):
     }
 
 
-def phase_toml(data):
-    scalars = "".join(f"{key} = {json.dumps(value)}\n" for key, value in data.items() if key != "templates")
-    if "templates" not in data:
-        return scalars
-    return scalars + "\n[templates]\n" + "".join(
-        f"{key} = {json.dumps(value)}\n" for key, value in data["templates"].items())
+def phase_toml(data, phase="t"):
+    return render_phase_file(phase, data)
 
 
 def install_templates(repo):
@@ -53,5 +54,5 @@ def write_phase(repo, phase="t", prefix="x", plans_dir="plans", lead="phase-lead
     install_templates(repo)
     path = Path(repo) / ".atm-bd" / f"phase-{phase}.toml"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(phase_toml(phase_data(phase, prefix, plans_dir, lead)), encoding="utf-8")
+    path.write_text(phase_toml(phase_data(phase, prefix, plans_dir, lead), phase), encoding="utf-8")
     return path

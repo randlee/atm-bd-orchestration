@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0"]
+# dependencies = ["atm-bd>=0.25.2", "pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0"]
 # ///
 # pyright: strict
 """Validate a phase plan in beads against its plan file and its `.atm-bd/phase-<x>.toml`.
@@ -33,7 +33,7 @@ before import (--file).
 
 The phase file `.atm-bd/phase-<x>.toml` (tracked) names the plan file, root,
 integration branch, lead and six existing installed assignment templates.
-Without --index the plan file is read from origin/<integration_branch>:<plan>. The bead prefix is taken
+Without --index the phase file and plan are read from origin/plan/phase-<phase>. The bead prefix is taken
 from the root id. Prints one "<bead>: <problem>" line per problem. Exit 0 valid, 5 problems, 2 validation
 could not run (no phase file, no plan file, bd or git failed). Report problems to the lead; never edit
 this script, the plan or the graph to make it pass.
@@ -203,7 +203,7 @@ def plan_text(repo: Path, config: plan_io.PhaseConfig, index: Path | None) -> tu
             return index.read_text(encoding="utf-8"), str(index)
         except OSError as exc:
             raise CannotRun(f"read {index}: {exc}") from exc
-    branch = config["integration_branch"]
+    branch = f"plan/phase-{plan_io.phase_of_root(config['root'])}"
     git("-C", str(repo), "fetch", "-q", "--no-tags", "origin", f"refs/heads/{branch}:refs/remotes/origin/{branch}")
     proc = subprocess.run(["git", "-C", str(repo), "show", f"origin/{branch}:{config['plan']}"], capture_output=True, text=True)
     if proc.returncode:
@@ -407,7 +407,15 @@ def main(argv: list[str]) -> int:
         if args.root and plan_io.phase_of_root(args.root) != phase:
             raise CannotRun(f"--root {args.root} is not a root of phase {phase}")
         repo = Path(git("rev-parse", "--show-toplevel").strip())
-        config = plan_io.load_phase_config(repo, phase)
+        if args.index:
+            config = plan_io.load_phase_config(repo, phase)
+        else:
+            branch = f"plan/phase-{phase}"
+            git("-C", str(repo), "fetch", "-q", "--no-tags", "origin", f"refs/heads/{branch}:refs/remotes/origin/{branch}")
+            phase_file = f".atm-bd/phase-{phase}.toml"
+            phase_text = git("-C", str(repo), "show", f"origin/{branch}:{phase_file}")
+            config = plan_io.validate_phase_config(
+                repo, phase, plan_io.read_phase_text(f"origin/{branch}:{phase_file}", phase, phase_text))
         if args.root and args.root != config["root"]:
             raise CannotRun(f"--root {args.root}; .atm-bd/phase-{phase}.toml names {config['root']}")
         text, where = plan_text(repo, config, args.index)

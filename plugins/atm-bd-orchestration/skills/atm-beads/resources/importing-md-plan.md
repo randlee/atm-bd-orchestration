@@ -87,7 +87,7 @@ goes back to the plan's author to supply, with the exact list of gaps.
    - one plan into a running phase: `<root>-plan-qa` is already closed, so
      create `<root>-plan-qa-<n>` (the next free number), blocking every new
      sprint container.
-   **Mandatory:** write the plan file `<plans_dir>/phase-<x>.jsonl` (one `{"sprint", "depends_on"?}` line per imported sprint) and the initialized phase file `.atm-bd/phase-<x>.toml` (`resources/planning.md` "Phase definition"), run `.claude/skills/sprint-review/scripts/sprint-review --root <root>` (it writes `<plans_dir>/phase-<x>/phase-<x>-dag.html` from the plan file in the working tree; the script never commits or pushes), then commit the plan file, the phase file and the DAG in the same commit as the plan, push it to the root's `integration_branch`, open a PR from the `integration_branch` to the repository trunk the phase lands on, carrying the plan file, the phase file and the DAG, before plan review, and run `.claude/skills/atm-beads/scripts/validate-plan --phase <x>`. When the plan changes, re-run `sprint-review` and commit the DAG with the plan file change, which updates the plan PR. Do not open a viewer unless `--view` is requested. The plan is never exported from Beads.
+   **Mandatory:** write the plan file `<plans_dir>/phase-<x>.jsonl` (one `{"sprint", "depends_on"?}` line per imported sprint) and the initialized phase file `.atm-bd/phase-<x>.toml` (`resources/planning.md` "Phase definition"), run `.claude/skills/sprint-review/scripts/sprint-review --root <root>` (it writes `<plans_dir>/phase-<x>/phase-<x>-dag.html` from the plan file in the working tree; the script never commits or pushes), then commit the plan file, the phase file and the DAG in the same commit as the plan, push it to `plan/phase-<x>` cut from the trunk, open a PR to the trunk, and run `.claude/skills/atm-beads/scripts/validate-plan --phase <x>`. After plan review passes, merge it; retain the plan branch for validation and replanning. Then create the integration branch from the trunk or merge the trunk into it before dispatch. When the plan changes, re-run `sprint-review` and commit the DAG with the plan file change, which updates the plan PR. Do not open a viewer unless `--view` is requested. The plan is never exported from Beads.
 10. **Verify** with `.claude/skills/atm-beads/scripts/validate-plan --phase
     <x>`, then check the graph:
     - `bd ready -l phase-<x> -n 0` lists the plan-review bead and no dev bead
@@ -110,9 +110,9 @@ Keep `<scratch>` outside the repository.
 | Bead var | Markdown source |
 | --- | --- |
 | `phase` | frontmatter `phase`, lower-cased (`D` → `d`) |
-| `id` | `<prefix>-phase-<x>` (`{{ bead_prefix }}-phase-d`) |
+| `id` | `<prefix>-phase-<x>` (`demo-phase-d`) |
 | `plan_scope` | `feature` for a phase under the Development epic |
-| `parent` | the Development epic (`{{ bead_prefix }}-<epic>`) |
+| `parent` | the Development epic (`demo-<epic>`) |
 | `title` | H1 without the `Phase <X> — ` prefix |
 | `description` | the intro paragraphs and the sprint table |
 | `design` | the stream / branch table and "Scope and retained gates" |
@@ -124,13 +124,13 @@ Keep `<scratch>` outside the repository.
 | Bead var | Markdown source |
 | --- | --- |
 | `sprint` | frontmatter `id`, lower-cased with `.` → `-` (`D.4` → `d-4`) |
-| `id` | `<prefix>-<sprint>` (`{{ bead_prefix }}-d-4`); its sanity check is `<id>.group-sanity` |
+| `id` | `<prefix>-<sprint>` (`demo-d-4`); its sanity check is `<id>.group-sanity` |
 | `parent` | the phase root's id |
 | `title` | H1 without the `<id> — ` prefix |
 | `model_class` | frontmatter `model_class` (or the model of the sprint table's `agent:model`) |
 | `relation` | frontmatter `relation` (`root`, `must_follow`, `parallel_safe`) |
 | `difficulty` | frontmatter `difficulty` (`hard`, `normal`, `fast`) |
-| `depends_on` (plan file line) | each `must_follow` parent's sprint (`d-5`); `bead-groups` blocks this sprint's dev bead on that parent's sanity check bead (`{{ bead_prefix }}-d-5.group-sanity`), never the parent's dev bead |
+| `depends_on` (plan file line) | each `must_follow` parent's sprint (`d-5`); `bead-groups` blocks this sprint's dev bead on that parent's sanity check bead (`demo-d-5.group-sanity`), never the parent's dev bead |
 | `closure_type`, `target_boundary` | frontmatter or the "Closure" section |
 | `owned_paths` | the "Owned Paths" section, else "Exact Targets", plus `owned_docs` (see Checks) |
 | `description` | Goal, Deliverables, Required Work, and Non-closure, in that order, as markdown |

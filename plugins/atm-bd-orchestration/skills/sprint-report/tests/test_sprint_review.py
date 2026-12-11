@@ -175,12 +175,12 @@ class PlanCheckTests(unittest.TestCase):
             def run(*args, cwd=base):
                 return subprocess.check_output(['git', *args], cwd=cwd, stderr=subprocess.PIPE, text=True).strip()
             run('init', '--bare', str(remote))
-            run('init', '-b', 'integrate/phase-test', str(repo))
+            run('init', '-b', 'plan/phase-test', str(repo))
             run('config', 'user.email', 'test@example.invalid', cwd=repo)
             run('config', 'user.name', 'Artifact test', cwd=repo)
             (repo / 'README').write_text('base')
             # a non-default plans_dir proves the check reads it from the repository configuration
-            config = repo / '.claude/project/atm-bd-orchestration.yaml'
+            config = repo / '.atm-bd/atm-bd-orchestration/config.yaml'
             config.parent.mkdir(parents=True)
             config.write_text('plans_dir: work/plans\n')
             sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'atm-beads/tests'))
@@ -189,15 +189,15 @@ class PlanCheckTests(unittest.TestCase):
             plan = repo / 'work/plans/phase-test.jsonl'
             plan.parent.mkdir(parents=True)
             plan.write_text('{"sprint": "test-1"}\n')
-            run('add', 'README', cwd=repo)
+            run('add', 'README', '.atm-bd/phase-test.toml', cwd=repo)  # the plan branch carries the phase file
             run('commit', '-m', 'base', cwd=repo)
             run('remote', 'add', 'origin', str(remote), cwd=repo)
-            run('push', '-u', 'origin', 'integrate/phase-test', cwd=repo)
+            run('push', '-u', 'origin', 'plan/phase-test', cwd=repo)
             with self.assertRaisesRegex(RuntimeError, 'plan file work/plans/phase-test.jsonl missing'):
                 artifact_check.check_artifact(repo, 'tp-phase-test', plan)
             run('add', str(plan.relative_to(repo)), cwd=repo)
             run('commit', '-m', 'plan', cwd=repo)
-            run('push', 'origin', 'integrate/phase-test', cwd=repo)
+            run('push', 'origin', 'plan/phase-test', cwd=repo)
             artifact_check.check_artifact(repo, 'tp-phase-test', plan)
             plan.write_text('{"sprint": "test-2"}\n')
             with self.assertRaisesRegex(RuntimeError, 'published plan file differs'):

@@ -1,27 +1,21 @@
-"""`atm-bd install atm-bd-orchestration` installs exactly what install.py installs.
+"""`atm-bd install atm-bd-orchestration`: the core install of assets/, plus the starter repository config.
 
 Needs the atm-bd framework and this package installed in one interpreter (`just test-atm-bd-profile`);
-skipped, and says so, without them. The option and refusal cases are copied from test_install.py,
-run through `atm-bd install` instead of install.py.
+skipped, and says so, without them.
 """
 from __future__ import annotations
 
-import json
-import shutil
 from pathlib import Path
 
 import pytest
 
-from test_install import QA, current_installer_tools, lock, make_repo, needs_sc_compose, run, sha, snapshot  # noqa: F401 - autouse fake atm, bd, jq
-
 cli = pytest.importorskip("atm_bd.cli", reason="the atm-bd framework is not installed; profile not verified")
-RECORD = (".atm-bd/installed.toml", ".atm-bd/python")  # the framework's record, which every atm-bd install writes
+CONFIG = Path(".atm-bd/atm-bd-orchestration/config.yaml")
 
 
-def run_atm_bd(repo: Path, *extra: str, capsys=None):
-    rc = cli.main(["install", "atm-bd-orchestration", "--repo", str(repo), *extra])
-    err = capsys.readouterr().err if capsys else ""
-    return rc, err
+def run_atm_bd(repo: Path, capsys) -> tuple[int, str]:
+    rc = cli.main(["install", "atm-bd-orchestration", "--repo", str(repo)])
+    return rc, capsys.readouterr().out
 
 
 def test_the_profile_is_installed():
@@ -40,119 +34,82 @@ def test_the_installed_roles_toml_names_an_existing_file_for_every_role():
     assert roles and all((assets / file).is_file() for file in roles.values()), roles
 
 
-@needs_sc_compose
-def test_atm_bd_install_matches_install_py_byte_for_byte(tmp_path, capsys):
-    repo = make_repo(tmp_path)
-    assert run(repo, *QA, target="", capsys=capsys)[0] == 0
-    expected = snapshot(repo)
-    modes = {path: (repo / path).stat().st_mode for path in expected}
-    shutil.rmtree(repo)
-    repo = make_repo(tmp_path)  # the same path, so rendered paths agree
-    rc, err = run_atm_bd(repo, *QA, capsys=capsys)
-    assert rc == 0, err
-    actual = snapshot(repo)
-    assert all(path in actual for path in RECORD)
-    for path in RECORD:
-        del actual[path]
-    assert sorted(actual) == sorted(expected)
-    assert [path for path in expected if actual[path] != expected[path]] == []
-    assert [path for path in expected if (repo / path).stat().st_mode != modes[path]] == []
+def test_install_places_the_skills_and_the_starter_config_and_names_the_keys_to_fill(tmp_path, capsys):
+    import atm_bd_orchestration
+
+    rc, out = run_atm_bd(tmp_path, capsys)
+    assert rc == 0, out
+    assert (tmp_path / ".claude/skills/atm-beads/SKILL.md").is_file()
+    starter = Path(atm_bd_orchestration.__file__).parent / "config" / "config.yaml"
+    assert (tmp_path / CONFIG).read_bytes() == starter.read_bytes()
+    assert f"wrote {CONFIG}; set test_command, lint_command, policy_path, reviewers_round1 there" in out
 
 
-# ---------------------------------------------------------------- options
+def test_a_second_install_keeps_the_repository_config(tmp_path, capsys):
+    assert run_atm_bd(tmp_path, capsys)[0] == 0
+    (tmp_path / CONFIG).write_text("test_command: just test\n", encoding="utf-8")
+    rc, out = run_atm_bd(tmp_path, capsys)
+    assert rc == 0, out
+    assert (tmp_path / CONFIG).read_text(encoding="utf-8") == "test_command: just test\n"
+    assert "wrote" not in out
 
 
-@needs_sc_compose
-def test_a_harness_dest_installs_that_harness_alone(tmp_path, capsys):
-    repo = make_repo(tmp_path)
-    rc, err = run_atm_bd(repo, *QA, "--dest", str(repo / ".cursor"), capsys=capsys)
-    assert rc == 0, err
-    assert (repo / ".cursor/skills/atm-beads/SKILL.md").is_file()
-    assert not (repo / ".claude/skills").exists() and not (repo / ".codex").exists()
+DOCTOR = Path(".claude/skills/atm-bd-orchestration/scripts/atm-hook-doctor.py")
 
 
-@needs_sc_compose
-def test_codex_installs_codex_skills_alone(tmp_path, capsys):
-    repo = make_repo(tmp_path)
-    rc, err = run_atm_bd(repo, *QA, "--codex", capsys=capsys)
-    assert rc == 0, err
-    assert (repo / ".codex/skills/atm-beads/SKILL.md").is_file() and not (repo / ".codex/agents").exists()
-    assert not (repo / ".claude/skills").exists() and not (repo / ".cursor").exists()
+def run_doctor(repo: Path):
+    import subprocess
+    import sys
+
+    return subprocess.run([sys.executable, "-I", str(repo / DOCTOR)], capture_output=True, text=True, check=False,
+                          cwd=repo, timeout=120)
 
 
-@needs_sc_compose
-def test_set_wins_over_the_registry(tmp_path, capsys):
-    repo = make_repo(tmp_path)
-    rc, err = run_atm_bd(repo, *QA, "--set", "test_command=make check", capsys=capsys)
-    assert rc == 0, err
-    assert "test_command: \"make check\"" in (repo / ".claude/project/atm-bd-orchestration.yaml").read_text()
+def test_the_doctor_passes_on_a_fresh_install(tmp_path, capsys):
+    assert run_atm_bd(tmp_path, capsys)[0] == 0
+    done = run_doctor(tmp_path)
+    assert (done.returncode, done.stdout.splitlines()[-1]) == (0, "PASS"), done.stdout + done.stderr
 
 
-@needs_sc_compose
-def test_foreign_file_at_a_shipped_path_fails(tmp_path, capsys):
-    repo = make_repo(tmp_path)
-    (repo / ".claude/agents/dev-sanity.md").write_text("the repository's own agent\n")
-    rc, err = run_atm_bd(repo, *QA, capsys=capsys)
-    assert rc == 1 and ".claude/agents/dev-sanity.md exists and is not owned by atm-bd-orchestration" in err
-    assert "rerun with --overwrite" in err
-    assert (repo / ".claude/agents/dev-sanity.md").read_text() == "the repository's own agent\n"
-    rc, err = run_atm_bd(repo, *QA, "--overwrite", capsys=capsys)
-    assert rc == 0, err
-    assert "warning: .claude/agents/dev-sanity.md" in err
-    [backup] = [p for p in (repo / ".backup").iterdir() if p.name != ".gitignore"]
-    assert (backup / ".claude/agents/dev-sanity.md").read_text() == "the repository's own agent\n"
-    assert (repo / ".backup/.gitignore").read_text() == "*\n"
-    assert lock(repo)["files"][".claude/agents/dev-sanity.md"] == sha((repo / ".claude/agents/dev-sanity.md").read_bytes())
+def test_the_doctor_fails_on_a_tampered_file(tmp_path, capsys):
+    assert run_atm_bd(tmp_path, capsys)[0] == 0
+    skill = tmp_path / ".claude/skills/atm-beads/SKILL.md"
+    skill.write_text(skill.read_text(encoding="utf-8") + "tampered\n", encoding="utf-8")
+    done = run_doctor(tmp_path)
+    assert done.returncode == 1, done.stdout + done.stderr
+    assert "modified .claude/skills/atm-beads/SKILL.md" in done.stdout.splitlines()
+    assert done.stdout.splitlines()[-1] == "FAIL"
 
 
-# ---------------------------------------------------------------- refusals (nothing written)
+def test_console_runs_the_console_for_the_phase_in_the_beads_repo(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from atm_bd_orchestration.atm_bd_profile import PhaseProfile
+
+    from atm_bd_console import cli as console_cli
+
+    monkeypatch.chdir(Path.cwd())  # restores the cwd the profile changes
+    calls = []
+    monkeypatch.setattr(console_cli, "main", lambda argv: calls.append((argv, Path.cwd())) or 7)
+    ctx = SimpleNamespace(config=SimpleNamespace(phase="x1"), beads_repo=tmp_path, argv=["--github", "off"])
+    assert PhaseProfile().console(ctx) == 7
+    assert calls == [(["console", "--phase", "x1", "--github", "off"], tmp_path)]
 
 
-@needs_sc_compose
-def test_missing_variable_fails_naming_it(tmp_path, capsys):
-    repo = make_repo(tmp_path, drop=("test_command", "adr_globs"))
-    before = snapshot(repo)
-    rc, err = run_atm_bd(repo, *QA, capsys=capsys)
-    assert rc == 1
-    assert "missing required variable(s): " in err and "test_command" in err and "adr_globs" in err
-    assert ".claude/agents/registry.yaml test_command (or --set test_command=...)" in err
-    assert "install.py refused; fix what it names, then rerun `atm-bd install atm-bd-orchestration`." in err
-    assert snapshot(repo) == before
+def test_queues_groups_the_console_queue_rows(tmp_path, monkeypatch):
+    from types import SimpleNamespace
 
+    from atm_bd_orchestration.atm_bd_profile import PhaseProfile
 
-@needs_sc_compose
-def test_unknown_set_fails_the_install(tmp_path, capsys):
-    repo = make_repo(tmp_path)
-    rc, err = run_atm_bd(repo, *QA, "--set", "bogus_var=1", capsys=capsys)
-    assert rc == 1 and "unknown --set variable(s): bogus_var" in err
-    assert not (repo / ".claude/project/atm-bd-orchestration.lock.json").exists()
+    from atm_bd_console import queues
 
-
-@needs_sc_compose
-def test_missing_reviewer_agent_fails(tmp_path, capsys):
-    repo = make_repo(tmp_path, agents=("quality-mgr", "req-qa"))
-    rc, err = run_atm_bd(repo, *QA, capsys=capsys)
-    assert rc == 1
-    assert "no .claude/agents/<name>.md for: arch-qa (reviewers_round1)" in err
-    assert not (repo / ".claude/skills").exists()
-
-
-@needs_sc_compose
-@pytest.mark.parametrize("mode", ["embedded", None])
-def test_non_server_beads_fails(tmp_path, capsys, mode):
-    repo = make_repo(tmp_path, dolt_mode=mode or "server")
-    if mode is None:
-        (repo / ".beads/metadata.json").unlink()
-    rc, err = run_atm_bd(repo, *QA, capsys=capsys)
-    assert rc == 1 and "BEADS_NOT_SERVER_MODE" in err
-    assert (f"dolt_mode '{mode}', not 'server'" in err) if mode else ("metadata.json not found" in err)
-    assert not (repo / ".claude/skills").exists()
-
-
-@needs_sc_compose
-def test_the_global_session_hooks_are_not_written(tmp_path, capsys):
-    repo = make_repo(tmp_path)
-    assert run_atm_bd(repo, *QA, capsys=capsys)[0] == 0
-    home = Path.home()
-    assert [p for p in (".claude/settings.json", ".codex/hooks.json", ".cursor/hooks.json") if (home / p).exists()] == []
-    assert json.loads((repo / ".beads/metadata.json").read_text())["dolt_mode"] == "server"
+    rows = {"in_flight": [{"id": "p-1"}], "needs_qa": [{"id": "p-2"}], "not_ready": [{"id": "p-3"}],
+            "container_closable": [{"id": "p-4"}]}
+    seen = []
+    monkeypatch.setattr(queues, "build", lambda args, repo: seen.append((args.phase, repo)) or {"queues": rows})
+    ctx = SimpleNamespace(config=SimpleNamespace(phase="x1"), beads_repo=tmp_path, argv=[])
+    result = PhaseProfile().queues(ctx)
+    assert seen == [("x1", tmp_path)]
+    assert (result.ready, result.in_flight, result.blocked) == (["p-2", "p-4"], ["p-1"], ["p-3"])
+    assert result.next_actions == [["Sanity PASS -> needs QA dispatch", "lead -> quality-mgr", "p-2"],
+                                   ["All children closed -> close it", "lead", "p-4"]]

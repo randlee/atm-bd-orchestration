@@ -13,7 +13,7 @@ Ground rules
 - If a tool is missing, an identity is wrong, or `bd doctor` reports an error, stop and report it. Never work around it.
 - Treat the docs as the source of truth, and read them before acting. Where this prompt names a section, it means a section of getting-started.md; follow it there rather than from memory:
   - https://github.com/randlee/atm-bd-orchestration/blob/main/docs/getting-started.md
-  - https://github.com/randlee/atm-bd-orchestration/blob/main/apps/atm-bd-console/README.md
+  - https://github.com/randlee/atm-bd-orchestration/blob/main/plugins/atm-bd-orchestration/atm_bd_console/README.md
   - https://github.com/randlee/atm-bd-orchestration/blob/main/plugins/atm-bd-orchestration/README.md
 
 Step 1: check the machine (read-only)
@@ -32,29 +32,29 @@ Report each item as present, missing or wrong, quoting the evidence:
 - `git remote get-url origin` is a GitHub URL in owner/name form.
 - `.beads/` exists, and `.beads/metadata.json` has `"dolt_mode": "server"`.
 - `.atm.toml` exists at the root and contains `[atm] default_team`.
-- `.claude/agents/registry.yaml` exists. List which of the plugin README's required variables it has and which it lacks, and whether `roles:` names a lead, a quality-mgr and a dev-sanity member.
+- `atm members --json` has exactly one member with agent type `quality-mgr` and one with `sanity`.
 - The file `policy_path` names exists.
 - The agents and skills atm-bd does not ship, as listed in "One-time repo setup": `.claude/agents/quality-mgr.md`, an agent file for every name in `reviewers_round1`, `req-qa`, `arch-qa`, `plan-scope-reviewer` and `ceremony-finding-screen`, and the `sc-gh-stack` and `sc-gh-stack-view` skills.
 - These may already exist from an earlier install. Note any that do, and whether they're in the current format:
   - `.claude/skills/atm-bd-orchestration/`
-  - `.claude/project/atm-bd-orchestration.yaml`
-  - the install records `.claude/project/atm-bd-orchestration.lock.json` and `.claude/atm-bd-install.json`
+  - `.atm-bd/atm-bd-orchestration/config.yaml`
+  - the install record `.atm-bd/installed.toml`
   - `.atm-bd/phase-*.toml`. The current format needs nonempty `plan`, `root`, `integration_branch` and `lead`, and a `[templates]` table with dev, fix, sanity, qa, plan_review and review, each an existing file under `.claude/skills/atm-bd-orchestration/templates/`. A legacy `dev_fix` entry is tolerated; any other key is an error. `code_checkout` is optional.
 - `.gitignore` has these three lines: `.atm-bd/sanity-close/`, `.atm-bd/*.bd-cache.sqlite3*`, `.atm-bd/*.bd-cache.drain.*`.
 - The team's members: `atm members --team <default_team>`, with each member's alias from its `[[rmux.windows.panes]]` entry in `.atm.toml`, if any.
 
 Step 3: propose a plan
-List exactly which files you'll create or edit, with their proposed contents. For each registry variable and each role (lead, dev-sanity member, QA member, round-1 reviewers), say what value you propose and why. Ask me for anything you can't infer, especially the team name, which member leads, and the plans folder.
-- The dev-sanity member's name, or its alias, must be unique on this computer, not only in the team, because herdr finds an agent by its alias, else its member name. Propose one like `<3-letter repo prefix>-sanity` (`rap-sanity` for raptor) as `roles.dev-sanity`, and check it against the members of every team on this computer. Propose the same host-unique aliases for the lead, quality-mgr and devs, as "Setting up the team" describes.
-- Propose the `.atm.toml` startup blocks and launch environment (`ATM_IDENTITY`, `ATM_TEAM`, `BEADS_ACTOR`) from "Setting up the team", including the recommended `[startup.<dev-sanity-member>]` block from "One-time repo setup". The installer prints that block but never writes `.atm.toml`; it is added only if I approve.
+List exactly which files you'll create or edit, with their proposed contents. For each config key and each role (lead, dev-sanity member, QA member, round-1 reviewers), say what value you propose and why. Ask me for anything you can't infer, especially the team name, which member leads, and the plans folder.
+- The dev-sanity member's name, or its alias, must be unique on this computer, not only in the team, because herdr finds an agent by its alias, else its member name. Propose one like `<3-letter repo prefix>-sanity` (`rap-sanity` for raptor) as the sanity member, and check it against the members of every team on this computer. Propose the same host-unique aliases for the lead, quality-mgr and devs, as "Setting up the team" describes.
+- Propose the `.atm.toml` startup blocks and launch environment (`ATM_IDENTITY`, `ATM_TEAM`, `BEADS_ACTOR`) from "Setting up the team", including the recommended `[startup.<dev-sanity-member>]` block from "One-time repo setup". Nothing writes `.atm.toml`; the block is added only if I approve.
 - For anything in step 2 that atm-bd doesn't ship, say where it comes from. The two stack skills install in Claude Code with `/sc-manage --install sc-gh-stack --local`. The quality-mgr and reviewer agents are not shipped by any package yet; the repo must supply them, so ask me for them.
 STOP and wait for my approval.
 
 Step 4: install (only after I approve)
-1. Create or fix `.atm.toml` (including the approved startup blocks), `.claude/agents/registry.yaml` and the beads server mode, as approved.
-2. Run `atm-bd skill` from the repo root. Add `--set name=value` for anything approved but missing from the registry. It installs the skills into `.claude`, `.codex` and `.cursor`, and the agents into `.claude` only; use no harness flag.
+1. Create or fix `.atm.toml` (including the approved startup blocks), the team roster and the beads server mode, as approved.
+2. Run `atm-bd install atm-bd-orchestration` from the repo root.
 3. If it fails, report the exact error and stop. Don't retry with different flags unless I say so.
-4. Show me the list of changes it prints, every `NOT DONE:` line, and the recommended `.atm.toml` block. Confirm that `.claude/project/atm-bd-orchestration.yaml` was written, that `atm-bd` is a member of the `tool` team (`atm members --team tool`), and that the dev-sanity member is on our team. If `tool_identity` is set in that file, confirm that identity exists instead of `atm-bd`. For a `NOT DONE:` line, run the command it gives only after I approve.
+4. Show me what it prints. Confirm that `.atm-bd/atm-bd-orchestration/config.yaml` exists, and fill in its `test_command`, `lint_command`, `policy_path` and `reviewers_round1` with the values I approved.
 5. Add the remaining team members (lead, quality-mgr, each dev) as approved, with the `atm teams add-member` command in "Setting up the team".
 6. Add the three `.gitignore` lines from step 2 if any are missing.
 7. If a phase file already existed, this is an upgrade: follow the upgrade paragraph in "One-time repo setup". Ask me before the step 7 hook and crons for each active phase (see step 5 below). Run `.claude/skills/atm-bd-orchestration/scripts/close_fields_backfill.py --phase <x>` once for each active phase and show me the plan it prints; add `--apply --actor <identity>` only after I approve.

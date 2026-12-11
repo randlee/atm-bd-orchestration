@@ -11,14 +11,14 @@ def repository(root: Path, *, phase: str, phase_text: str, atm_text: str = '', i
     (root / ".atm-bd" / f"phase-{phase}.toml").write_text(phase_text)
     if atm_text:
         (root / ".atm.toml").write_text(atm_text)
-    config = root / ".claude/project/atm-bd-orchestration.yaml"
+    config = root / ".atm-bd/atm-bd-orchestration/config.yaml"
     config.parent.mkdir(parents=True)
     config.write_text(f"tool_identity: {identity}\n" if identity else "max_sanity_rounds: 5\n")
     return root
 
 
 def test_phase_team_wins_over_repository_default_team(tmp_path):
-    root = repository(tmp_path, phase="x", phase_text='lead = "phase-lead"\nteam = "phase-team"\n',
+    root = repository(tmp_path, phase="x", phase_text='phase = "x"\nphase-lead = "phase-lead"\nteam = "phase-team"\n[plugin]\nprofile = "atm-bd-orchestration"\n',
                       atm_text='[atm]\ndefault_team = "default-team"\n')
     settings = phase_settings_module.phase_settings(root, "x")
     assert (settings.team, settings.lead) == ("phase-team", "phase-lead")
@@ -27,24 +27,23 @@ def test_phase_team_wins_over_repository_default_team(tmp_path):
 
 
 def test_phase_team_does_not_read_unneeded_malformed_default(tmp_path):
-    root = repository(tmp_path, phase="x", phase_text='lead = "phase-lead"\nteam = "phase-team"\n',
+    root = repository(tmp_path, phase="x", phase_text='phase = "x"\nphase-lead = "phase-lead"\nteam = "phase-team"\n[plugin]\nprofile = "atm-bd-orchestration"\n',
                       atm_text='[atm\n')
     assert phase_settings_module.phase_settings(root, "x").team == "phase-team"
 
-def test_missing_phase_and_default_team_has_named_fix(tmp_path):
-    root = repository(tmp_path, phase="x", phase_text='lead = "phase-lead"\n')
+def test_missing_phase_team_names_the_file(tmp_path):
+    root = repository(tmp_path, phase="x", phase_text='phase = "x"\nphase-lead = "phase-lead"\n[plugin]\nprofile = "atm-bd-orchestration"\n')
     try:
         phase_settings_module.phase_settings(root, "x")
     except phase_settings_module.PhaseSettingsError as error:
-        assert "config_invalid: team is unset" in str(error)
+        assert "missing field `team`" in str(error)
         assert f"{root}/.atm-bd/phase-x.toml" in str(error)
-        assert f"{root}/.atm.toml" in str(error)
     else:
         raise AssertionError("missing team should be refused")
 
 
 def test_code_checkout_does_not_move_beads_directory(tmp_path):
-    root = repository(tmp_path, phase="x", phase_text='lead = "phase-lead"\nteam = "team"\ncode_checkout = "../checkout"\n')
+    root = repository(tmp_path, phase="x", phase_text='phase = "x"\nphase-lead = "phase-lead"\nteam = "team"\nexternal_repo = "../checkout"\n[plugin]\nprofile = "atm-bd-orchestration"\n')
     settings = phase_settings_module.phase_settings(root, "x")
     checkout = settings.code_checkout
     assert checkout is not None
@@ -53,10 +52,10 @@ def test_code_checkout_does_not_move_beads_directory(tmp_path):
 
 
 def test_repository_tool_identity_override(tmp_path):
-    root = repository(tmp_path, phase="x", phase_text='lead = "phase-lead"\nteam = "team"\n', identity="custom-bot@tools")
+    root = repository(tmp_path, phase="x", phase_text='phase = "x"\nphase-lead = "phase-lead"\nteam = "team"\n[plugin]\nprofile = "atm-bd-orchestration"\n', identity="custom-bot@tools")
     assert phase_settings_module.phase_settings(root, "x").tool_identity == "custom-bot@tools"
 
 
 def test_default_tool_identity(tmp_path):
-    root = repository(tmp_path, phase="x", phase_text='lead = "phase-lead"\nteam = "team"\n')
+    root = repository(tmp_path, phase="x", phase_text='phase = "x"\nphase-lead = "phase-lead"\nteam = "team"\n[plugin]\nprofile = "atm-bd-orchestration"\n')
     assert phase_settings_module.phase_settings(root, "x").tool_identity == "atm-bd@tool"

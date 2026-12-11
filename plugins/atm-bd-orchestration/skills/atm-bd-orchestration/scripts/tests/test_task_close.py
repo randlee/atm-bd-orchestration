@@ -138,7 +138,7 @@ def test_dev_handoff_is_immediate_and_closes_the_dev_task_as_the_dev(world, monk
             assert Path(argv[argv.index("--vars") + 1]).name == "completion-vars.json"
     for argv, kwargs in world.calls:
         if argv[:3] in (["atm", "task", "assign"], ["atm", "hook", "list"]):   # the lead's team: the sanity dispatch
-            assert kwargs["env"]["ATM_TEAM"] == "test-team"
+            assert kwargs["env"]["ATM_TEAM"] == "phase-team"
         else:
             assert kwargs["env"].get("ATM_TEAM") == before.get("ATM_TEAM")
 
@@ -146,8 +146,6 @@ def test_dev_handoff_is_immediate_and_closes_the_dev_task_as_the_dev(world, monk
 
 @pytest.mark.parametrize("default", ['[atm]\ndefault_team = "other-team"\n', '[atm\n', None])
 def test_phase_team_routes_hook_lookup_and_assignment_without_default(world, default):
-    phase = world.root / ".atm-bd/phase-bj.toml"
-    phase.write_text('team = "phase-team"\n' + phase.read_text())
     atm_config = world.root / ".atm.toml"
     if default is None:
         atm_config.unlink()
@@ -162,13 +160,13 @@ def test_phase_team_routes_hook_lookup_and_assignment_without_default(world, def
     assert all(kwargs["env"]["ATM_IDENTITY"] == "phase-lead" for _, kwargs in lead_calls)
 
 
-def test_missing_phase_and_default_team_is_typed_and_has_no_side_effects(world):
-    (world.root / ".atm.toml").unlink()
+def test_missing_phase_team_is_typed_and_has_no_side_effects(world):
+    phase = world.root / ".atm-bd/phase-bj.toml"
+    phase.write_text(phase.read_text().replace('team = "phase-team"\n', ""))
     result = world.run()
     assert result["err"]["code"] == "CONFIG.INVALID"
     assert "team" in result["err"]["message"].lower()
     assert ".atm-bd/phase-bj.toml" in result["err"]["fix"]
-    assert "atm.default_team" in result["err"]["fix"]
     assert world.calls == []
 
 
@@ -479,7 +477,7 @@ def test_deadline_injection_convention_matches_assignment_gates(world, monkeypat
 def test_main_applies_a_yaml_gate_timeout_written_after_import(world, monkeypatch, tmp_path):
     import command_timeout
     root = tmp_path / "yaml-root"
-    config = root / ".claude/project/atm-bd-orchestration.yaml"
+    config = root / ".atm-bd/atm-bd-orchestration/config.yaml"
     config.parent.mkdir(parents=True)
     monkeypatch.setattr(command_timeout, "REPO_ROOT", root)
     monkeypatch.delenv("ATM_BD_GATE_TIMEOUT_S", raising=False)
@@ -777,7 +775,7 @@ def test_failure_cap_exceeds_limit_and_counts_distinct_assignments(world, config
             assert world.beads[checked]["status"] == "closed"
             assert world.beads[bead]["status"] == "in_progress"
     cap_messages = [message for message in world.messages if "SANITY.ROUND_CAP" in message["body"]]
-    assert [(message["type"], message["recipient"]) for message in cap_messages] == [(None, "team-lead")]
+    assert [(message["type"], message["recipient"]) for message in cap_messages] == [(None, "phase-lead")]  # the phase toml lead
 
 
 def test_sanity_fail_message_contains_exact_undone_deliverables(world):
@@ -1430,8 +1428,8 @@ def test_each_role_example_renders_every_shared_template(world, role):
     hook.validate(values, role)
     if role in ("dev", "fix"):
         values = {**world.values, **values}
-    values.update(beads_dir=str(world.root / ".beads"),
-                  close_context={**values, "phase_lead": "phase-lead"})
+    values.update(beads_dir=str(world.root / ".beads"), signature="quality-mgr@my-team")
+    values.update(close_context={**values, "phase_lead": "phase-lead"})
     common = ("dev-sanity-complete.md.j2", "qa-template.xml.j2", "qa-complete.md.j2")
     names = {
         "dev": ("dev-complete.md.j2", "dev-sanity-template.xml.j2", *common, "rebase-required.xml.j2"),
@@ -1501,13 +1499,9 @@ def test_d1_vars_read_errors_name_exact_path_and_correction(world, contents):
 
 @pytest.mark.parametrize("relative,field,contents", [
     (".atm-bd/phase-bj.toml", "lead", None),
-    (".atm-bd/phase-bj.toml", "lead", "lead = ["),
-    (".atm-bd/phase-bj.toml", "lead", "other = 'value'\n"),
-    (".atm-bd/phase-bj.toml", "lead", "lead = 5\n"),
-    (".atm.toml", "atm.default_team", None),
-    (".atm.toml", "atm.default_team", "[atm\n"),
-    (".atm.toml", "atm.default_team", "[atm]\n"),
-    (".atm.toml", "atm.default_team", "[atm]\ndefault_team = ''\n"),
+    (".atm-bd/phase-bj.toml", "lead", "phase-lead = ["),
+    (".atm-bd/phase-bj.toml", "lead", "[plugin]\nother = 'value'\n"),
+    (".atm-bd/phase-bj.toml", "lead", "phase-lead = 5\n[plugin]\n"),
 ])
 def test_d1_toml_errors_name_file_and_field_before_commands(world, relative, field, contents):
     path = world.root / relative
@@ -1536,26 +1530,17 @@ def test_d1_repository_config_errors_name_generated_path(world, contents):
 
 
 @pytest.mark.parametrize("field", ["dev_sanity_member"])
-def test_d1_missing_repository_field_names_correction(world, field):
+def test_d1_unbound_repository_role_names_correction(world, field, monkeypatch):
+    """Absent from the file, the member is discovered from the roster; no `sanity` binding is CONFIG.INVALID."""
     path = world.root / hook.repo_config.RELATIVE_PATH
     values = hook.yaml.safe_load(path.read_text())
     del values[field]
     path.write_text(hook.yaml.safe_dump(values))
+    monkeypatch.setattr(hook.repo_config, "_output", lambda argv, root: '{"members": []}')
     error = world.run()["err"]
     assert error["code"] == "CONFIG.INVALID"
     assert field in error["message"] and field in error["fix"]
     assert str(path) in error["fix"]
-    assert world.calls == []
-
-
-def test_sanity_fail_without_team_lead_member_names_correction(world):
-    path = world.root / hook.repo_config.RELATIVE_PATH
-    values = hook.yaml.safe_load(path.read_text())
-    del values["team_lead_member"]
-    path.write_text(hook.yaml.safe_dump(values))
-    error = world.run("sanity", verdict="FAIL", undone=[{"number": 1, "reason": "missing"}])["err"]
-    assert error["code"] == "CONFIG.INVALID"
-    assert "team_lead_member" in error["message"] and "team_lead_member" in error["fix"]
     assert world.calls == []
 
 
@@ -2219,6 +2204,14 @@ def test_sanity_dispatch_is_daemon_mode_when_the_phase_registers_the_sanity_clos
     assert "sanity-task-close.md.j2" in assignment["body"]
     listed = [kwargs for argv, kwargs in world.calls if argv == ["atm", "hook", "list", "--phase", "bj", "--json"]]
     assert len(listed) == 1 and listed[0]["env"]["ATM_IDENTITY"] == "phase-lead"
+
+
+def test_sanity_dispatch_is_daemon_mode_when_atm_bd_registers_task_close_py(world):
+    """`atm-bd start` registers task.close.py with no custom; it enables the configured dev-sanity member."""
+    world.hooks = [sanity_hook_row(module_path="/repo/.claude/skills/atm-bd-orchestration/scripts/task.close.py",
+                                   custom=None)]
+    assert "ok" in world.run()
+    assert sanity_assignment(world)["values"]["sanity_close_mode"] == "daemon"
 
 
 @pytest.mark.parametrize("rows", [

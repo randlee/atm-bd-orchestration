@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0"]
+# dependencies = ["atm-bd>=0.25.2", "pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0"]
 # ///
 """ATM cron module for bd-cache: drain journaled writes, sync active phases, escalate (#557).
 
@@ -28,11 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bd_cache  # noqa: E402
 import phase_settings  # noqa: E402
-
-try:
-    import tomllib
-except ModuleNotFoundError:  # Python < 3.11
-    tomllib = None
+import sprint_index_common  # noqa: E402 - on the path phase_settings adds
 
 TIMEOUT_MS = 2500
 CRON_TIMEOUT_MS = 30000
@@ -44,10 +40,10 @@ def phases(root, only=None):
     """Phase roots, recipients and sender identity from phase/repository config."""
     found = {}
     for path in sorted((root / ".atm-bd").glob("phase-*.toml")):
-        if tomllib is None:
-            raise bd_cache.CacheError("BD_CACHE.NO_TOML", "Python 3.11+ (tomllib) is required to read phase files",
-                                      "run the cron module with Python 3.11 or newer")
-        data = tomllib.loads(path.read_text())
+        try:
+            data = sprint_index_common.read_phase_file(path)
+        except ValueError as error:
+            raise phase_settings.PhaseSettingsError(f"cannot read {path}: {error}") from error
         name = path.stem[len("phase-"):]
         if data.get("root") and (only is None or name in only):
             settings = phase_settings.phase_settings(root, name)

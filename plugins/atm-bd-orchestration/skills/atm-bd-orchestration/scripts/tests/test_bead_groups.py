@@ -194,8 +194,8 @@ class PhaseEndFindingTests(unittest.TestCase):
             template.parent.mkdir(parents=True)
             template.write_text("fixture")
             (phase_dir / "phase-d.toml").write_text(
-                'plan = "plan.jsonl"\nroot = "t-phase-d"\nintegration_branch = "integrate/phase-d"\n'
-                'lead = "lead"\ncode_checkout = "../code"\n[templates]\n'
+                'phase = "d"\nteam = "phase-team"\nphase-lead = "lead"\nintegration_branch = "integrate/phase-d"\nexternal_repo = "../code"\n'
+                '[plugin]\nprofile = "atm-bd-orchestration"\nplan = "plan.jsonl"\nroot = "t-phase-d"\n[plugin.templates]\n'
                 + "".join(f'{key} = "{template_path}"\n' for key in
                           ("dev", "fix", "sanity", "qa", "plan_review", "review"))
             )
@@ -403,7 +403,7 @@ class EmbeddedFindingRecoveryTests(unittest.TestCase):
 
             run("git", "init", "-q")
             run(str(bd), "init", "--prefix", "t", "--non-interactive", "--quiet")
-            cfg = root / ".claude/project/atm-bd-orchestration.yaml"
+            cfg = root / ".atm-bd/atm-bd-orchestration/config.yaml"
             cfg.parent.mkdir(parents=True)
             cfg.write_text('worktree_base: /tmp/worktrees\nlint_command: just lint\npolicy_path: policy.md\n'
                            'max_sanity_rounds: 5\nreviewers_round1: [req-qa]\n')
@@ -414,7 +414,8 @@ class EmbeddedFindingRecoveryTests(unittest.TestCase):
             template.parent.mkdir(parents=True)
             template.write_text("fixture")
             (phase_dir / "phase-d.toml").write_text(
-                'plan = "plan.jsonl"\nroot = "t-phase-d"\nintegration_branch = "integrate/phase-d"\nlead = "lead"\n[templates]\n'
+                'phase = "d"\nteam = "phase-team"\nphase-lead = "lead"\nintegration_branch = "integrate/phase-d"\n[plugin]\nprofile = "atm-bd-orchestration"\n'
+                'plan = "plan.jsonl"\nroot = "t-phase-d"\n[plugin.templates]\n'
                 + "".join(f'{key} = "{template_path}"\n' for key in ("dev", "fix", "sanity", "qa", "plan_review", "review")))
             formula_dir = phase_dir / "formula"
             formula_dir.mkdir()

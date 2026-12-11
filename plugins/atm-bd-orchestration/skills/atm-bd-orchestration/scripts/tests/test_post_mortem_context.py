@@ -118,13 +118,13 @@ class CollectionTests(unittest.TestCase):
         self.assertFalse(marker.exists())
 
     def test_pinned_full_beads_safe_argv_and_review_prompt(self):
-        bead = {"id": "{{ bead_prefix }}-a.1", "description": "$(touch nope)", "notes": "all notes retained", "dependencies": [{"id": "prior"}]}
-        with patch.object(context.subprocess, "run", side_effect=self.fake({"{{ bead_prefix }}-a.1": (0, json.dumps([bead]), "")})):
-            result = context.collect(["{{ bead_prefix }}-a.1"], self.repo, "HEAD", self.root / "out")
+        bead = {"id": "demo-a.1", "description": "$(touch nope)", "notes": "all notes retained", "dependencies": [{"id": "prior"}]}
+        with patch.object(context.subprocess, "run", side_effect=self.fake({"demo-a.1": (0, json.dumps([bead]), "")})):
+            result = context.collect(["demo-a.1"], self.repo, "HEAD", self.root / "out")
         row = result["findings"][0]
         self.assertEqual(result["integration_sha"], self.head)
         self.assertEqual(json.loads(Path(row["bead_path"]).read_text()), bead)
-        self.assertEqual(self.calls[0][0], ["bd", "show", "{{ bead_prefix }}-a.1", "--json"])
+        self.assertEqual(self.calls[0][0], ["bd", "show", "demo-a.1", "--json"])
         self.assertNotIn("shell", self.calls[0][1])
         prompt = Path(row["prompt_path"]).read_text()
         self.assertIn(self.head, prompt)

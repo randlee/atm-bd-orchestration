@@ -15,7 +15,7 @@ import pytest
 import yaml
 
 PKG = Path(__file__).resolve().parents[1]
-TEMPLATES = sorted(p for p in PKG.rglob("*.j2") if ".sc-compose" not in p.parts)
+TEMPLATES = sorted(p for p in PKG.rglob("*.j2") if not {".sc-compose", ".venv"} & set(p.parts))
 SCHEMA_CODES = {"ERR_VAL_MISSING_FRONTMATTER", "ERR_VAL_UNDECLARED_TOKEN"}
 # sc-compose 1.7.0 reports these Jinja keywords as undeclared tokens (randlee/sc-compose#784).
 NOT_VARIABLES = {"autoescape", "endautoescape", "is", "defined"}
@@ -99,6 +99,6 @@ def formula_schema_errors(formula: Path) -> list[str]:
         [f"{formula.name}: {name} is declared in its front matter but not used" for name in sorted(declared - used)]
 
 
-@pytest.mark.parametrize("formula", sorted(PKG.rglob("*.formula.toml.j2")), ids=lambda p: str(p.relative_to(PKG)))
+@pytest.mark.parametrize("formula", sorted(p for p in PKG.rglob("*.formula.toml.j2") if ".venv" not in p.parts), ids=lambda p: str(p.relative_to(PKG)))
 def test_a_formula_uses_exactly_the_variables_its_front_matter_declares(formula):
     assert formula_schema_errors(formula) == []

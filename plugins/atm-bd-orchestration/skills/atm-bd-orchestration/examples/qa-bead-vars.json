@@ -1,7 +1,7 @@
 {
-  "id": "{{ bead_prefix }}-d-4-qa1",
-  "checked_bead": "{{ bead_prefix }}-d-4",
-  "sprint_bead": "{{ bead_prefix }}-d-4",
+  "id": "demo-d-4-qa1",
+  "checked_bead": "demo-d-4",
+  "sprint_bead": "demo-d-4",
   "phase": "d",
   "sprint": "d-4",
   "stack": "phase-d",
