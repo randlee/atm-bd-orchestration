@@ -7,5 +7,5 @@
     "crates/example-otlp"
   ],
   "qa_round": 2,
-  "carry_forward_findings_json": "[\"RBQA-004\"]"
+  "carry_forward_findings_json": "[\"BND-F004\"]"
 }

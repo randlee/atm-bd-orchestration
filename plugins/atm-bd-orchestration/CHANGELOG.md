@@ -23,6 +23,9 @@ Requires atm-bd >= 0.25.0. Install with `uv tool install atm-bd --with atm-bd-or
 - `atm-bd install atm-bd-orchestration` copies the starter `.atm-bd/atm-bd-orchestration/config.yaml` when the repository has none and prints the keys to fill in.
 - `resolve-role <role>` reads the ATM roster: the one member whose agent type is the role (`resolve-role sanity`, not `dev-sanity`).
 
+### Changed
+- Boundary finding ids in the examples, tests and the ceremony-finding-screen agent use the sc-rust 0.15 `BND-F<NNN>` form in place of `RBQA-`.
+
 ## [0.21.0] - 2026-12-02
 
 ### Changed

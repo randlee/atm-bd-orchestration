@@ -420,11 +420,11 @@ class FixRoundReviewerScopeTests(unittest.TestCase):
 
     def test_fix_verification_dispatches_only_the_filing_reviewer(self):
         import json
-        result = self.rbqa(qa_round=2, carry_forward_findings_json='["RBQA-004"]')
+        result = self.rbqa(qa_round=2, carry_forward_findings_json='["BND-F004"]')
         self.assertEqual(result.returncode, 0, result.stderr)
         data = json.loads(result.stdout)
         self.assertIs(data["findings_scope_locked"], True)
-        self.assertEqual(data["carry_forward_findings"], ["RBQA-004"])
+        self.assertEqual(data["carry_forward_findings"], ["BND-F004"])
         qa = _render(self.QA, _example("qa-template-fix-round-vars.json"))
         self.assertEqual(qa.returncode, 0, qa.stderr)
         out = qa.stdout
@@ -465,7 +465,7 @@ class FixRoundReviewerScopeTests(unittest.TestCase):
                 self.assertNotEqual(self.rbqa(**values).returncode, 0)
 
     def test_missing_round_fails(self):
-        result = self.rbqa(carry_forward_findings_json='["RBQA-004"]')
+        result = self.rbqa(carry_forward_findings_json='["BND-F004"]')
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("qa_round", result.stderr)
         values = {k: v for k, v in _example("qa-template-vars.json").items() if k != "round"}
