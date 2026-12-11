@@ -2,12 +2,13 @@
 from __future__ import annotations
 
 import shutil
+from typing import Any
 import subprocess
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
-import phase_toml as phase_file  # noqa: E402
+from sprint_index_common import render_phase_file  # noqa: E402
 
 TEMPLATE_DIRECTORY = Path(".claude/skills/atm-bd-orchestration/templates")
 TEMPLATE_NAMES = {
@@ -28,8 +29,8 @@ def run_subprocess(argv, *, on_timeout=None, **kwargs):
         raise AssertionError(f"{argv!r} timed out; stdout: {error.stdout!r}; stderr: {error.stderr!r}{diagnostic}") from error
 
 
-def phase_data(phase="t", prefix="x", plans_dir="plans", lead="phase-lead", team=None):
-    """`team` is left out unless given: the scripts then use .atm.toml [atm] default_team."""
+def phase_data(phase="t", prefix="x", plans_dir="plans", lead="phase-lead", team="phase-team") -> dict[str, Any]:
+    """atm-bd requires `team`; pass team=None to leave it out."""
     return ({"team": team} if team else {}) | {
         "plan": f"{plans_dir}/phase-{phase}.jsonl",
         "root": f"{prefix}-phase-{phase}",
@@ -40,7 +41,7 @@ def phase_data(phase="t", prefix="x", plans_dir="plans", lead="phase-lead", team
 
 
 def phase_toml(data, phase="t"):
-    return phase_file.render(phase, data)
+    return render_phase_file(phase, data)
 
 
 def install_templates(repo):

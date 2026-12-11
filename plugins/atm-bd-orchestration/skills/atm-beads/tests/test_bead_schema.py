@@ -208,7 +208,7 @@ def test_reassignment_carries_optional_rebase_check_command(tmp_path, config_ext
     close_fields = importlib.import_module("close_fields")
     (tmp_path / ".atm-bd").mkdir()
     (tmp_path / ".atm-bd" / "phase-x.toml").write_text(
-        'phase = "x"\nphase-lead = "lead"\n[plugin]\nprofile = "atm-bd-orchestration"\nroot = "p-phase-x"\n'
+        'phase = "x"\nteam = "phase-team"\nphase-lead = "lead"\n[plugin]\nprofile = "atm-bd-orchestration"\nroot = "p-phase-x"\n'
         '[plugin.templates]\ndev = "dev.xml.j2"\nfix = "fix.xml.j2"\n')
     bead = {"id": "p-x-1", "metadata": {"sprint": "x-1", "stack": "phase-x", "pr_target": "integrate/phase-x",
                                          "branch": "sprint/x-1", "worktree": "/w/x-1"}}

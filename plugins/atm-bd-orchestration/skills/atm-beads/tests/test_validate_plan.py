@@ -352,7 +352,8 @@ class CiCheck(Repo):
                 out = self.ci(".atm-bd/phase-t.toml", "plans/phase-t.jsonl")
                 self.assertEqual(out.returncode, 5, out.stdout + out.stderr)
                 self.assertIn(".atm-bd/phase-t.toml", out.stdout)
-                self.assertIn(f"{key}: required", out.stdout)
+                expected = "missing required field phase-lead" if key == "lead" else f"{key}: required"
+                self.assertIn(expected, out.stdout)
 
     def test_each_dangling_template_is_named_before_bead_queries(self):
         for key in phase_data()["templates"]:

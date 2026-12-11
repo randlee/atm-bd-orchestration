@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0"]
+# dependencies = ["atm-bd>=0.25.2", "pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0"]
 # ///
 # pyright: strict
 """Check that the plan file the phase file `.atm-bd/phase-<p>.toml` names was pushed to its plan
@@ -12,10 +12,8 @@ import argparse
 from pathlib import Path
 import subprocess
 import sys
-import tomllib
 
-import phase_toml
-from sprint_index_common import load_phase_plan, parse_plan, phase_of_root, validate_phase_config
+from sprint_index_common import load_phase_plan, parse_plan, phase_of_root, read_phase_text, validate_phase_config
 
 
 def check_artifact(repo: Path, root: str, expected_plan_path: Path) -> None:
@@ -31,7 +29,7 @@ def check_artifact(repo: Path, root: str, expected_plan_path: Path) -> None:
     git('fetch', '--no-tags', 'origin', f'refs/heads/{branch}:{ref}')
     phase_text = git('show', f'{ref}:.atm-bd/phase-{phase}.toml')
     config = validate_phase_config(
-        repo, phase, phase_toml.flatten(Path(f'{ref}:.atm-bd/phase-{phase}.toml'), tomllib.loads(phase_text)))
+        repo, phase, read_phase_text(f'{ref}:.atm-bd/phase-{phase}.toml', phase, phase_text))
     if config['root'] != root:
         raise RuntimeError(f"--root {root}; the phase file names {config['root']}")
     try:
