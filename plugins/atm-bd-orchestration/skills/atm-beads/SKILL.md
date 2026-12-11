@@ -75,8 +75,10 @@ each item into its sprint bead as the shape settles; it closes at plan review.
 Every phase plan must include the plan file `<plans_dir>/phase-<x>.jsonl` and the
 tracked phase file `.atm-bd/phase-<x>.toml` (format: `resources/planning.md`
 "Phase definition") and the phase DAG `<plans_dir>/phase-<x>/phase-<x>-dag.html`,
-committed together and pushed on the phase root's `integration_branch` before
-plan review. `.claude/skills/sprint-review/scripts/sprint-review --root <root>` writes
+committed together on `plan/phase-<x>`, cut from the trunk, before plan review.
+After review passes, merge its PR into the trunk; retain the plan branch for
+validation and replanning. Then create the integration branch from the trunk (or merge
+the trunk into it) before sprint dispatch. `.claude/skills/sprint-review/scripts/sprint-review --root <root>` writes
 the DAG (the script never commits or pushes; the planner commits it) without a
 viewer; `--view` optionally opens Wyvern in the background. `plans_dir` and
 the other repository values come from the repository configuration
@@ -89,7 +91,7 @@ before the first dispatch. Run it from the repository root:
 
 ```bash
 .claude/skills/atm-beads/scripts/validate-plan --file <plan.jsonl> --phase <x> --index <plans_dir>/phase-<x>.jsonl   # before import
-.claude/skills/atm-beads/scripts/validate-plan --phase <x>   # live beads; plan file from origin/<integration_branch>
+.claude/skills/atm-beads/scripts/validate-plan --phase <x>   # live beads; phase and plan files from origin/plan/phase-<x>
 .claude/skills/atm-beads/scripts/validate-plan --ci   # CI, offline: every tracked .atm-bd/phase-*.toml and its plan file parse
 ```
 
