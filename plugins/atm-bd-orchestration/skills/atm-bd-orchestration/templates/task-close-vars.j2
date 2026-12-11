@@ -38,6 +38,7 @@ required_variables:
   - resolution_md # owner: fix-complete.md.j2
   - reviewers_md # owner: qa-complete.md.j2
   - reviewers_round1 # owner: qa-template.xml.j2
+  - signature # owner: qa-complete.md.j2
   - round # owner: sanity close
   - sanity_bead # owner: task-close-vars.j2 (hook contract)
   - sanity_task_id # owner: task-close-vars.j2 (hook contract)
@@ -156,6 +157,7 @@ required_variables_by_role:
     - round
     - sanity_bead
     - sanity_task_id
+    - signature
     - sprint
     - task_id
     - undone
@@ -303,6 +305,7 @@ render_variables_by_role:
     - round
     - sanity_bead
     - sanity_task_id
+    - signature
     - sprint
     - task_id
     - undone
@@ -339,5 +342,6 @@ defaults:
   run_id: ""
   selection: []
   sprint_bead: ""
+  signature: ""
 ---
 {{ '' }}

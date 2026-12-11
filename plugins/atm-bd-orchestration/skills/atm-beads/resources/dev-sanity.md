@@ -8,13 +8,13 @@ The assignment for a sanity check bead. When and how it runs is in
 The member that fills the `dev-sanity` role (not a dev or fix agent, which
 would make sanity checks wait behind their work). The repository maps the
 role to a team-unique member in `roles:` of `.claude/agents/registry.yaml`
-(`{{ dev_sanity_member }}` here), and the member's `[startup.<member>]` prompt in
+(its `dev_sanity_member` in `.atm-bd/atm-bd-orchestration/config.yaml`), and the member's `[startup.<member>]` prompt in
 `.atm.toml` names the prompt it runs (`.claude/agents/dev-sanity.md`, which
 is the whole role and spawns the `sc-sanity-llm` and `sc-sanity-jev`
 subagents).
 
 The plan names no assignee; at dispatch the lead assigns the sanity check bead to that member:
-`.claude/skills/atm-beads/scripts/resolve-role dev-sanity`. If the team has no
+`.claude/skills/atm-beads/scripts/resolve-role sanity`. If the team has no
 such member, lead adds one before the plan is imported.
 
 Here the member runs a normal-class model. Its checks run a fast-class model

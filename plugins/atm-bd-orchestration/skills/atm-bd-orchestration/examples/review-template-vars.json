@@ -1,11 +1,11 @@
 {
-  "task_id": "{{ bead_prefix }}-phase-d-review",
+  "task_id": "demo-phase-d-review",
   "phase": "d",
   "branch": "integrate/phase-d",
   "commit": "9a8b7c6d5e4f30211a2b3c4d5e6f708192a3b4c5",
-  "worktree_path": "{{ worktree_base }}/review/phase-d-integration",
+  "worktree_path": "../demo-worktrees/review/phase-d-integration",
   "review_focus": "- OTLP exporter boundaries (SDK vs sync path)",
-  "review_questions": "- Is example-otlp extractable without {{ repo_name }} internals?",
-  "references": "- bd show {{ bead_prefix }}-phase-d\n- docs/architecture.md",
+  "review_questions": "- Is example-otlp extractable without demo internals?",
+  "references": "- bd show demo-phase-d\n- docs/architecture.md",
   "integration_branch": "integrate/phase-d"
 }

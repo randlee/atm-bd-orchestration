@@ -1,6 +1,6 @@
 {
-  "id": "{{ bead_prefix }}-d-4-qa1-f1",
-  "qa_bead": "{{ bead_prefix }}-d-4-qa1",
+  "id": "demo-d-4-qa1-f1",
+  "qa_bead": "demo-d-4-qa1",
   "phase": "d",
   "sprint": "d-4",
   "stack": "phase-d",
@@ -18,8 +18,8 @@
   "description": "Retries use a fixed delay, so many exporters retry in lockstep after a collector outage.",
   "remedy": "Add full jitter to the retry delay in crates/example-otlp/src/sync.rs and a test for it.",
   "evidence": "crates/example-otlp/src/sync.rs:97 `sleep(self.retry_delay)`",
-  "parent": "{{ bead_prefix }}-phase-d",
-  "sprint_bead": "{{ bead_prefix }}-d-4",
+  "parent": "demo-phase-d",
+  "sprint_bead": "demo-d-4",
   "requirements": [
     "NONE"
   ],

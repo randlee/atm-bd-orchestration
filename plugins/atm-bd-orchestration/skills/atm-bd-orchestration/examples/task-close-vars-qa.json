@@ -26,5 +26,6 @@
   "task_id": "atm-bj-1.group-qa",
   "undone": [],
   "verdict": "PASS",
-  "worktree_path": "/tmp/consumer/worktree"
+  "worktree_path": "/tmp/consumer/worktree",
+  "signature": "quality-mgr@my-team"
 }

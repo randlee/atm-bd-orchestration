@@ -18,6 +18,7 @@ required_variables:
   - findings_ceremony
   - findings_md
   - reviewers_md
+  - signature
 defaults:
   qa_task_id: ""
   sanity_task_id: ""
@@ -79,3 +80,5 @@ Findings filed: {{ findings_blocking }} blocking, {{ findings_important }} impor
 ## Notes
 {{ notes_md }}
 {% endif %}
+
+-- {{ signature }}

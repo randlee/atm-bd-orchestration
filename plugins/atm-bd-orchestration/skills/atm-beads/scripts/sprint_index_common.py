@@ -22,10 +22,10 @@ import json
 import os
 import re
 import subprocess
-import tomllib
 from pathlib import Path
 from typing import NotRequired, TypeAlias, TypeGuard, TypedDict
 
+import phase_toml
 import repo_config
 from operation_models import BeadRecord
 
@@ -269,10 +269,10 @@ def load_phase_config(repo: Path, phase: str) -> PhaseConfig:
     """Read and validate the complete phase settings."""
     path = phase_config_path(repo, phase)
     try:
-        data = tomllib.loads(path.read_text(encoding="utf-8"))
+        data = phase_toml.read(path)
     except FileNotFoundError as exc:
         raise RuntimeError(f"{path} does not exist; the planner commits it with the plan") from exc
-    except (OSError, tomllib.TOMLDecodeError) as exc:
+    except (OSError, ValueError) as exc:
         raise RuntimeError(f"{path}: {exc}") from exc
     return validate_phase_config(repo, phase, data)
 

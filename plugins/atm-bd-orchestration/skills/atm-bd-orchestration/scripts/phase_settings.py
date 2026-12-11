@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pydantic>=2", "pyyaml", "sc-compose>=1.8.0,<2"]
+# dependencies = ["pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0"]
 # ///
 """Repository and phase settings used by atm-bd tools for their own calls."""
 from __future__ import annotations
@@ -12,6 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "atm-beads/scripts"))
+import phase_toml
 import repo_config
 
 
@@ -40,13 +41,13 @@ def phase_settings(repo_root: Path, phase: str) -> PhaseSettings:
     root = Path(repo_root).resolve()
     phase_path = root / ".atm-bd" / f"phase-{phase}.toml"
     try:
-        phase_data = tomllib.loads(phase_path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, tomllib.TOMLDecodeError) as exc:
-        raise PhaseSettingsError(f"cannot read {phase_path}: {exc}") from exc
+        phase_data = phase_toml.read(phase_path)
+    except (OSError, UnicodeError, ValueError) as exc:
+        raise PhaseSettingsError(f"cannot read phase-lead and team from {phase_path}: {exc}") from exc
 
     lead = phase_data.get("lead")
     if not isinstance(lead, str) or not lead.strip():
-        raise PhaseSettingsError(f"set lead in {phase_path} to a nonempty ATM identity")
+        raise PhaseSettingsError(f"set phase-lead in {phase_path} to a nonempty ATM identity")
     team = phase_data.get("team")
     if team is None:
         atm_path = root / ".atm.toml"
@@ -64,7 +65,7 @@ def phase_settings(repo_root: Path, phase: str) -> PhaseSettings:
 
     checkout_value = phase_data.get("code_checkout")
     if checkout_value is not None and (not isinstance(checkout_value, str) or not checkout_value.strip()):
-        raise PhaseSettingsError(f"code_checkout in {phase_path} must be a nonempty path")
+        raise PhaseSettingsError(f"external_repo in {phase_path} must be a nonempty path")
     checkout = (root / checkout_value).resolve() if checkout_value else None
     try:
         configured_identity = repo_config.load(root).get("tool_identity", "atm-bd@tool")

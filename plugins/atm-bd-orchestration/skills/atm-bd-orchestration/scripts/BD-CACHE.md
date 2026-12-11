@@ -347,7 +347,7 @@ phase's lead with the `resolve` command, then marked. The recipient team comes
 from `.atm-bd/phase-<phase>.toml`'s `team`, falling back to
 `.atm.toml`'s `[atm].default_team`. Messages go through
 `atm send <lead>@<phase-team> --as <tool_identity>`; `tool_identity` comes from
-`.claude/project/atm-bd-orchestration.yaml`, defaulting to `atm-bd@tool`
+`.atm-bd/atm-bd-orchestration/config.yaml`, defaulting to `atm-bd@tool`
 according to ADR-066. The cron's `custom` object may limit `phases`; it does
 not select the recipient team or sender identity. Any message not delivered
 (or an entry whose phase has no lead) makes the reply `refused` with the list,
