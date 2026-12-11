@@ -162,9 +162,9 @@ class PhaseConfigTests(unittest.TestCase):
 
     def test_init_writes_explicit_lead_and_six_defaults_without_overwrite(self):
         self.configure_repo()
-        result = self.init("--phase", "new", "--lead", "new-lead")
+        result = self.init("--phase", "new", "--lead", "new-lead", "--team", "new-team")
         self.assertEqual(result.returncode, 0, result.stderr)
-        expected = phase_data("new", "chosen", "work/plans", "new-lead")
+        expected = phase_data("new", "chosen", "work/plans", "new-lead", "new-team")
         expected["integration_branch"] = "custom/new"
         self.assertEqual(load_phase_config(self.repo, "new"), expected)
         path = self.repo / ".atm-bd/phase-new.toml"
@@ -187,7 +187,7 @@ class PhaseConfigTests(unittest.TestCase):
             self.assertEqual(result.returncode, 2)
             self.assertFalse((self.repo / ".atm-bd/phase-new.toml").exists())
         (self.repo / self.data["templates"]["qa"]).unlink()
-        result = self.init("--phase", "new", "--lead", "new-lead")
+        result = self.init("--phase", "new", "--lead", "new-lead", "--team", "new-team")
         self.assertEqual(result.returncode, 2)
         self.assertIn("templates.qa", result.stderr)
         self.assertFalse((self.repo / ".atm-bd/phase-new.toml").exists())

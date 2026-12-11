@@ -3,7 +3,6 @@
 import json
 from pathlib import Path
 import re
-import tomllib
 
 import repo_config
 import sc_render
@@ -239,23 +238,6 @@ def validate_outcome(values, role, path):
         raise CloseError("VARS.INVALID", f"{role} outcome must be {' or '.join(allowed)}, got {json.dumps(values['outcome'])}",
                          f"Set outcome to {' or '.join(allowed)} in {path}, then rerun the hook.")
     return values
-
-def read_toml_setting(path, fields):
-    name = ".".join(fields)
-    try:
-        data = tomllib.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, tomllib.TOMLDecodeError) as error:
-        raise CloseError("CONFIG.INVALID", f"Cannot read {name} from {path}: {error}",
-                         f"Create or repair UTF-8 TOML file {path} and set {name} to a non-empty string.") from error
-    for field in fields:
-        if not isinstance(data, dict) or field not in data:
-            raise CloseError("CONFIG.INVALID", f"{path}: missing {name}",
-                             f"Set {name} to a non-empty string in {path}.")
-        data = data[field]
-    if not isinstance(data, str) or not data.strip():
-        raise CloseError("CONFIG.INVALID", f"{path}: {name} must be a non-empty string",
-                         f"Set {name} to a non-empty string in {path}.")
-    return data
 
 def read_config(root, role, verdict):
     path = root / repo_config.RELATIVE_PATH

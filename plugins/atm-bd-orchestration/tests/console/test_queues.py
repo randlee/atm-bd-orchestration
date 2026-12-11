@@ -23,6 +23,10 @@ def phase_caller(monkeypatch):
     monkeypatch.setattr(config, "phase_caller", lambda root, phase: Ok(config.Caller("phase-team", "phase-lead")))
 
 
+PHASE_BJ = ('phase = "bj"\nteam = "atm-dev"\nphase-lead = "comps"\nintegration_branch = "integrate/phase-bj"\n'
+            '[plugin]\nprofile = "atm-bd-orchestration"\n')
+
+
 def bead(ident: str, stage: str, *, status: str = "open", parent: str | None = None, **extra):
     return {"id": ident, "title": ident, "status": status, "labels": [f"stage:{stage}"], "parent": parent,
             "priority": 2, "created_at": "2026-10-19T11:00:00Z", "updated_at": "2026-10-19T11:00:00Z", **extra}
@@ -277,7 +281,8 @@ def test_phase_uses_console_phase_file_reader(monkeypatch, tmp_path: Path):
     calls = []
     phase_path = tmp_path / ".atm-bd" / "phase-bj.toml"
     phase_path.parent.mkdir(parents=True, exist_ok=True)
-    phase_path.write_text('plan = "docs/plans/phase-bj.jsonl"\nroot = "atm-phase-bj"\nintegration_branch = "integrate/phase-bj"\ncode_checkout = "../product"\n')
+    phase_path.write_text(PHASE_BJ.replace("[plugin]", 'external_repo = "../product"\n[plugin]')
+                          + 'plan = "docs/plans/phase-bj.jsonl"\nroot = "atm-phase-bj"\n')
     code_root = tmp_path / "../product"
     def validate(root, checkout):
         calls.append((str(root), checkout))
@@ -299,7 +304,7 @@ def test_phase_uses_console_phase_file_reader(monkeypatch, tmp_path: Path):
 
 def test_phase_rejects_non_git_code_checkout_before_running_gh(monkeypatch, tmp_path: Path, capsys):
     (tmp_path / ".atm-bd").mkdir()
-    (tmp_path / ".atm-bd" / "phase-bj.toml").write_text('integration_branch = "integrate/phase-bj"\n')
+    (tmp_path / ".atm-bd" / "phase-bj.toml").write_text(PHASE_BJ)
     calls = []
     def run(argv, fix, *, cwd=None, **kwargs):
         calls.append((list(argv), cwd))
@@ -321,7 +326,7 @@ def test_phase_rejects_non_git_code_checkout_before_running_gh(monkeypatch, tmp_
 
 def test_phase_rejects_code_checkout_subdirectory_with_primary_checkout_hint(monkeypatch, tmp_path: Path, capsys):
     (tmp_path / ".atm-bd").mkdir()
-    (tmp_path / ".atm-bd" / "phase-bj.toml").write_text('integration_branch = "integrate/phase-bj"\n')
+    (tmp_path / ".atm-bd" / "phase-bj.toml").write_text(PHASE_BJ)
     checkout = (tmp_path / "../checkout").resolve()
     subdirectory = checkout / "subdir"
     calls = []
@@ -343,7 +348,7 @@ def test_phase_rejects_code_checkout_subdirectory_with_primary_checkout_hint(mon
 
 def test_phase_stack_check_uses_valid_sibling_checkout(monkeypatch, tmp_path: Path):
     (tmp_path / ".atm-bd").mkdir()
-    (tmp_path / ".atm-bd" / "phase-bj.toml").write_text('integration_branch = "integrate/phase-bj"\n')
+    (tmp_path / ".atm-bd" / "phase-bj.toml").write_text(PHASE_BJ)
     code_root = (tmp_path / "../code-checkout").resolve()
     validation_calls = []
     source_runner, _source_calls = fixed_runner()
@@ -538,16 +543,10 @@ def env_runner(seen):
     return wrapped, calls
 
 
-@pytest.mark.parametrize("phase_line, atm_toml, team", [
-    ('team = "sc-compose"\n', None, "sc-compose"),
-    ("", '[atm]\ndefault_team = "sc-lint"\n', "sc-lint"),
-])
-def test_the_phase_decides_team_identity_and_bd_database_not_the_callers_env(
-        monkeypatch, tmp_path: Path, phase_line, atm_toml, team):
+def test_the_phase_decides_team_identity_and_bd_database_not_the_callers_env(monkeypatch, tmp_path: Path):
+    team = "sc-compose"
     (tmp_path / ".atm-bd").mkdir()
-    (tmp_path / ".atm-bd" / "phase-bj.toml").write_text(f'lead = "comps"\n{phase_line}')
-    if atm_toml:
-        (tmp_path / ".atm.toml").write_text(atm_toml)
+    (tmp_path / ".atm-bd" / "phase-bj.toml").write_text(PHASE_BJ.replace('"atm-dev"', '"sc-compose"'))
     monkeypatch.setattr(config, "phase_caller", REAL_CALLER)
     monkeypatch.setenv("ATM_TEAM", "hermes")
     monkeypatch.setenv("ATM_IDENTITY", "omega-prime")
@@ -562,13 +561,13 @@ def test_the_phase_decides_team_identity_and_bd_database_not_the_callers_env(
     assert [row["id"] for row in result["queues"]["in_flight"]] == ["dev-flight"]
 
 
-def test_no_phase_team_and_no_default_team_is_a_named_error_before_any_read(monkeypatch, tmp_path: Path, capsys):
+def test_no_phase_team_is_a_named_error_before_any_read(monkeypatch, tmp_path: Path, capsys):
     (tmp_path / ".atm-bd").mkdir()
-    (tmp_path / ".atm-bd" / "phase-bj.toml").write_text('lead = "comps"\n')
+    (tmp_path / ".atm-bd" / "phase-bj.toml").write_text(PHASE_BJ.replace('team = "atm-dev"\n', ''))
     monkeypatch.setattr(config, "phase_caller", REAL_CALLER)
     run, calls = fixed_runner()
     args = SimpleNamespace(phase=None, root=ROOT, stack=False, json=False, all=False, min_age=10, state_file=None)
     assert queues.main(args, repo_root=tmp_path, runner=run, now=NOW) == 2
     err = capsys.readouterr().err
-    assert f'add team = "<ATM team>" to {tmp_path}/.atm-bd/phase-bj.toml, or set atm.default_team in {tmp_path}/.atm.toml' in err
+    assert "missing field `team`" in err
     assert calls == []

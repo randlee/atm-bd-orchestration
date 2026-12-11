@@ -77,7 +77,7 @@ class SprintReportTests(unittest.TestCase):
             subprocess.run(['git', 'init', '-q'], cwd=repo, check=True)
             helper_dir = repo / '.claude/skills/atm-beads/scripts'
             helper_dir.mkdir(parents=True)
-            for name in ('phase-index-path', 'sprint_index_common.py', 'operation_models.py', 'repo_config.py'):
+            for name in ('phase-index-path', 'sprint_index_common.py', 'operation_models.py', 'repo_config.py', 'phase_toml.py'):
                 shutil.copy2(skills / 'atm-beads/scripts' / name, helper_dir / name)
             config = repo / '.atm-bd/atm-bd-orchestration/config.yaml'
             config.parent.mkdir(parents=True)

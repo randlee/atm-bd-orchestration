@@ -36,12 +36,12 @@ import subprocess
 import sys
 import tempfile
 import time
-import tomllib
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "atm-beads" / "scripts"))
 import bd_cache  # noqa: E402
 import close_fields  # noqa: E402
+import phase_toml  # noqa: E402
 import repo_config  # noqa: E402
 
 TIMEOUT_MS = 2500
@@ -207,7 +207,7 @@ class Runtime:
 
     def lead(self):
         try:
-            config = tomllib.loads((self.root / ".atm-bd" / f"phase-{self.envelope['phase']}.toml").read_text())
+            config = phase_toml.read(self.root / ".atm-bd" / f"phase-{self.envelope['phase']}.toml")
             lead = config["lead"]
         except (OSError, ValueError, KeyError) as error:
             raise Failure("SANITY_CLOSE.CONFIG", f"phase lead unavailable: {error}") from error

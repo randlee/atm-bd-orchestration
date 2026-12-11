@@ -20,7 +20,7 @@ assert spec is not None and spec.loader is not None
 client = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(client)
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "atm-beads/tests"))
-from phase_fixtures import write_phase
+from phase_fixtures import phase_data, phase_toml, write_phase
 
 
 def reply():
@@ -83,10 +83,8 @@ class JevClientTests(unittest.TestCase):
             return MagicMock(returncode=0 if recipients is not None else 1, stdout=json.dumps({"recipients": recipients or []}))
         with tempfile.TemporaryDirectory() as directory:
             repo = Path(directory)
-            write_phase(repo, "x", lead=phase_lead)
-            phase_path = repo / ".atm-bd" / "phase-x.toml"
-            phase_text = phase_path.read_text()
-            phase_path.write_text(phase_text.replace("\n[templates]", '\nteam = "phase-team"\n\n[templates]'))
+            path = write_phase(repo, "x", lead=phase_lead)
+            path.write_text(phase_toml(phase_data("x", lead=phase_lead, team="phase-team"), "x"))
             config = repo / ".atm-bd/atm-bd-orchestration/config.yaml"
             config.parent.mkdir(parents=True)
             config.write_text(f"tool_identity: {tool_identity}\n")
