@@ -16,6 +16,7 @@ from atm_bd_console.types import INITIAL_STATE
 
 def set_setting(root: Path, key: str, value: object, *, absent: bool = False) -> None:
     path = root / ".atm-bd/phase-bh.toml"
+    key = "phase-lead" if key == "lead" else key
     lines = path.read_text().splitlines()
     path.write_text("\n".join(
         line if not line.startswith(f"{key} = ") else f"{key} = {json.dumps(value)}"
@@ -94,7 +95,7 @@ def test_unrecognized_template_purposes_are_rejected(phase_repo, purpose):
 
 def test_missing_templates_table_names_first_required_purpose(phase_repo):
     path = phase_repo / ".atm-bd/phase-bh.toml"
-    path.write_text(path.read_text().split("[templates]")[0])
+    path.write_text(path.read_text().split("[plugin.templates]")[0])
     result = atm_bd.phase_file(str(phase_repo), "bh")
     assert isinstance(result, Err) and isinstance(result.error, ConfigInvalid)
     assert result.error.key == "templates.dev"

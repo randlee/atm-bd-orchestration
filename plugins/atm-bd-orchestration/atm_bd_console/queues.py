@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import json
 import sys
-import tomllib
 from collections import Counter
 from dataclasses import asdict
 from datetime import UTC, datetime, timedelta
@@ -121,11 +120,10 @@ def _resolve(args, repo_root: Path) -> tuple[str, str | None, Path, str | None]:
         code_repo = config.code_repository(repo_root, result.value.code_checkout)
         if isinstance(code_repo, Err):
             raise QueueFailure(f"atm-bd queues --phase {args.phase}: {error_message(asdict(code_repo.error))}")
-        phase_path = repo_root / ".atm-bd" / f"phase-{args.phase}.toml"
-        try:
-            integration_branch = tomllib.loads(phase_path.read_text(encoding="utf-8")).get("integration_branch")
-        except (OSError, tomllib.TOMLDecodeError) as error:
-            raise QueueFailure(f"{phase_path}: {error}: repair the phase file") from error
+        loaded = atm_bd.phase_toml(repo_root, args.phase)
+        if isinstance(loaded, Err):
+            raise QueueFailure(f"atm-bd queues --phase {args.phase}: {error_message(asdict(loaded.error))}")
+        integration_branch = loaded.value.get("integration_branch")
         return result.value.root_id, integration_branch, Path(code_repo.value[0]), code_repo.value[1]
     root = args.root
     phase = root.rsplit("-phase-", 1)[-1]

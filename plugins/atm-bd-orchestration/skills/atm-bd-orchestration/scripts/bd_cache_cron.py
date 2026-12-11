@@ -28,11 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bd_cache  # noqa: E402
 import phase_settings  # noqa: E402
-
-try:
-    import tomllib
-except ModuleNotFoundError:  # Python < 3.11
-    tomllib = None
+import phase_toml  # noqa: E402 - on the path phase_settings adds
 
 TIMEOUT_MS = 2500
 CRON_TIMEOUT_MS = 30000
@@ -44,10 +40,7 @@ def phases(root, only=None):
     """Phase roots, recipients and sender identity from phase/repository config."""
     found = {}
     for path in sorted((root / ".atm-bd").glob("phase-*.toml")):
-        if tomllib is None:
-            raise bd_cache.CacheError("BD_CACHE.NO_TOML", "Python 3.11+ (tomllib) is required to read phase files",
-                                      "run the cron module with Python 3.11 or newer")
-        data = tomllib.loads(path.read_text())
+        data = phase_toml.read(path)
         name = path.stem[len("phase-"):]
         if data.get("root") and (only is None or name in only):
             settings = phase_settings.phase_settings(root, name)

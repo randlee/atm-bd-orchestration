@@ -58,7 +58,7 @@ class World:
         (root / ".beads").mkdir()
         (root / ".beads/metadata.json").write_text(json.dumps({"dolt_database": "testdb", "project_id": "p-1"}))
         self.stamps = 0
-        (root / ".atm-bd/phase-bj.toml").write_text('lead = "phase-lead"\nroot = "atm-phase-bj"\n[templates]\ndev = "templates/dev-template.xml.j2"\nfix = "templates/fix-assignment.xml.j2"\n')
+        (root / ".atm-bd/phase-bj.toml").write_text('phase-lead = "phase-lead"\n[plugin]\nprofile = "atm-bd-orchestration"\nroot = "atm-phase-bj"\n[plugin.templates]\ndev = "templates/dev-template.xml.j2"\nfix = "templates/fix-assignment.xml.j2"\n')
         (root / "templates").symlink_to(SCRIPTS.parent / "templates", target_is_directory=True)
         (root / ".atm.toml").write_text('[atm]\ndefault_team = "test-team"\n')
         config = root / hook.repo_config.RELATIVE_PATH

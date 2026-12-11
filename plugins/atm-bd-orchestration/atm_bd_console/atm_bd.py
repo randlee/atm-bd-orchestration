@@ -93,6 +93,45 @@ def _read(path: Path, fix: str) -> Result[str]:
         return Err(IoFailed("io_failed", str(path), str(error), f"make {path} readable"))
 
 
+LEGACY_PHASE_KEYS = ("lead", "plan", "root", "templates", "code_checkout")
+
+
+def phase_toml(repo_root: str | Path, x: str) -> Result[dict[str, Any]]:
+    """The phase file `.atm-bd/phase-<x>.toml` read by atm-bd's reader: the `[plugin]` settings plus `lead`
+    (from `phase-lead`), `team`, `integration_branch` and `code_checkout` (from `external_repo`)."""
+    from atm_bd_types import Refusal, load_phase_config
+
+    path = Path(repo_root) / PHASE_DIR / f"phase-{x}.toml"
+    text = _read(path, f"commit {PHASE_DIR}/phase-{x}.toml with the plan, or pass the right phase")
+    if isinstance(text, Err):
+        return text
+    try:
+        raw = tomllib.loads(text.value)
+    except tomllib.TOMLDecodeError as error:
+        return Err(ParseFailed("parse_failed", str(path), str(error), f"repair the TOML in {path}"))
+    legacy = [key for key in LEGACY_PHASE_KEYS if key in raw]
+    if legacy:
+        return Err(ConfigInvalid("config_invalid", legacy[0], "top-level", (
+            f"move {', '.join(legacy)} in {path} to the atm-bd format: phase = \"{x}\", team, "
+            "phase-lead = <lead>, external_repo = <code_checkout>, integration_branch at top level; "
+            "plan, root and templates under [plugin] with profile = \"atm-bd-orchestration\"")))
+    fields = (("phase-lead", "lead"), ("external_repo", "code_checkout"),
+              ("integration_branch", "integration_branch"), ("team", "team"))
+    for field, name in fields:
+        if field in raw and (not isinstance(raw[field], str) or not raw[field].strip()):
+            return Err(ConfigInvalid("config_invalid", name, repr(raw[field]), f"set {field} in {path} to a nonempty string"))
+    config = load_phase_config(str(path))
+    if isinstance(config, Refusal):
+        message = config.message()
+        key = next((name for field, name in fields if field in message), "phase_config")
+        return Err(ConfigInvalid("config_invalid", key, str(path), message))
+    values: dict[str, Any] = dict(config.plugin.settings)
+    shared = {"lead": config.phase_lead, "team": config.team, "integration_branch": config.integration_branch,
+              "code_checkout": config.external_repo}
+    values.update({key: value for key, value in shared.items() if value is not None})
+    return Ok(values)
+
+
 def _phase_label(x: str) -> str:
     return f"phase-{x}"
 
@@ -183,13 +222,10 @@ def phase_file(repo_root: str, x: str) -> Result[PhaseFile]:
     if not PHASE_ID.fullmatch(x):
         return Err(ConfigInvalid("config_invalid", "phase", x, "name the phase as lowercase a-z0-9, e.g. bh"))
     path = Path(repo_root) / PHASE_DIR / f"phase-{x}.toml"
-    text = _read(path, f"commit {PHASE_DIR}/phase-{x}.toml with the plan, or pass the right phase")
-    if isinstance(text, Err):
-        return text
-    try:
-        raw = tomllib.loads(text.value)
-    except tomllib.TOMLDecodeError as error:
-        return Err(ParseFailed("parse_failed", str(path), str(error), f"repair the TOML in {path}"))
+    loaded = phase_toml(repo_root, x)
+    if isinstance(loaded, Err):
+        return loaded
+    raw = loaded.value
     lead = raw.get("lead")
     if not isinstance(lead, str) or not lead.strip():
         return Err(ConfigInvalid("config_invalid", "lead", repr(lead), f"set lead in {path} to a nonempty ATM identity"))

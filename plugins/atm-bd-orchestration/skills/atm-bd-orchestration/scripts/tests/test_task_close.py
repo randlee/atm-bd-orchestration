@@ -1501,9 +1501,9 @@ def test_d1_vars_read_errors_name_exact_path_and_correction(world, contents):
 
 @pytest.mark.parametrize("relative,field,contents", [
     (".atm-bd/phase-bj.toml", "lead", None),
-    (".atm-bd/phase-bj.toml", "lead", "lead = ["),
-    (".atm-bd/phase-bj.toml", "lead", "other = 'value'\n"),
-    (".atm-bd/phase-bj.toml", "lead", "lead = 5\n"),
+    (".atm-bd/phase-bj.toml", "lead", "phase-lead = ["),
+    (".atm-bd/phase-bj.toml", "lead", "[plugin]\nother = 'value'\n"),
+    (".atm-bd/phase-bj.toml", "lead", "phase-lead = 5\n[plugin]\n"),
     (".atm.toml", "atm.default_team", None),
     (".atm.toml", "atm.default_team", "[atm\n"),
     (".atm.toml", "atm.default_team", "[atm]\n"),
