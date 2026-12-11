@@ -25,7 +25,6 @@ import subprocess
 from pathlib import Path
 from typing import NotRequired, TypeAlias, TypeGuard, TypedDict
 
-import phase_toml
 import repo_config
 from operation_models import BeadRecord
 
@@ -259,14 +258,63 @@ def validate_phase_config(repo: Path, phase: str, raw_data: object) -> PhaseConf
     return result
 
 
+# atm-bd's PhaseConfig field -> the flat key the scripts use; [plugin] settings carry plan, root and templates.
+PHASE_SHARED = (("phase_lead", "lead"), ("team", "team"), ("integration_branch", "integration_branch"),
+                ("external_repo", "code_checkout"))
+SHARED_TOML_KEYS = {"lead": "phase-lead", "team": "team", "integration_branch": "integration_branch",
+                    "code_checkout": "external_repo"}
+
+
+def read_phase_file(path: Path) -> dict[str, object]:
+    """One phase file read by atm-bd's `load_phase_config`, flattened; ValueError carries atm-bd's refusal."""
+    from atm_bd_types import Refusal, load_phase_config as atm_bd_load  # pyright: ignore[reportMissingTypeStubs]
+
+    config = atm_bd_load(str(path))
+    if isinstance(config, Refusal):
+        raise ValueError(config.message())
+    flat: dict[str, object] = {key: value for key, value in config.plugin.settings.items() if key != "profile"}
+    for attr, name in PHASE_SHARED:
+        value = getattr(config, attr)
+        if value is not None:
+            flat[name] = value
+    return flat
+
+
+def read_phase_text(label: str, phase: str, text: str) -> dict[str, object]:
+    """A phase file's text (e.g. from a git ref) read the same way; errors name `label`."""
+    import tempfile
+
+    with tempfile.TemporaryDirectory(prefix="phase-file-") as scratch:
+        path = Path(scratch) / f"phase-{phase}.toml"
+        path.write_text(text, encoding="utf-8")
+        try:
+            return read_phase_file(path)
+        except ValueError as exc:
+            raise ValueError(str(exc).replace(str(path), label)) from exc
+
+
+def render_phase_file(phase: str, flat: dict[str, object]) -> str:
+    """A flat table written in the atm-bd format: the inverse of `read_phase_file`."""
+    def line(key: str, value: object) -> str:
+        return f"{key} = {json.dumps(value, ensure_ascii=False)}\n"
+    text = line("phase", phase) + "".join(line(SHARED_TOML_KEYS[key], value) for key, value in flat.items()
+                                          if key in SHARED_TOML_KEYS)
+    text += '\n[plugin]\nprofile = "atm-bd-orchestration"\n'
+    text += "".join(line(key, value) for key, value in flat.items() if key not in SHARED_TOML_KEYS and key != "templates")
+    templates = flat.get("templates")
+    if is_object_mapping(templates):
+        text += "\n[plugin.templates]\n" + "".join(line(str(key), value) for key, value in templates.items())
+    return text
+
+
 def load_phase_config(repo: Path, phase: str) -> PhaseConfig:
     """Read and validate the complete phase settings."""
     path = phase_config_path(repo, phase)
+    if not path.is_file():
+        raise RuntimeError(f"{path} does not exist; the planner commits it with the plan")
     try:
-        data = phase_toml.read(path)
-    except FileNotFoundError as exc:
-        raise RuntimeError(f"{path} does not exist; the planner commits it with the plan") from exc
-    except (OSError, ValueError) as exc:
+        data = read_phase_file(path)
+    except ValueError as exc:
         raise RuntimeError(f"{path}: {exc}") from exc
     return validate_phase_config(repo, phase, data)
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0"]
+# dependencies = ["atm-bd>=0.25.2", "pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0"]
 # ///
 """Sanity-only daemon task.close adapter. Existing close scripts remain independent.
 
@@ -41,7 +41,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "atm-beads" / "scripts"))
 import bd_cache  # noqa: E402
 import close_fields  # noqa: E402
-import phase_toml  # noqa: E402
+import sprint_index_common  # noqa: E402
 import repo_config  # noqa: E402
 
 TIMEOUT_MS = 2500
@@ -207,7 +207,7 @@ class Runtime:
 
     def lead(self):
         try:
-            config = phase_toml.read(self.root / ".atm-bd" / f"phase-{self.envelope['phase']}.toml")
+            config = sprint_index_common.read_phase_file(self.root / ".atm-bd" / f"phase-{self.envelope['phase']}.toml")
             lead = config["lead"]
         except (OSError, ValueError, KeyError) as error:
             raise Failure("SANITY_CLOSE.CONFIG", f"phase lead unavailable: {error}") from error

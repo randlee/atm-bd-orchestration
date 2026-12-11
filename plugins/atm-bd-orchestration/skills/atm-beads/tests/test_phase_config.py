@@ -15,6 +15,16 @@ sys.path.insert(0, str(SCRIPTS))
 from sprint_index_common import load_phase_config, validate_phase_config
 
 
+# Keys atm-bd's load_phase_config checks before this repository's validator; their refusal text is atm-bd's.
+ATM_BD_REFUSAL = {
+    **{(key, value): f"{key} must be a non-empty branch name string" for key in ("integration_branch",)
+       for value in ("", " \t", 42)},
+    ("lead", None): "missing required field phase-lead",
+    ("lead", ""): "phase-lead must be a non-empty agent name",
+    ("lead", " \t"): "phase-lead must be a non-empty agent name",
+    ("lead", 42): "invalid type: integer `42`",
+}
+
 class PhaseConfigTests(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -45,7 +55,8 @@ class PhaseConfigTests(unittest.TestCase):
                 data = copy.deepcopy(self.data)
                 data["code_checkout"] = value
                 self.write(data)
-                with self.assertRaisesRegex(RuntimeError, "code_checkout: optional repository-relative path"):
+                expected = "invalid type" if value == 42 else "code_checkout: optional repository-relative path"
+                with self.assertRaisesRegex(RuntimeError, expected):
                     load_phase_config(self.repo, "t")
 
     def test_every_missing_blank_or_non_string_value_names_its_key(self):
@@ -59,7 +70,7 @@ class PhaseConfigTests(unittest.TestCase):
                     else:
                         target[key] = value
                     self.write(data)
-                    with self.assertRaisesRegex(RuntimeError, f"{key}: required") as caught:
+                    with self.assertRaisesRegex(RuntimeError, ATM_BD_REFUSAL.get((key, value), f"{key}: required")) as caught:
                         load_phase_config(self.repo, "t")
                     self.assertIn(str(self.path), str(caught.exception))
 
@@ -104,7 +115,7 @@ class PhaseConfigTests(unittest.TestCase):
                 data = copy.deepcopy(self.data)
                 data.pop(key)
                 self.write(data)
-                with self.assertRaisesRegex(RuntimeError, f"{key}: required"):
+                with self.assertRaisesRegex(RuntimeError, ATM_BD_REFUSAL.get((key, None), f"{key}: required")):
                     load_phase_config(self.repo, "t")
                 with self.assertRaisesRegex(RuntimeError, f"{key}: required"):
                     validate_phase_config(self.repo, "t", data)
@@ -149,7 +160,7 @@ class PhaseConfigTests(unittest.TestCase):
         result = run_subprocess([sys.executable, "-c", code], cwd=self.repo, capture_output=True, text=True,
                                 env={**os.environ, "PYTHONPATH": str(SCRIPTS), "ATM_IDENTITY": "env-fallback"})
         self.assertNotEqual(result.returncode, 0)
-        self.assertIn("lead: required", result.stderr)
+        self.assertIn("missing required field phase-lead", result.stderr)
 
     def init(self, *arguments):
         return run_subprocess([sys.executable, str(SCRIPTS / "phase-config"), "init", *arguments],

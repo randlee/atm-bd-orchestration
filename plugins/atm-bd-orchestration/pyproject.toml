@@ -9,7 +9,7 @@ version = "0.22.0"
 description = "atm-bd profile that installs atm-bd-orchestration, with its console"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["atm-bd>=0.25.0", "pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0", "rich>=15.0.0,<16",
+dependencies = ["atm-bd>=0.25.2", "pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0", "rich>=15.0.0,<16",
                 "textual>=8.2.8,<9", "sc-observability>=1.5.0,<2", "sc-sha>=1.7.0,<2"]
 license = {text = "MIT"}
 
@@ -31,9 +31,6 @@ atm_bd_console = ["*.md"]
 [dependency-groups]
 dev = ["pytest", "ruff", "pyright"]
 
-[tool.uv.sources]
-# atm-bd 0.25 is unpublished: the framework comes from the pinned atm-bd commit CI also uses.
-atm-bd = { git = "https://github.com/randlee/atm-bd", rev = "6a7b09764ab7bffaddbd71a232d4e101cc8b5662", subdirectory = "crates/atm-bd-types" }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

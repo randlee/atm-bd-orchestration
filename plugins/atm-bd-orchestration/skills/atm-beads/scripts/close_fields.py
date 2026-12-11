@@ -12,7 +12,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-import phase_toml  # noqa: E402
+import sprint_index_common  # noqa: E402
 
 import yaml
 
@@ -34,7 +34,7 @@ def is_fix_bead(bead: dict) -> bool:
 
 def reassignment(root: Path, phase: str, bead: dict, config: dict) -> tuple[Path, dict]:
     meta = bead.get("metadata") or {}
-    phase_config = phase_toml.read(root / ".atm-bd" / f"phase-{phase}.toml")
+    phase_config = sprint_index_common.read_phase_file(root / ".atm-bd" / f"phase-{phase}.toml")
     template = root / phase_config["templates"]["fix" if is_fix_bead(bead) else "dev"]
     values = {name: meta[name] for name in ("sprint", "stack", "pr_target", "branch")}
     values.update(task_id=bead["id"], worktree_path=meta["worktree"], phase_root=phase_config["root"],

@@ -24,7 +24,7 @@ class World:
         monkeypatch.delenv("BEADS_DIR", raising=False)
         monkeypatch.setenv("ATM_IDENTITY", "test-sanity")
         (tmp_path / ".atm-bd").mkdir()
-        (tmp_path / ".atm-bd/phase-test.toml").write_text('phase-lead = "test-lead"\n[plugin]\nprofile = "atm-bd-orchestration"\nroot = "atm-phase-test"\n[plugin.templates]\ndev = "templates/dev-template.xml.j2"\nfix = "templates/fix-assignment.xml.j2"\n')
+        (tmp_path / ".atm-bd/phase-test.toml").write_text('phase = "test"\nteam = "phase-team"\nphase-lead = "test-lead"\n[plugin]\nprofile = "atm-bd-orchestration"\nroot = "atm-phase-test"\n[plugin.templates]\ndev = "templates/dev-template.xml.j2"\nfix = "templates/fix-assignment.xml.j2"\n')
         (tmp_path / "templates").symlink_to(SCRIPTS.parent / "templates", target_is_directory=True)
         config = tmp_path / ".atm-bd/atm-bd-orchestration/config.yaml"
         config.parent.mkdir(parents=True)
