@@ -123,7 +123,7 @@ def test_wheel_sdist_and_rebuilt_wheel_bundle_every_file(tmp_path: Path, bundle_
     app = bundle_checkout / "apps" / "atm-bd-console"
     commit = run("git", "rev-parse", "HEAD", cwd=bundle_checkout).stdout.strip()
     expected = committed_plugin(commit, bundle_checkout)
-    assert {"install.py", "registry.yaml", "manifest.yaml", "config/legacy-owned.json"} <= expected.keys()
+    assert {"atm_bd_profile.py", "manifest.yaml"} <= expected.keys()
     direct = tmp_path / "direct"
     source = tmp_path / "source"
     rebuilt = tmp_path / "rebuilt"

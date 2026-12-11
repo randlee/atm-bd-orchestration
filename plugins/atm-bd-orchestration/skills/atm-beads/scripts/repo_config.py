@@ -119,17 +119,22 @@ def discover(key: str, root: Path) -> str:
         if not prefix:
             raise DiscoveryError("bead_prefix: `bd config get issue_prefix` is empty; set the beads issue prefix")
         return prefix
-    role = ROLE_OF[key]
+    return role_member(ROLE_OF[key], root, key)
+
+
+def role_member(role: str, root: Path, label: str | None = None) -> str:
+    """The one `atm members --json` roster member whose agent_type is `role`."""
+    label = label or role
     try:
         members: object = json.loads(_output(["atm", "members", "--json"], root))["members"]
     except (ValueError, KeyError, TypeError) as exc:
-        raise DiscoveryError(f"{key}: `atm members --json` is unreadable: {exc}") from exc
+        raise DiscoveryError(f"{label}: `atm members --json` is unreadable: {exc}") from exc
     rows = members if is_object_list(members) else []
     bound = sorted({str(m.get("name")) for m in rows if is_object_mapping(m) and m.get("agent_type") == role
                     and isinstance(m.get("name"), str)})
     if len(bound) != 1:
         found = "no roster member" if not bound else f"{len(bound)} roster members ({', '.join(bound)})"
-        raise DiscoveryError(f"{key}: {found} bound to role `{role}`; bind exactly one with "
+        raise DiscoveryError(f"{label}: {found} bound to role `{role}`; bind exactly one with "
                              f"`atm teams update-member <name> --agent-type {role}`")
     return bound[0]
 

@@ -1,4 +1,4 @@
-"""The published skill manifest: built into the wheel and sdist, verified by `atm-bd skill`, recorded at install.
+"""The published skill manifest: built into the wheel and sdist, with the sc-sha of every bundled file.
 
 Every source is a fixture tree with controlled bytes; git and GitHub are injected, so nothing here touches the network.
 """
@@ -6,20 +6,18 @@ from __future__ import annotations
 
 import gc
 import importlib.util
-import io
 import json
 import shutil
 import tarfile
 import tomllib
 import zipfile
-from dataclasses import dataclass, field
 from pathlib import Path
 
 import pytest
 import sc_sha
 from process_helpers import build_command, run_process
 
-from atm_bd_console import cli, skill, skill_integrity, skill_source
+from atm_bd_console import skill_integrity
 
 COMMIT = "0123456789abcdef0123456789abcdef01234567"
 APP = Path(__file__).resolve().parents[1]
@@ -48,23 +46,6 @@ def make_tree(root: Path) -> Path:
     cache.write_bytes(b"\x00byte-compiled by the installer")
     (root / "skills/demo/stray.pyc").write_bytes(b"\x00compiled")
     return root
-
-
-def manifest_bytes(root: Path, version: str = "0.17.4") -> bytes:
-    return json.dumps(skill_integrity.build_manifest(root, version)).encode()
-
-
-def sdist(version: str, manifest: bytes | None) -> bytes:
-    buffer = io.BytesIO()
-    with tarfile.open(fileobj=buffer, mode="w:gz") as archive:
-        members = {f"atm_bd-{version}/PKG-INFO": b"Metadata-Version: 2.4\n"}
-        if manifest is not None:
-            members[f"atm_bd-{version}/src/atm_bd_console/skill-manifest.json"] = manifest
-        for name, data in members.items():
-            info = tarfile.TarInfo(name)
-            info.size = len(data)
-            archive.addfile(info, io.BytesIO(data))
-    return buffer.getvalue()
 
 
 # --- the manifest -------------------------------------------------------------------------------------------------
@@ -124,370 +105,6 @@ def test_verify_tree_reports_ok_modified_missing_and_extra_paths(tmp_path: Path)
     assert [(r.status, r.path) for r in skill_integrity.verify_tree(root, manifest) if r.status != "ok"] == [
         ("missing", "registry.yaml"), ("modified", "skills/demo/SKILL.md"), ("extra", "skills/demo/planted.md"),
     ]
-
-
-def test_load_manifest_without_published_bytes_names_the_ref() -> None:
-    source = skill_source.SkillSource("v0.17.3", Path("unused"), COMMIT)
-    with pytest.raises(skill_integrity.IntegrityError, match=r"^v0\.17\.3 has no published skill-manifest\.json; cannot verify$"):
-        skill_integrity.load_manifest(source)
-
-
-def test_load_manifest_uses_source_version_not_its_display_name(tmp_path: Path) -> None:
-    data = manifest_bytes(make_tree(tmp_path / "plugin"))
-    # Neither a release-looking name nor the bundled name controls validation.
-    unpinned = skill_source.SkillSource("v9.9.9", Path("unused"), COMMIT, data, expected_version=None)
-    assert skill_integrity.load_manifest(unpinned)["version"] == "0.17.4"
-    pinned = skill_source.SkillSource("bundled", Path("unused"), COMMIT, data, expected_version="0.17.4")
-    assert skill_integrity.load_manifest(pinned)["version"] == "0.17.4"
-    mismatched = skill_source.SkillSource("bundled", Path("unused"), COMMIT, data, expected_version="0.17.3")
-    with pytest.raises(skill_integrity.IntegrityError, match="does not match release version '0.17.3'"):
-        skill_integrity.load_manifest(mismatched)
-
-
-@pytest.mark.parametrize("version", [None, 17, "0.17.3"], ids=["missing", "number", "mismatch"])
-def test_integrity_parser_owns_release_version_validation(tmp_path: Path, version) -> None:
-    manifest = skill_integrity.build_manifest(make_tree(tmp_path / "plugin"), "0.17.4")
-    if version is None:
-        del manifest["version"]
-    else:
-        manifest["version"] = version
-
-    with pytest.raises(skill_integrity.IntegrityError, match="does not match release version '0.17.4'"):
-        skill_integrity.parse_manifest(json.dumps(manifest).encode(), "v0.17.4", expected_version="0.17.4")
-
-
-# --- atm-bd skill through the CLI -----------------------------------------------------------------------------------
-
-
-@dataclass
-class FakePlan:
-    writes: dict
-    removals: list = field(default_factory=list)
-    backups: list = field(default_factory=list)
-    problems: list = field(default_factory=list)
-
-
-class FakeInstaller:
-    AGENT_HARNESS = ".claude"
-
-    @staticmethod
-    def harness_dests(dest, codex_only=False):
-        if dest.name in (".claude", ".codex", ".cursor"):
-            return [dest]
-        return [dest / ".codex"] if codex_only else [dest / name for name in (".claude", ".codex", ".cursor")]
-
-    """install.py's API; the plan renders a team value into one file, as the real installer does."""
-    InstallError = RuntimeError
-
-    def __init__(self) -> None:
-        self.calls: list[str] = []
-        self.dest_root = ""
-
-    def check_tools(self):
-        self.calls.append("check_tools")
-
-    def parse_set(self, values):
-        return {}
-
-    def plan_install(self, pkg_dir, dest, overrides, *, codex, overwrite):
-        self.calls.append("plan_install")
-        prefix = dest.name
-        writes = {f"{prefix}/skills/demo/SKILL.md": ((pkg_dir / "skills/demo/SKILL.md").read_bytes() + b"team: atm-dev\n", False),
-                  f"{prefix}/skills/demo/scripts/tool.py": ((pkg_dir / "skills/demo/scripts/tool.py").read_bytes(), True)}
-        return FakePlan(writes), {}
-
-    def package_version(self, pkg_dir):
-        return "0.16.0"
-
-    def apply_plan(self, plan, version):
-        self.calls.append("apply_plan")
-        root = Path(self.dest_root)
-        for key, (data, _executable) in plan.writes.items():
-            (root / key).parent.mkdir(parents=True, exist_ok=True)
-            (root / key).write_bytes(data)
-        return len(plan.writes)
-
-    def completion_report(self, plan, config):
-        return ["Changes:", *(f"  written: {key}" for key in plan.writes)]
-
-
-class Upstream:
-    """Injected git and GitHub: tags, the tree each tag clones to, and each release's published assets."""
-
-    def __init__(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-        self.tmp_path = tmp_path
-        self.trees: dict[str, Path] = {}
-        self.assets: dict[str, bytes] = {}
-        self.latest: str | None = None
-        self.clones: list[str] = []
-        self.urls: list[str] = []
-        monkeypatch.setattr(skill_source, "_run_git", self.git)
-        monkeypatch.setattr(skill_source, "_http_get", self.http)
-
-    def release(self, tag: str, *, published: bool = True, manifest_tree: Path | None = None) -> Path:
-        tree = make_tree(self.tmp_path / f"release-{tag}")
-        self.trees[tag] = tree
-        version = tag.removeprefix("v")
-        if published:
-            self.assets[f"{skill_source.RELEASES}/{tag}/atm_bd-{version}.tar.gz"] = sdist(
-                version, manifest_bytes(manifest_tree or tree, version))
-        return tree
-
-    def git(self, args, **_kwargs):
-        if args[0] == "ls-remote":
-            return "".join(f"{COMMIT}\trefs/tags/{tag}\n" for tag in self.trees)
-        if args[0] == "clone":
-            ref = args[args.index("--branch") + 1]
-            self.clones.append(ref)
-            shutil.copytree(self.trees[ref], Path(args[-1]) / "plugins" / "atm-bd-orchestration")
-            return ""
-        if args[0] == "-C":
-            return COMMIT + "\n"
-        raise AssertionError(args)
-
-    def http(self, url: str) -> bytes | None:
-        self.urls.append(url)
-        if url == skill_source.LATEST_RELEASE_API:
-            return None if self.latest is None else json.dumps({"tag_name": self.latest}).encode()
-        return self.assets.get(url)
-
-
-@pytest.fixture
-def installer(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> FakeInstaller:
-    fake = FakeInstaller()
-    fake.dest_root = str(tmp_path / "consumer")
-    (tmp_path / "consumer").mkdir()
-    monkeypatch.setattr(skill, "_installer", lambda: fake)
-    return fake
-
-
-@pytest.fixture
-def upstream(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Upstream:
-    return Upstream(tmp_path, monkeypatch)
-
-
-def consumer(tmp_path: Path) -> dict[str, bytes]:
-    root = tmp_path / "consumer"
-    return {p.relative_to(root).as_posix(): p.read_bytes() for p in root.rglob("*") if p.is_file()}
-
-
-def bundle(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, *, published: bool = True) -> Path:
-    """An installed wheel's layout: atm_bd_console/_skills beside atm_bd_console/skill-manifest.json."""
-    package = tmp_path / "site-packages" / "atm_bd_console"
-    tree = make_tree(package / "_skills")
-    if published:
-        (package / "skill-manifest.json").write_bytes(manifest_bytes(tree))
-    monkeypatch.setattr(skill_source, "__file__", str(package / "skill_source.py"))
-    return tree
-
-
-def run_cli(args: list[str], tmp_path: Path) -> int:
-    return cli.main(["skill", *args, "--dest", str(tmp_path / "consumer")])
-
-
-def no_network(monkeypatch: pytest.MonkeyPatch) -> None:
-    def fail(*_args, **_kwargs):
-        raise AssertionError("network")
-
-    monkeypatch.setattr(skill_source, "_run_git", fail)
-    monkeypatch.setattr(skill_source, "_http_get", fail)
-
-
-def test_bare_install_verifies_the_packaged_manifest_with_the_network_disabled(
-    installer, tmp_path: Path, monkeypatch, capsys,
-) -> None:
-    bundle(tmp_path, monkeypatch)
-    no_network(monkeypatch)
-
-    assert run_cli([], tmp_path) == 0
-
-    assert installer.calls == ["check_tools", *["plan_install", "apply_plan"] * 3]   # .claude, .codex, .cursor
-    out = capsys.readouterr().out
-    assert out.endswith(f"installed atm-bd-orchestration orchestration from bundled @ unknown (atm-bd {skill.__version__})\n")
-
-
-@pytest.mark.parametrize("args", [[], ["0.17.4"], ["--latest"]], ids=["bundled", "version", "latest"])
-def test_install_parses_and_validates_the_manifest_once(
-    installer, upstream: Upstream, tmp_path: Path, monkeypatch, args: list[str],
-) -> None:
-    if args:
-        upstream.release("v0.17.4")
-        upstream.latest = "v0.17.4"
-    else:
-        bundle(tmp_path, monkeypatch)
-        no_network(monkeypatch)
-    parser = skill_integrity.parse_manifest
-    calls = []
-
-    def parse(data, ref, *, expected_version=None):
-        calls.append((ref, expected_version))
-        return parser(data, ref, expected_version=expected_version)
-
-    monkeypatch.setattr(skill_integrity, "parse_manifest", parse)
-
-    assert run_cli(args, tmp_path) == 0
-    assert calls == ([("v0.17.4", "0.17.4")] if args else [("bundled", None)])
-    assert installer.calls == ["check_tools", *["plan_install", "apply_plan"] * 3]   # .claude, .codex, .cursor
-
-
-@pytest.mark.parametrize("args", [["0.17.3"], ["--latest"]], ids=["version", "latest"])
-def test_release_install_verifies_the_tag_against_its_release_sdist_manifest(
-    installer, upstream: Upstream, tmp_path: Path, args: list[str], capsys,
-) -> None:
-    upstream.release("v0.17.3")
-    upstream.latest = "v0.17.3"
-
-    assert run_cli(args, tmp_path) == 0
-
-    assert upstream.clones == ["v0.17.3"]
-    assert f"{skill_source.RELEASES}/v0.17.3/atm_bd-0.17.3.tar.gz" in upstream.urls
-    assert installer.calls[-1] == "apply_plan"
-    assert capsys.readouterr().out.endswith(
-        f"installed atm-bd-orchestration orchestration from v0.17.3 @ {COMMIT} (atm-bd {skill.__version__})\n")
-    assert json.loads((tmp_path / "consumer/.claude/atm-bd-install.json").read_text())["version"] == "0.17.3"
-
-
-@pytest.mark.parametrize("version", [None, 17, "0.17.2"], ids=["missing", "non-string", "mismatch"])
-@pytest.mark.parametrize("args", [["0.17.3"], ["--latest"]], ids=["version", "latest"])
-def test_bad_release_manifest_version_refuses_before_cloning_or_writing(
-    installer, upstream: Upstream, tmp_path: Path, capsys, args: list[str], version,
-) -> None:
-    tree = upstream.release("v0.17.3")
-    upstream.latest = "v0.17.3"
-    manifest = skill_integrity.build_manifest(tree, "0.17.3")
-    if version is None:
-        del manifest["version"]
-    else:
-        manifest["version"] = version
-    upstream.assets[f"{skill_source.RELEASES}/v0.17.3/atm_bd-0.17.3.tar.gz"] = sdist(
-        "0.17.3", json.dumps(manifest).encode())
-
-    assert run_cli(args, tmp_path) == 1
-    assert "v0.17.3" in capsys.readouterr().err
-    assert upstream.clones == [] and installer.calls == ["check_tools"]
-    assert consumer(tmp_path) == {}
-
-
-@pytest.mark.parametrize("args", [["0.17.3"], ["--latest"]], ids=["version", "latest"])
-def test_version_mismatch_names_both_versions_instead_of_claiming_manifest_is_absent(
-    installer, upstream: Upstream, tmp_path: Path, monkeypatch, capsys, args: list[str],
-) -> None:
-    tree = upstream.release("v0.17.3")
-    upstream.latest = "v0.17.3"
-    monkeypatch.setattr(skill_source, "release_manifest", lambda _tag: manifest_bytes(tree, "0.17.2"))
-
-    assert run_cli(args, tmp_path) == 1
-    assert capsys.readouterr().err == (
-        "atm-bd skill: v0.17.3: skill-manifest.json version '0.17.2' does not match release version '0.17.3'\n"
-    )
-    assert "plan_install" not in installer.calls and "apply_plan" not in installer.calls
-    assert consumer(tmp_path) == {}
-
-
-def test_latest_installs_the_latest_published_release_not_main(installer, upstream: Upstream, tmp_path: Path) -> None:
-    upstream.release("v0.17.2")
-    upstream.release("v0.17.4")
-    upstream.latest = "v0.17.4"
-
-    assert run_cli(["--latest"], tmp_path) == 0
-
-    assert upstream.clones == ["v0.17.4"]
-    assert upstream.urls[0] == skill_source.LATEST_RELEASE_API
-
-
-def _plant(tree: Path, change: str) -> str:
-    if change == "modified":
-        (tree / "skills/demo/SKILL.md").write_text("# tampered\n", encoding="utf-8")
-        return "modified skills/demo/SKILL.md"
-    if change == "missing":
-        (tree / "skills/demo/scripts/tool.py").unlink()
-        return "missing skills/demo/scripts/tool.py"
-    (tree / "skills/demo/planted.py").write_text("print('planted')\n", encoding="utf-8")
-    return "extra skills/demo/planted.py"
-
-
-@pytest.mark.parametrize("change", ["modified", "missing", "extra"])
-@pytest.mark.parametrize("args", [[], ["0.17.3"], ["--latest"]], ids=["bare", "version", "latest"])
-def test_a_tree_that_differs_from_its_manifest_is_refused_before_any_write(
-    installer, upstream: Upstream, tmp_path: Path, monkeypatch, capsys, args: list[str], change: str,
-) -> None:
-    if args:
-        published = make_tree(tmp_path / "published")
-        tree = upstream.release("v0.17.3", manifest_tree=published)
-        upstream.latest = "v0.17.3"
-    else:
-        tree = bundle(tmp_path, monkeypatch)
-    line = _plant(tree, change)
-    before = consumer(tmp_path)
-
-    assert run_cli(args, tmp_path) == 1
-
-    err = capsys.readouterr().err.splitlines()
-    assert err[0] == line
-    ref = "bundled" if not args else "v0.17.3"
-    assert err[1] == f"atm-bd skill: {ref} differs from its published skill-manifest.json in 1 file(s); nothing installed"
-    assert "plan_install" not in installer.calls and "apply_plan" not in installer.calls
-    assert consumer(tmp_path) == before == {}
-
-
-@pytest.mark.parametrize("asset", ["no-sdist", "sdist-without-manifest"])
-@pytest.mark.parametrize("args", [["0.17.3"], ["--latest"]], ids=["version", "latest"])
-def test_a_release_without_a_published_manifest_is_refused_before_any_write(
-    installer, upstream: Upstream, tmp_path: Path, capsys, args: list[str], asset: str,
-) -> None:
-    upstream.release("v0.17.3", published=False)
-    upstream.latest = "v0.17.3"
-    if asset == "sdist-without-manifest":
-        upstream.assets[f"{skill_source.RELEASES}/v0.17.3/atm_bd-0.17.3.tar.gz"] = sdist("0.17.3", None)
-
-    assert run_cli(args, tmp_path) == 1
-
-    assert capsys.readouterr().err == "atm-bd skill: v0.17.3 has no published skill-manifest.json; cannot verify\n"
-    assert upstream.clones == [] and installer.calls == ["check_tools"]
-    assert consumer(tmp_path) == {}
-
-
-def test_latest_with_no_published_release_is_refused(installer, upstream: Upstream, tmp_path: Path, capsys) -> None:
-    upstream.release("v0.17.3")
-
-    assert run_cli(["--latest"], tmp_path) == 1
-    assert capsys.readouterr().err == "atm-bd skill: latest release has no published skill-manifest.json; cannot verify\n"
-    assert consumer(tmp_path) == {}
-
-
-def test_bundle_without_a_packaged_manifest_is_refused(installer, tmp_path: Path, monkeypatch, capsys) -> None:
-    bundle(tmp_path, monkeypatch, published=False)
-    no_network(monkeypatch)
-
-    assert run_cli([], tmp_path) == 1
-    assert capsys.readouterr().err == "atm-bd skill: bundled has no published skill-manifest.json; cannot verify\n"
-    assert consumer(tmp_path) == {}
-
-
-def test_install_record_lists_version_commit_source_and_the_sc_sha_of_each_installed_file(
-    installer, upstream: Upstream, tmp_path: Path,
-) -> None:
-    tree = upstream.release("v0.17.3")
-
-    assert run_cli(["0.17.3"], tmp_path) == 0
-
-    installed = consumer(tmp_path)
-    published = json.loads(manifest_bytes(tree, "0.17.3"))
-    for harness in (".claude", ".codex", ".cursor"):   # one record per harness directory, over its own files
-        record = json.loads(installed.pop(f"{harness}/atm-bd-install.json"))
-        assert record == {
-            "version": "0.17.3",
-            "commit": COMMIT,
-            "source": {"ref": "v0.17.3", "manifest_aggregate": published["aggregate"]},
-            "files": [{"path": path, "sc_sha": sha(data)} for path, data in sorted(installed.items())
-                      if path.startswith(f"{harness}/")],
-        }
-        # The rendered file is recorded as installed, not as published.
-        rendered = next(e for e in record["files"] if e["path"] == f"{harness}/skills/demo/SKILL.md")
-        assert rendered["sc_sha"] != next(e["sc_sha"] for e in published["files"] if e["path"] == "skills/demo/SKILL.md")
-
-
-# --- the built artifacts --------------------------------------------------------------------------------------------
 
 
 def _archive_manifest(archive: Path) -> dict:
@@ -641,8 +258,7 @@ def test_built_wheel_and_sdist_publish_a_manifest_of_exactly_the_bundled_files(t
     checkout = tmp_path / "checkout"
     run_process("clone", ["git", "clone", "--no-hardlinks", str(REPO), str(checkout)], cwd=tmp_path)
     app = checkout / "apps" / "atm-bd-console"
-    for name in ("hatch_build.py", "pyproject.toml", "uv.lock", "src/atm_bd_console/skill.py",
-                 "src/atm_bd_console/skill_source.py", "src/atm_bd_console/skill_integrity.py"):
+    for name in ("hatch_build.py", "pyproject.toml", "uv.lock", "src/atm_bd_console/skill_integrity.py"):
         shutil.copy2(APP / name, app / name)
 
     def build(out: str, *args: str) -> None:
