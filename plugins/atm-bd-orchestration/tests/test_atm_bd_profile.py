@@ -79,3 +79,37 @@ def test_the_doctor_fails_on_a_tampered_file(tmp_path, capsys):
     assert done.returncode == 1, done.stdout + done.stderr
     assert "modified .claude/skills/atm-beads/SKILL.md" in done.stdout.splitlines()
     assert done.stdout.splitlines()[-1] == "FAIL"
+
+
+def test_console_runs_the_console_for_the_phase_in_the_beads_repo(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from atm_bd_orchestration.atm_bd_profile import PhaseProfile
+
+    from atm_bd_console import cli as console_cli
+
+    monkeypatch.chdir(Path.cwd())  # restores the cwd the profile changes
+    calls = []
+    monkeypatch.setattr(console_cli, "main", lambda argv: calls.append((argv, Path.cwd())) or 7)
+    ctx = SimpleNamespace(config=SimpleNamespace(phase="x1"), beads_repo=tmp_path, argv=["--github", "off"])
+    assert PhaseProfile().console(ctx) == 7
+    assert calls == [(["console", "--phase", "x1", "--github", "off"], tmp_path)]
+
+
+def test_queues_groups_the_console_queue_rows(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from atm_bd_orchestration.atm_bd_profile import PhaseProfile
+
+    from atm_bd_console import queues
+
+    rows = {"in_flight": [{"id": "p-1"}], "needs_qa": [{"id": "p-2"}], "not_ready": [{"id": "p-3"}],
+            "container_closable": [{"id": "p-4"}]}
+    seen = []
+    monkeypatch.setattr(queues, "build", lambda args, repo: seen.append((args.phase, repo)) or {"queues": rows})
+    ctx = SimpleNamespace(config=SimpleNamespace(phase="x1"), beads_repo=tmp_path, argv=[])
+    result = PhaseProfile().queues(ctx)
+    assert seen == [("x1", tmp_path)]
+    assert (result.ready, result.in_flight, result.blocked) == (["p-2", "p-4"], ["p-1"], ["p-3"])
+    assert result.next_actions == [["Sanity PASS -> needs QA dispatch", "lead -> quality-mgr", "p-2"],
+                                   ["All children closed -> close it", "lead", "p-4"]]

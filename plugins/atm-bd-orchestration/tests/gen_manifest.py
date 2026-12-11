@@ -18,8 +18,7 @@ from pathlib import Path
 PKG = Path(__file__).resolve().parents[1]
 
 CATEGORIES = ("skills", "agents")
-# Local, gitignored artifacts (npm ci, byte-compiled Python, sc-compose render logs, tool caches). The same as
-# skill_integrity.UNSHIPPED_DIRS/UNSHIPPED_SUFFIXES in apps/atm-bd-console, which a console test holds equal.
+# Local, gitignored artifacts (npm ci, byte-compiled Python, sc-compose render logs, tool caches).
 UNSHIPPED_DIRS = frozenset({"node_modules", "__pycache__", ".sc-compose", ".pytest_cache", ".ruff_cache", ".venv"})
 UNSHIPPED_SUFFIXES = frozenset({".pyc"})
 

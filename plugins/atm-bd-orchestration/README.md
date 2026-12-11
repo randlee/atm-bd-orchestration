@@ -172,7 +172,7 @@ each active phase file. The ANC-057 round-cap escalation goes to the phase lead.
 ```bash
 cd plugins/atm-bd-orchestration
 uv run --with pytest --with pydantic --with pyyaml python -m pytest -q
-uv run --project ../../apps/atm-bd-console python tests/gen_manifest.py --check   # manifest.yaml artifacts are generated
+uv run --frozen python tests/gen_manifest.py --check   # manifest.yaml artifacts are generated
 ```
 
 `conftest.py` sets the import path and keeps pytest out of `skills/` and
