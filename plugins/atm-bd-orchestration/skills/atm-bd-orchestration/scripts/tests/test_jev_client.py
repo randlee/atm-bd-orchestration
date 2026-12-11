@@ -20,7 +20,7 @@ assert spec is not None and spec.loader is not None
 client = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(client)
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "atm-beads/tests"))
-from phase_fixtures import write_phase
+from phase_fixtures import phase_data, phase_toml, write_phase
 
 
 def reply():
@@ -83,11 +83,9 @@ class JevClientTests(unittest.TestCase):
             return MagicMock(returncode=0 if recipients is not None else 1, stdout=json.dumps({"recipients": recipients or []}))
         with tempfile.TemporaryDirectory() as directory:
             repo = Path(directory)
-            write_phase(repo, "x", lead=phase_lead)
-            phase_path = repo / ".atm-bd" / "phase-x.toml"
-            phase_text = phase_path.read_text()
-            phase_path.write_text(phase_text.replace("\n[templates]", '\nteam = "phase-team"\n\n[templates]'))
-            config = repo / ".claude/project/atm-bd-orchestration.yaml"
+            path = write_phase(repo, "x", lead=phase_lead)
+            path.write_text(phase_toml(phase_data("x", lead=phase_lead, team="phase-team"), "x"))
+            config = repo / ".atm-bd/atm-bd-orchestration/config.yaml"
             config.parent.mkdir(parents=True)
             config.write_text(f"tool_identity: {tool_identity}\n")
             return self.run_startup(argv, environ, repo, run)
@@ -99,7 +97,8 @@ class JevClientTests(unittest.TestCase):
             output = io.StringIO()
             with contextlib.redirect_stdout(output):
                 rc = client.main(argv, sleep=no_sleep)
-        sends = [(c.args[0][2], c.kwargs["input"], c.args[0]) for c in send.call_args_list if c.args[0][:2] == ["atm", "send"]]
+        sends = [(c.args[0][2], c.kwargs["input"], c.args[0], c.kwargs["env"]) for c in send.call_args_list
+                 if c.args[0][:2] == ["atm", "send"]]
         return rc, json.loads(output.getvalue()), sends
 
     def test_startup_announcement_uses_configured_phase_recipients_despite_conflicting_environment(self):
@@ -109,20 +108,22 @@ class JevClientTests(unittest.TestCase):
         self.assertEqual(rc, 2)
         self.assertTrue(result["error"]["recoverable"])
         self.assertEqual(set(result["error"]), {"code", "message", "recoverable", "suggested_action"})
-        self.assertEqual([to for to, _, _ in sends], ["oversight-one@phase-team", "oversight-two@phase-team"])
-        for _, text, argv in sends:
+        self.assertEqual([to for to, *_ in sends], ["oversight-one@phase-team", "oversight-two@phase-team"])
+        for _, text, argv, env in sends:
             self.assertIn(result["error"]["message"], text)
-            self.assertEqual(argv[argv.index("--as") + 1], "atm-bd@tool")
+            self.assertNotIn("--as", argv)
+            self.assertEqual((env["ATM_IDENTITY"], env["ATM_TEAM"]), ("atm-bd", "tool"))
         self.assertEqual(len(sends), 2)
 
     def test_announcement_falls_back_to_daemon_recipients(self):
         _, _, sends = self.startup(["--startup", "--announce", "--phase", "x"], [], ["daemon-one@host", "daemon-two@host"])
-        self.assertEqual([to for to, _, _ in sends], ["daemon-one@host", "daemon-two@host"])
+        self.assertEqual([to for to, *_ in sends], ["daemon-one@host", "daemon-two@host"])
 
     def test_announcement_uses_repository_tool_identity_override(self):
         _, _, sends = self.startup(["--startup", "--announce", "--phase", "x"], [], None,
                                    tool_identity="custom-bot@tools")
-        self.assertEqual(sends[0][2][sends[0][2].index("--as") + 1], "custom-bot@tools")
+        self.assertEqual(sends[0][2], ["atm", "send", sends[0][0], "--stdin"])
+        self.assertEqual((sends[0][3]["ATM_IDENTITY"], sends[0][3]["ATM_TEAM"]), ("custom-bot", "tools"))
 
     def test_startup_without_announce_sends_nothing(self):
         rc, _, sends = self.startup(["--startup"], ["oversight@team"], ["daemon@host"])
@@ -150,7 +151,7 @@ class JevClientTests(unittest.TestCase):
                                              environ={"ATM_TEAM": "t", "TYPESAFE_API_KEY": "test-only-key"})
             http.assert_not_called()
         self.assertEqual((rc, result), (0, {"success": True, "data": {"announced": error}, "error": None}))
-        self.assertEqual([to for to, _, _ in sends], ["oversight@team"])
+        self.assertEqual([to for to, *_ in sends], ["oversight@team"])
         self.assertIn(error, sends[0][1])
         for argv in (["--error", error], ["--announce", "--error", "", "--phase", "x"],
                      ["--announce", "--error", error], ["--startup", "--error", error, "--announce", "--phase", "x"],
@@ -163,7 +164,7 @@ class JevClientTests(unittest.TestCase):
             with self.subTest(lead=lead):
                 _, _, sends = self.startup(["--startup", "--announce", "--phase", "x"], [], None,
                                            environ={"ATM_IDENTITY": "wrong-environment-lead"}, phase_lead=lead)
-                self.assertEqual([recipient for recipient, _, _ in sends], [f"{lead}@phase-team"])
+                self.assertEqual([recipient for recipient, *_ in sends], [f"{lead}@phase-team"])
                 self.assertIn("no escalation recipient is set", sends[0][1].lower())
 
     def test_missing_phase_settings_stop_before_probe_or_send(self):

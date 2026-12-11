@@ -21,26 +21,33 @@ The skills run repository-relative scripts (`.claude/skills/<skill>/scripts/...`
 and dispatch templates that ATM agents execute inside the consuming repository,
 so the package is installed **into a repository's `.claude/`, `.codex/` and
 `.cursor/` directories**, not used from the plugin cache. Marketplace and plugin
-manifests exist so Claude Code can discover it; `install.py` puts it to work.
+manifests exist so Claude Code can discover it; `atm-bd install` puts it to work.
 
 ## Install
 
+```bash
+uv tool install atm-bd --with atm-bd-orchestration
+atm-bd install atm-bd-orchestration          # from the repository root
+```
+
+atm-bd copies the skills and agents and records them in `.atm-bd/installed.toml`.
+The profile then copies the starter `.atm-bd/atm-bd-orchestration/config.yaml`
+when the repository has none, and prints the keys to fill in
+(`test_command`, `lint_command`, `policy_path`, `reviewers_round1`). A config
+already in the repository is never overwritten.
+
 Requirements in the consuming repository:
 
-- `.claude/agents/registry.yaml` with every configuration variable (below);
 - `.beads/metadata.json` showing `"dolt_mode": "server"` (validate-plan needs
   `bd doctor --json`, which only server mode provides);
-- `.claude/agents/<name>.md` for every agent named in `qa_member` and
-  `reviewers_round1` (agents this package ships count). `dev_sanity_member`
-  names a team member and is not checked: it may have no agent file;
+- one ATM roster member per role, bound with
+  `atm teams update-member <name> --agent-type <role>` (sanity, qa, architect);
 - a git `origin` remote (`owner/name`);
-- every manifest requirement on PATH: `uv`, `sc-compose`, `atm`, `bd`, `jq`,
-  `git`, and `atm-bd`. The installer verifies their declared version floors
-  before it writes anything. No `python3` on PATH is consulted: every script
-  starts with `#!/usr/bin/env -S uv run --script` and PEP 723 inline metadata,
-  so `uv` gives each run Python 3.11 with pydantic, PyYAML and the sc-compose
-  wheel.
-- `gh` and `gh-stack` for lead-only stacked-PR work (not installer-verified).
+- `uv`, `sc-compose`, `atm`, `bd`, `jq` and `git` on PATH. No `python3` on PATH
+  is consulted: every script starts with `#!/usr/bin/env -S uv run --script` and
+  PEP 723 inline metadata, so `uv` gives each run Python 3.11 with pydantic,
+  PyYAML and the sc-compose wheel.
+- `gh` and `gh-stack` for lead-only stacked-PR work.
 
 Jev sanity checks and post-mortem screening also need `TYPESAFE_API_KEY` in the
 agent's environment at run time; without it `.claude/skills/atm-bd-orchestration/scripts/jev_client.py --startup --phase <x>`
@@ -50,48 +57,6 @@ Jev announcements use `--announce --phase <x>` and resolve the fallback lead
 from that phase's tracked settings; `--lead` is not an announcement input.
 Before a phase task exists, a synthetic `--startup` probe may omit `--phase`
 and cannot announce its result.
-
-Standalone, from a checkout of this repository:
-
-```bash
-plugins/atm-bd-orchestration/install.py --dest /path/to/repo           # .claude, .codex and .cursor
-plugins/atm-bd-orchestration/install.py --dest /path/to/repo/.codex    # that directory alone
-plugins/atm-bd-orchestration/install.py --dest /path/to/repo --set test_command="make test"
-```
-
-The default fills every harness: skills into `.claude`, `.codex` and `.cursor`;
-agents and the configuration into `.claude` only. Claude agents never install
-into another harness, even when the team has Codex teammates. `--codex` with a
-repository `--dest` installs `.codex` alone.
-
-Through `atm-bd skill`: the `atm-bd` console package's entry point wraps
-`install.py` and adds manifest verification and an install record. Its `--dest`
-is the repository (default: the current directory) and installs the same three
-harnesses; either entry point also takes one harness directory as `--dest`. A direct `install.py` install
-writes no install record, so `atm-hook-doctor.py` reports it as
-`install_record_missing`.
-
-Through `sc-install` (synaptic-canvas): `sc-install install atm-bd-orchestration
---local` runs `install.py` as the package's `prepare()`/`complete()`/`cleanup()`
-hook, with `--set` values in `options["args"]`. `prepare()` makes every check
-below and writes nothing; `complete()` places, renders and records the files.
-
-## Profile installer timeout contract
-
-For a profile installed by `python -m atm_bd_core.install`, every Python hook
-script named in `profile.toml` must contain a top-level assignment of a
-positive integer literal, in milliseconds, such as `TIMEOUT_MS = 2500`.
-The installer parses the source without importing or executing it and uses
-the first matching positive integer literal to write the ATM launcher. An
-annotated assignment or computed value is not supported. If no suitable
-assignment is found, or a matching value cannot be parsed as a literal,
-installation fails. ATM limits task-hook timeouts to 2,500 ms.
-
-The cron launcher runs the framework's `atm_bd_core/cron_entry.py`, not the
-profile's decision script. That framework adapter declares the top-level
-positive integer literal `CRON_TIMEOUT_MS`, which the installer copies to the
-cron launcher. ATM limits cron timeouts to 30,000 ms. These declarations belong
-to the source scripts; they are not fields in `profile.toml`.
 
 ## Phase cron
 
@@ -150,46 +115,34 @@ while that phase is paused or complete.
 
 ## Configuration
 
-The variables are declared once, in `config/atm-bd-orchestration.yaml.j2`. The
-`required_variables` have no defaults; only `max_sanity_rounds` (default 5) and `gate_timeout_s` (default 180)
-are optional. Install renders the template strictly with the sc-compose Python wheel into
-`<repo>/.claude/project/atm-bd-orchestration.yaml` and fails, naming every
-missing variable and the registry key that sets it. Skills read that file at run
-time (`skills/atm-beads/scripts/repo_config.py`).
+Skills read `.atm-bd/atm-bd-orchestration/config.yaml` at run time
+(`skills/atm-beads/scripts/repo_config.py`); only `max_sanity_rounds`
+(default 5) and `gate_timeout_s` (default 180) are optional.
 
-| Variable | registry.yaml key | Example |
-| --- | --- | --- |
-| `bead_prefix` | `bead_prefix` | `myp` |
-| `dev_sanity_member` | `roles.dev-sanity` | `dev-sanity` |
-| `qa_member` | `roles.quality-mgr` | `quality-mgr` |
-| `team_lead_member` | `roles.lead` | `team-lead` |
-| `worktree_base` | `worktree_base` | `../my-repo-worktrees` |
-| `test_command` | `test_command` | `just test` |
-| `lint_command` | `lint_command` | `just lint` |
-| `integration_branch_pattern` | `integration_branch_pattern` | `integrate/phase-{phase}` |
-| `plans_dir` | `plans_dir` | `docs/plans` |
-| `requirements_globs` | `requirements_globs` (list) | `[docs/requirements.md]` |
-| `adr_globs` | `adr_globs` (list) | `["docs/adr/*.md"]` |
-| `policy_path` | `policy_path` | `.claude/project/quality-policy.md` |
-| `reviewers_round1` | `reviewers_round1` (list) | `[req-qa, arch-qa]` |
-| `max_sanity_rounds` (optional, default 5) | `max_sanity_rounds` | `5` |
-| `gate_timeout_s` (optional, default 180) | `gate_timeout_s` | `300` |
+When the file does not set them, `bead_prefix` (`bd config get issue_prefix`),
+`dev_sanity_member` and `qa_member` (the one roster member whose agent type is
+`sanity` or `qa`), `worktree_base` (`../<repo>-worktrees`) and
+`integration_branch_pattern` (`integrate/phase-{phase}`) are read at run time.
+
+| Variable | Example |
+| --- | --- |
+| `test_command` | `just test` |
+| `lint_command` | `just lint` |
+| `plans_dir` | `docs/plans` |
+| `requirements_globs` (list) | `[docs/requirements.md]` |
+| `adr_globs` (list) | `["docs/adr/*.md"]` |
+| `policy_path` | `.claude/project/quality-policy.md` |
+| `reviewers_round1` (list) | `[req-qa, arch-qa]` |
+| `max_sanity_rounds` (optional, default 5) | `5` |
+| `gate_timeout_s` (optional, default 180) | `300` |
 
 `gate_timeout_s` is the seconds each gate and close-hook command may take; the
 `ATM_BD_GATE_TIMEOUT_S` environment variable, when set, overrides it, and
 validate-plan keeps a floor of 300.
 
-`--set NAME=VALUE` wins over registry.yaml; a list takes a JSON array or
-`a,b,c`. An unknown name is an error. The resolved `dev_sanity_member`
-and `qa_member` are written back into `roles:` (the rest of registry.yaml is kept
-as written), which is the map `resolve-role` reads.
-
-The files listed under `render:` in `registry.yaml` (examples, a few docs and
-tests) also carry install-time placeholders: `{{ dev_sanity_member }}`,
-`{{ bead_prefix }}`, `{{ worktree_base }}` from the
-configuration, and `{{ repo_slug }}`, `{{ repo_name }}` (git origin)
-and `{{ workflow_issues_root }}` (`<bead_prefix>-workflow-issues`)
-derived from the repository. Every other file, including every `*.j2` dispatch
+No file carries install-time placeholders: prompts read repository values
+from the configuration at run time, and examples use fixed sample values
+(`demo`, `example/demo`). Every file, including every `*.j2` dispatch
 template, is copied byte for byte. `sc-sanity-jev` and `post_mortem_jev.py` call
 the Jev transport at `.claude/skills/atm-bd-orchestration/scripts/jev_client.py`.
 
@@ -204,67 +157,31 @@ registry roles, environment identity, or default templates.
 
 Before validating or pouring a new phase, run
 `.claude/skills/atm-beads/scripts/phase-config init --phase <x> --lead <appointed-lead>`.
-It needs the rendered `.claude/project/atm-bd-orchestration.yaml` first. It
+It needs `.atm-bd/atm-bd-orchestration/config.yaml` first. It
 writes the lead, the six standard template paths and repository-derived
 plan/root/branch values, refusing to overwrite an existing phase. It does not
 create the plan JSONL or `.atm.toml`. See
 [`planning.md`](skills/atm-beads/resources/planning.md#phase-definition-plan-file-and-phase-file)
 for the complete file and purpose mapping. Update `lead` there for a handoff.
 
-On upgrade, rerun the installer to remove the old repository YAML `lead`, and
-add `lead` plus all six template entries to each active phase file before
-running phase commands. The installer reads `roles.lead` only for
-`team_lead_member`, the ANC-057 round-cap recipient, and preserves it rather
-than writing it as a phase lead. `--set lead=...` and console/viewer `--as`
-are not supported.
-
-## Ownership and upgrades
-
-`<repo>/.claude/project/atm-bd-orchestration.lock.json` records the package
-version and the sha256 of every file the install wrote (both targets, the Jev
-transport and the config file). On every run:
-
-- a recorded file that is unchanged since it was written is replaced by the new
-  version's bytes; a recorded file that was modified fails the install, named;
-- an unchanged recorded file the new version no longer ships is removed;
-- an existing file the install did not record is never written over: the install
-  fails, naming it, and fails once per target skill directory
-  (`skills/atm-beads`, `skills/atm-bd-orchestration`, `skills/prompt-rewrite-judge`,
-  `skills/qa-report`, `skills/sprint-report`, `skills/sprint-review`) that exists without any file it
-  owns;
-- the checks above run before anything is written, so an install that fails
-  them writes nothing. Applying the plan provisions the `atm-bd@tool` ATM
-  member first and then writes files one at a time, so a failure during that
-  step can leave earlier writes in place;
-- `--overwrite` (sc-install: `overwrite` or `force`) turns each failing file
-  above into a warning: the file is moved to `<repo>/.backup/<UTC time>/<path>`
-  (git-ignored) and the package's file takes its place. A foreign skill
-  directory still fails.
-
-A pre-0.4.0 install has no lock file. The first 0.4.0 install adopts an existing
-file when its bytes are what 0.4.0 installs or what any 0.x version shipped
-(`config/legacy-owned.json`), and fails on the rest; see the migration note in
-`CHANGELOG.md`.
+A repository YAML `lead` is refused: set `lead` and all six template entries in
+each active phase file. The ANC-057 round-cap escalation goes to the phase lead.
 
 ## Tests
 
 ```bash
 cd plugins/atm-bd-orchestration
 uv run --with pytest --with pydantic --with pyyaml python -m pytest -q
-uv run --project ../../apps/atm-bd-console python tests/gen_manifest.py --check   # manifest.yaml artifacts and the registry.yaml render list are generated
+uv run --frozen python tests/gen_manifest.py --check   # manifest.yaml artifacts are generated
 ```
 
 `conftest.py` sets the import path and keeps pytest out of `skills/` and
-`agents/`: `tests/test_skill_suites.py` installs the package into a throwaway
+`agents/`: `tests/test_skill_suites.py` copies the skills into a throwaway
 repository (bead prefix `myp`) and runs the skills' own suites there, because
 they resolve paths from the repository layout. One upstream test that reads the
-source repository's own phase-d plan is deselected. The install tests need
-`sc-compose` and are skipped, with a message, when it is not on PATH;
-`tests/test_sc_compose_version.py` fails unless the sc-compose CLI and the
-script runtime's wheel are one version in the manifest's `sc-compose >= 1.8.0, < 2`
-range (CI installs the floor);
-`test_real_upgrade_from_a_0_2_3_install` needs the package history (a full
-clone). CI (`.github/workflows/tests.yml`) runs all of them on ubuntu and macos.
+source repository's own phase-d plan is deselected. `tests/test_atm_bd_profile.py`
+runs `atm-bd install` and is skipped without the atm-bd framework. CI
+(`.github/workflows/tests.yml`) runs all of them on ubuntu and macos.
 
 ## Provenance
 

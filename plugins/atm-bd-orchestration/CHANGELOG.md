@@ -1,6 +1,41 @@
 # Changelog
 
-## [Unreleased]
+## [0.22.0] - 2026-12-11
+
+Requires atm-bd >= 0.25.0. Install with `uv tool install atm-bd --with atm-bd-orchestration`, then
+`atm-bd install atm-bd-orchestration`.
+
+### Changed
+- The console ships inside the atm-bd-orchestration wheel (D-PKG-1); the separate `atm-bd` console distribution
+  is retired, and `atm-bd console --phase <x>` and `atm-bd queues --phase <x>` reach it through the profile.
+- Phase files use the atm-bd format: `phase`, `team`, `phase-lead`, `external_repo` and `integration_branch`
+  at top level; `plan`, `root` and `templates` under `[plugin]`. An old-format file is refused with the keys to move.
+- Every phase uses the full console (TodayMonitor) (D-CON-1).
+
+### Removed
+- `atm_bd_core`, the `atm-bd-types` crate and its release workflow; the console's policy monitor.
+
+### Removed
+- `install.py`, the `installer_*` modules, `registry.yaml`, the config template and `config/legacy-owned.json`; `atm-bd install atm-bd-orchestration` replaces them (D-SKILL-1).
+- The console's `atm-bd skill` command and its tests.
+
+### Changed
+- `atm-bd install atm-bd-orchestration` copies the starter `.atm-bd/atm-bd-orchestration/config.yaml` when the repository has none and prints the keys to fill in.
+- `resolve-role <role>` reads the ATM roster: the one member whose agent type is the role (`resolve-role sanity`, not `dev-sanity`).
+
+## [0.21.0] - 2026-12-02
+
+### Changed
+- Dev and sanity closes no longer refuse on ownership (assignee differs from the caller, or bead and task assignees differ); invalid beads are refused only at assign time.
+- Cron sends run as the repository `tool_identity` (default `atm-bd@tool`) through `ATM_IDENTITY`/`ATM_TEAM`, never `--as`; `atm task assign` runs as the phase lead (`--as <lead>`).
+- atm-bd-lite moved to atm-bd (randlee/atm-bd) and is no longer distributed here; the installer removes stale atm-bd-lite copies at version <= 0.21.0 and keeps newer ones.
+- The sc-compose requirement is a floor only, `>= 1.9.0` (no upper bound); CI installs the latest sc-compose release.
+
+### Fixed
+- `bead-groups` uses `typing_extensions.TypedDict` so Pydantic can validate bead rows on Python 3.11.
+- A cron tick whose actions failed (e.g. ATM rejected an assign) now replies `refused` instead of an ok outcome.
+- `close-vars.py` resolves a relative bead worktree against the primary checkout, not `--repo`, and refuses with `CLOSE_VARS.WORKTREE_MISSING` when it does not exist (#1026).
+- The atm-bd-lite install docs require `integration_branch` in the phase file; without it QA is never assigned.
 
 ## [0.20.2] - 2026-11-21
 

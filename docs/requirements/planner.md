@@ -8,7 +8,7 @@ Sources: `plugins/atm-bd-orchestration/skills/`: `atm-beads/` (SKILL.md, resourc
 1. Check `bd`, `atm`, `sc-compose`, `jq` at the skill's minimum versions; missing or old: stop, tell the user which and its install line; never work around it.
 2. `ATM_IDENTITY` must equal `BEADS_ACTOR` (bare pane name); otherwise no bead writes until fixed; pass `--actor "$ATM_IDENTITY"` on every `bd` write.
 3. `bd doctor` error: stop, report to the lead.
-4. Keep scratch (vars, renders, `plan.jsonl`) outside the repository; take repository values from `.claude/project/atm-bd-orchestration.yaml`, a missing file or key is an error, never a default.
+4. Keep scratch (vars, renders, `plan.jsonl`) outside the repository; take repository values from `.atm-bd/atm-bd-orchestration/config.yaml`, a missing file or key is an error, never a default.
 
 ### Shape the plan
 5. Write the boundary map into the root's design first (crates/manifests changed, contract change, allowed edges); cut sprints from it.

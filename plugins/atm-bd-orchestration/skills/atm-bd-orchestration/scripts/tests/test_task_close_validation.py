@@ -70,7 +70,7 @@ def test_hook_reexports_the_shared_validators_and_error():
     for name in ("CloseError", "assignment_details", "assignment_id_for_round", "sanity_round",
                  "sanity_round_key", "validate_command_json", "header", "reviewer_list", "validate",
                  "sanity_close_mode", "bd_value", "read_vars", "merge_result", "validate_outcome",
-                 "read_toml_setting", "read_config"):
+                 "read_config"):
         assert getattr(hook, name) is getattr(validation, name)
     with pytest.raises(hook.CloseError) as error:
         validation.validate_command_json(["atm", "task", "events", "task", "--json"], {"events": "bad"})
