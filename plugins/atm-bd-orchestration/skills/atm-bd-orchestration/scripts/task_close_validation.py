@@ -3,7 +3,6 @@
 import json
 from pathlib import Path
 import re
-import tomllib
 
 import repo_config
 import sc_render
@@ -167,20 +166,26 @@ def validate(values, role):
 
 
 SANITY_CLOSE_HOOK_MODULE = "sanity_task_close_hook.py"
+# The module `atm-bd start` registers; it reads sanity_agents from the configuration when custom has none.
+PROFILE_CLOSE_HOOK_MODULE = "task.close.py"
 RESULT_OUTCOMES = {"dev": ("fixed",), "fix": ("fixed", "not_reproducible")}
 OUTCOME_ALIASES = {"completed": "fixed"}
 
 
 def sanity_close_mode(rows, phase, member):
     """`daemon` when `atm hook list --phase <phase> --json` shows an active task.close registration of the sanity
-    close hook that enables `member` (SANITY-CLOSE-HOOK.md); otherwise `legacy`."""
+    close hook that enables `member` (SANITY-CLOSE-HOOK.md); otherwise `legacy`. A `task.close.py` row without
+    custom sanity_agents enables the configured dev-sanity member, which is `member`."""
     for row in rows if isinstance(rows, list) else []:
         if not isinstance(row, dict):
             continue
         custom = row.get("custom")
         agents = custom.get("sanity_agents") if isinstance(custom, dict) else None
+        module = Path(str(row.get("module_path") or "")).name
+        if module == PROFILE_CLOSE_HOOK_MODULE and agents is None:
+            agents = [member]
         if (row.get("phase") == phase and row.get("hook") == "task.close" and row.get("active") is True
-                and Path(str(row.get("module_path") or "")).name == SANITY_CLOSE_HOOK_MODULE
+                and module in (SANITY_CLOSE_HOOK_MODULE, PROFILE_CLOSE_HOOK_MODULE)
                 and isinstance(agents, list) and member in agents):
             return "daemon"
     return "legacy"
@@ -234,23 +239,6 @@ def validate_outcome(values, role, path):
                          f"Set outcome to {' or '.join(allowed)} in {path}, then rerun the hook.")
     return values
 
-def read_toml_setting(path, fields):
-    name = ".".join(fields)
-    try:
-        data = tomllib.loads(path.read_text(encoding="utf-8"))
-    except (OSError, UnicodeError, tomllib.TOMLDecodeError) as error:
-        raise CloseError("CONFIG.INVALID", f"Cannot read {name} from {path}: {error}",
-                         f"Create or repair UTF-8 TOML file {path} and set {name} to a non-empty string.") from error
-    for field in fields:
-        if not isinstance(data, dict) or field not in data:
-            raise CloseError("CONFIG.INVALID", f"{path}: missing {name}",
-                             f"Set {name} to a non-empty string in {path}.")
-        data = data[field]
-    if not isinstance(data, str) or not data.strip():
-        raise CloseError("CONFIG.INVALID", f"{path}: {name} must be a non-empty string",
-                         f"Set {name} to a non-empty string in {path}.")
-    return data
-
 def read_config(root, role, verdict):
     path = root / repo_config.RELATIVE_PATH
     try:
@@ -266,9 +254,13 @@ def read_config(root, role, verdict):
             fix = f"Repair the readable UTF-8 YAML mapping in {path} at the location reported in the error."
         raise CloseError("CONFIG.INVALID", f"{path}: {error}",
                          fix) from error
-    fields = ["dev_sanity_member"] if role in ("dev", "fix") else ["qa_member"] if role == "sanity" and verdict == "PASS" else ["team_lead_member"] if role == "sanity" and verdict == "FAIL" else []
+    fields = ["dev_sanity_member"] if role in ("dev", "fix") else ["qa_member"] if role == "sanity" and verdict == "PASS" else []
     for field in fields:
-        value = config.get(field)
+        try:
+            value = config.get(field)
+        except repo_config.ConfigError as error:
+            raise CloseError("CONFIG.INVALID", f"{path}: {error}",
+                             f"Bind the role in the ATM roster, or set {field} in {path}.") from error
         if not isinstance(value, str) or not value.strip():
             raise CloseError("CONFIG.INVALID", f"{path}: {field} must be a non-empty string",
                              f"Set {field} in the consumer registry and rerun the installer to regenerate {path}.")

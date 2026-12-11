@@ -11,7 +11,7 @@ before an install writes anything:
 | `sc-compose` | 1.9.0 or newer, CLI and the wheel `uv run --script` resolves each at or above it | `brew install randlee/tap/sc-compose`; `uv cache clean sc-compose` refreshes a stale wheel | strict renders of bead and reviewer templates (CLI), the scripts' renders (wheel) |
 | `jq` | 1.6 | `brew install jq` | every bead query |
 | `git` | 2.27 | `brew install git` | repository and stack commands |
-| `atm-bd` | 0.1.0 | `uv tool install git+https://github.com/randlee/atm-bd-orchestration.git#subdirectory=apps/atm-bd-console` | phase dashboard and cron |
+| `atm-bd` | 0.25.0 | `uv tool install atm-bd --with atm-bd-orchestration` | phase dashboard and cron |
 
 `gh` plus gh-stack remain required for lead-only stacked-PR work, but are not
 part of the installer's manifest preflight.

@@ -1,10 +1,10 @@
 {
-  "task_id": "{{ bead_prefix }}-phase-d-plan-qa",
-  "root": "{{ bead_prefix }}-phase-d",
+  "task_id": "demo-phase-d-plan-qa",
+  "root": "demo-phase-d",
   "phase": "d",
   "round": 1,
   "integration_branch": "integrate/phase-d",
-  "worktree_path": "{{ worktree_base }}/integrate/phase-d",
+  "worktree_path": "../demo-worktrees/integrate/phase-d",
   "plans_dir": "docs/plans",
   "requirements_globs": [
     "docs/requirements.md",

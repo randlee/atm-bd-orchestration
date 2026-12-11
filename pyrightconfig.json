@@ -1,7 +1,6 @@
 {
   "include": [
     "release_scripts",
-    "apps/atm-bd-console",
     "plugins/atm-bd-orchestration",
     "plugins/atm-bd-orchestration/skills/atm-bd-orchestration/scripts/bead-groups",
     "plugins/atm-bd-orchestration/skills/atm-bd-orchestration/scripts/bv-analyze",
@@ -22,10 +21,11 @@
   "typeCheckingMode": "standard",
   "reportMatchNotExhaustive": "error",
   "pythonVersion": "3.11",
-  "venvPath": "apps/atm-bd-console",
+  "venvPath": "plugins/atm-bd-orchestration",
   "venv": ".venv",
   "extraPaths": [
-    "apps/atm-bd-console/src",
+    "plugins/atm-bd-orchestration/tests/console",
+    "plugins/atm-bd-orchestration",
     "plugins/atm-bd-orchestration/skills/atm-bd-orchestration/scripts",
     "plugins/atm-bd-orchestration/skills/atm-bd-orchestration/scripts/tests",
     "plugins/atm-bd-orchestration/skills/atm-beads/scripts",
@@ -33,6 +33,7 @@
     "plugins/atm-bd-orchestration/skills/sprint-report/scripts"
   ],
   "exclude": [
-    "plugins/atm-bd-orchestration/core/tests/fixtures/lite-profile/scripts"
+    "plugins/atm-bd-orchestration/atm_bd_profile.py",
+    "plugins/atm-bd-orchestration/tests/test_atm_bd_profile.py"
   ]
 }

@@ -1,6 +1,6 @@
 # Getting going with atm-bd
 
-A plain-language guide for people who drive the work by asking Claude or Codex to do tasks. For exact settings and options, see the [console README](../apps/atm-bd-console/README.md) and the [plugin README](../plugins/atm-bd-orchestration/README.md).
+A plain-language guide for people who drive the work by asking Claude or Codex to do tasks. For exact settings and options, see the [console README](../plugins/atm-bd-orchestration/atm_bd_console/README.md) and the [plugin README](../plugins/atm-bd-orchestration/README.md).
 
 ## What atm-bd is
 
@@ -71,16 +71,13 @@ Jev, the reviewer service behind half of each sanity check and the phase-end pos
 
 ## One-time repo setup
 
-Each repo your agents work in needs these in place. Ask Claude to check and create them, then run the installer.
-
-The installer checks:
+Each repo your agents work in needs these in place. Ask Claude to check and create them, then install.
 
 - [ ] A git `origin` with an `owner/name` URL. The console also needs it to be on GitHub.
-- [ ] Beads in server mode: `.beads/metadata.json` has `"dolt_mode": "server"`. Start a `dolt sql-server`, then run `bd init --server --prefix <prefix>` in the repo (`bd init --help` lists the host, port and user options). `bd sync` only works once the database has a Dolt remote: `bd dolt remote add origin <url>`. Without one, every agent on this machine still shares the one server; there is just no off-machine copy.
-- [ ] `.claude/agents/registry.yaml` naming the team's agents and the install variables. Any it lacks can be passed as `--set name=value`. See the example below.
-- [ ] `.claude/agents/<name>.md` for each agent named in `qa_member` and `reviewers_round1`. Agents the package ships count.
+- [ ] Beads in server mode: `.beads/metadata.json` has `"dolt_mode": "server"`. Start a `dolt sql-server`, then run `bd init --server --prefix <prefix>` in the repo (`bd init --help` lists the host, port and user options). The bead prefix is read from `.beads/metadata.json`. `bd sync` only works once the database has a Dolt remote: `bd dolt remote add origin <url>`.
+- [ ] The team roster: exactly one member each with agent type `quality-mgr` and `sanity` (`atm members --json`). The scripts find those roles there.
 
-The installer does not check these, but the console or the agents need them:
+The console and the agents also need:
 
 - [ ] `.atm.toml` at the repo root, with the team name under `[atm]` as `default_team`.
 - [ ] These lines in `.gitignore`, for the files 0.19.0 writes: `.atm-bd/sanity-close/`, `.atm-bd/*.bd-cache.sqlite3*` and `.atm-bd/*.bd-cache.drain.*`.
@@ -95,57 +92,24 @@ The installer does not check these, but the console or the agents need them:
 
   Language "team" packages are planned to provide the reviewer agents, a Rust team first. Until they exist, the repo must supply them itself.
 
-A `registry.yaml` with every key the installer needs (the values are examples):
-
-```yaml
-bead_prefix: myp
-worktree_base: ../my-repo-worktrees
-test_command: just test
-lint_command: just lint
-integration_branch_pattern: integrate/phase-{phase}
-plans_dir: docs/plans
-requirements_globs: [docs/requirements.md]
-adr_globs: ["docs/adr/*.md"]
-policy_path: .claude/project/quality-policy.md
-reviewers_round1: [req-qa, arch-qa]
-
-roles:
-  lead: team-lead
-  quality-mgr: quality-mgr
-  dev-sanity: myp-sanity
-```
-
-`max_sanity_rounds` is optional (default 5). The plugin README's "Configuration" table explains each key.
-
 Then:
 
-- [ ] Run `atm-bd skill` from the repo root.
+- [ ] Run `atm-bd install atm-bd-orchestration` from the repo root.
 
-Upgrading a repo from 0.18.x to 0.19.x: rerun `atm-bd skill`, add the `.gitignore` lines above, and for each active phase do step 7 of "Starting a phase" (the hook and the crons). Then run `.claude/skills/atm-bd-orchestration/scripts/close_fields_backfill.py --phase <x> --apply --actor <your identity>` once for each active phase, so its open beads pass validation. Without `--apply` it only reports what it would change. `--actor` defaults to `ATM_IDENTITY` and is required with `--apply`. `--apply` only queues the writes; the bd-cache cron applies them on its next tick, or apply them at once with `.claude/skills/atm-bd-orchestration/scripts/bd_cache.py drain`.
+It copies the skills, templates and agents into `.claude/` and records them in `.atm-bd/installed.toml`. On the first install it writes the starter config `.atm-bd/atm-bd-orchestration/config.yaml` and prints the keys to fill in there: `test_command`, `lint_command`, `policy_path` and `reviewers_round1`. A later install keeps that file. The plugin README's "Configuration" table explains each key; `max_sanity_rounds` (default 5) and `gate_timeout_s` (default 180) are optional.
 
-The installer does these things:
+Upgrading a repo from 0.18.x: rerun the install, add the `.gitignore` lines above, and for each active phase do step 7 of "Starting a phase" (the hook and the crons). Then run `.claude/skills/atm-bd-orchestration/scripts/close_fields_backfill.py --phase <x> --apply --actor <your identity>` once for each active phase, so its open beads pass validation. Without `--apply` it only reports what it would change. `--apply` only queues the writes; the bd-cache cron applies them on its next tick, or apply them at once with `.claude/skills/atm-bd-orchestration/scripts/bd_cache.py drain`.
 
-1. It copies the orchestration skills and templates into `.claude/`, `.codex/` and `.cursor/`, and the agents into `.claude/` only, even when the team has Codex teammates. `--codex` installs `.codex/` alone.
-2. It writes the team's settings to `.claude/project/atm-bd-orchestration.yaml`, writes the role members back into `roles:` in `registry.yaml`, and records every file it wrote in `.claude/project/atm-bd-orchestration.lock.json`. `atm-bd skill` also writes an install record, `.claude/atm-bd-install.json`.
-3. It adds the `atm-bd` member to the separate ATM team `tool` (not your team), which the console and the bd-cache cron send notices from as `atm-bd@tool`. If it can't, the install stops with the command to run.
-4. For a `.claude` install, it adds the dev-sanity member (`roles.dev-sanity` in `registry.yaml`) to your team as a Claude Code agent on sonnet, if the team doesn't have it yet. If it can't, the install still finishes and prints `NOT DONE:` with what to do, usually the exact `atm teams add-member` command to run.
-
-In 0.19.2, when it finishes, `atm-bd skill` lists every change it made: the files written, removed or backed up, the roles it set, and the members it added. It also prints the `NOT DONE:` lines and the recommended `.atm.toml` block below.
-
-A member's name only has to be unique in its team, like `team-lead`. Herdr finds an agent by its alias, like `atm-lead`, or by its member name when it has no alias, and that name must be unique on the computer: agents with the same name on one machine can't be told apart. So give the dev-sanity member a name or alias no other member on the computer uses, like `<repo>-sanity` (`rap-sanity` for raptor). The installer reads the alias from the member's `[[rmux.windows.panes]]` entry in `.atm.toml`, compares it (or the member name, when there is no alias) with the alias-or-name of every other member of every team on the computer, and refuses to add a name that is taken. The herdr agent must have that same name (`herdr agent rename <pane> <name>`), or nudges won't reach it.
-
-The installer does not touch `.atm.toml`. When the file has no startup block for the dev-sanity member, the installer prints a recommended one under "Recommended addition to .atm.toml (not written)", filled in with your member and lead. We recommend adding it, so the agent reads its role sheet whenever it starts:
+A member's name only has to be unique in its team. Herdr finds an agent by its alias, or by its member name when it has no alias, and that must be unique on the computer. Give the sanity member a name or alias no other member on the computer uses, like `<repo>-sanity`, and give its herdr agent the same name (`herdr agent rename <pane> <name>`), or nudges won't reach it. We recommend a startup block for it in `.atm.toml`:
 
 ```toml
-[startup.<dev-sanity-member>]
+[startup.<sanity-member>]
 all = ["Your role is dev-sanity under atm-bd-orchestration: read .claude/agents/dev-sanity.md now (again after every compaction) and run its Startup section",
        "Use native atm send or atm ack for messages to <lead>",
        "Use native atm read to read messages from team-members" ]
 ```
 
-A prompt that works: *"Check this repo is ready for atm-bd skill, list what's missing, then install it."*
-
-To check an install later, run `.claude/skills/atm-bd-orchestration/scripts/atm-hook-doctor.py`; it compares the installed files with the install record.
+A prompt that works: *"Check this repo is ready for atm-bd-orchestration, list what's missing, then install it."*
 
 ## Setting up the team
 
@@ -213,7 +177,7 @@ Two files are easy to mix up. The **sprint index**, `<plans_dir>/phase-<x>.jsonl
    - `.claude/skills/sprint-review/scripts/sprint-review --root <root>` draws the phase diagram locally.
    - `.claude/skills/atm-beads/scripts/validate-plan --phase <x>` checks the live beads. It reads the sprint index from the pushed integration branch, so it needs the push.
 7. **Switch on the hook and the crons.** Run these from the repo root before dev work starts.
-   - Register the sanity close hook, with `<prefix>` your bead id prefix and the `dev_sanity_member` from `.claude/project/atm-bd-orchestration.yaml`:
+   - Register the sanity close hook, with `<prefix>` your bead id prefix and the `dev_sanity_member` from `.atm-bd/atm-bd-orchestration/config.yaml`:
      `atm hook register task.close --phase <x> --cwd . --module .claude/skills/atm-bd-orchestration/scripts/sanity_task_close_hook.py --custom '{"task_prefix":"<prefix>-<x>-","sanity_agents":["<dev_sanity_member>"]}'`
    - Once the hook is registered, dev-sanity must close through it (the daemon close flow). In 0.19.2 the dev's close sets this on the sanity assignment (`sanity_close_mode`) by itself. With 0.19.1 the assignment still says `legacy`, so the lead tells the dev-sanity member once, by `atm send`, that the hook is on for phase `<x>` and to use the daemon flow (`.claude/agents/dev-sanity.md`, "Close first, then stack handoff").
    - Start the bd-cache cron, with the team from `.atm.toml`. It runs for the whole repo, and stops itself when no phase is active, so at each phase start check `atm cron list` and start it again when it isn't listed:
@@ -280,7 +244,7 @@ Every error names the setting or tool at fault, so paste it to Claude and ask fo
 | `--phase <phase> is required` | No phase given | Add `--phase <x>`; lowercase letters and digits only |
 | `` `set lead in <repo>/.atm-bd/phase-<x>.toml to a nonempty ATM identity` config_invalid lead `` | The phase file is from an older version | Add `lead = "<member>"` and a `[templates]` table by hand. `phase-config init` never overwrites a phase file, so to recreate it, move the old one aside first |
 | `config_invalid` naming a `templates.` key | A template entry is missing, unknown, or names a missing file | Keep exactly six: dev, fix, sanity, qa, plan_review, review. A leftover `dev_fix` is ignored |
-| `` `install atm-bd-orchestration into this repository` not_found <repo>/.claude/project/atm-bd-orchestration.yaml `` | No settings file for the team | Run `atm-bd skill` in the repo |
+| `` `install atm-bd-orchestration into this repository` not_found <repo>/.atm-bd/atm-bd-orchestration/config.yaml `` | No settings file for the team | Run `atm-bd install atm-bd-orchestration` in the repo |
 | `not_found: install bd and retry` (or atm, git) | A tool is missing from PATH | Install it (see machine setup) |
 | `` `run atm teams add-member tool atm-bd --agent-type tool --model none to provision atm-bd@tool` not_found atm-bd@tool `` | The console's sender, `atm-bd` on the team `tool`, doesn't exist | Run the command it prints |
 | `io_failed` on `.atm.toml` | You launched from a subfolder, or the file is missing | `cd` to the repo root |
