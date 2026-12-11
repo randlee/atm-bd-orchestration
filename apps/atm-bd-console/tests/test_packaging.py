@@ -1,4 +1,4 @@
-"""The published wheel installs from PyPI alone: framework packages that are not on PyPI stay in the `lite` extra."""
+"""The published wheel installs from PyPI alone: it depends on no unpublished framework package."""
 import tomllib
 from pathlib import Path
 
@@ -12,7 +12,4 @@ def _name(requirement: str) -> str:
 
 def test_default_dependencies_name_no_framework_package():
     assert {_name(r) for r in PROJECT["dependencies"]} & FRAMEWORK == set()
-
-
-def test_the_lite_extra_declares_the_framework():
-    assert {_name(r) for r in PROJECT["optional-dependencies"]["lite"]} == {"atm-bd-types", "atm-bd-core"}
+    assert "optional-dependencies" not in PROJECT
