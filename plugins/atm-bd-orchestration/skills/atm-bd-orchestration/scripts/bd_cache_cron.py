@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.11,<3.12"
-# dependencies = ["pydantic>=2", "pyyaml", "sc-compose>=1.8.0,<2"]
+# requires-python = ">=3.11"
+# dependencies = ["pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0"]
 # ///
 """ATM cron module for bd-cache: drain journaled writes, sync active phases, escalate (#557).
 
@@ -19,6 +19,7 @@ phase is active and the journal holds no pending or unannounced entries.
 """
 
 import json
+import os
 import subprocess
 import sys
 import time
@@ -27,11 +28,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bd_cache  # noqa: E402
 import phase_settings  # noqa: E402
-
-try:
-    import tomllib
-except ModuleNotFoundError:  # Python < 3.11
-    tomllib = None
+import phase_toml  # noqa: E402 - on the path phase_settings adds
 
 TIMEOUT_MS = 2500
 CRON_TIMEOUT_MS = 30000
@@ -43,10 +40,7 @@ def phases(root, only=None):
     """Phase roots, recipients and sender identity from phase/repository config."""
     found = {}
     for path in sorted((root / ".atm-bd").glob("phase-*.toml")):
-        if tomllib is None:
-            raise bd_cache.CacheError("BD_CACHE.NO_TOML", "Python 3.11+ (tomllib) is required to read phase files",
-                                      "run the cron module with Python 3.11 or newer")
-        data = tomllib.loads(path.read_text())
+        data = phase_toml.read(path)
         name = path.stem[len("phase-"):]
         if data.get("root") and (only is None or name in only):
             settings = phase_settings.phase_settings(root, name)
@@ -72,9 +66,15 @@ def active_phases(cache, configured):
             if (cache.cached(info["root"]) or {}).get("status") not in (None, "closed")}
 
 
+def tool_env(tool_identity):
+    """The caller environment with the sender set to the repository tool identity (member@team)."""
+    name, team = tool_identity.split("@", 1)
+    return {**os.environ, "ATM_IDENTITY": name, "ATM_TEAM": team}
+
+
 def send(team, lead, body, tool_identity):
-    result = subprocess.run([ATM, "send", f"{lead}@{team}", "--as", tool_identity, "--stdin", "--json"], input=body,
-                            capture_output=True, text=True, check=False, timeout=10)
+    result = subprocess.run([ATM, "send", f"{lead}@{team}", "--stdin", "--json"], input=body,
+                            env=tool_env(tool_identity), capture_output=True, text=True, check=False, timeout=10)
     return result.returncode == 0, (result.stderr or result.stdout).strip()[-300:]
 
 

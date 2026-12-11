@@ -53,6 +53,18 @@ class LoadTests(unittest.TestCase):
             repo_config.load(repo)
         self.assertIn(str(repo_config.RELATIVE_PATH), str(caught.exception))
 
+    def test_shared_file_values_are_read_with_the_profile_file(self):
+        repo = make_repo(self.base, "bead_prefix: myp\n")
+        (repo / repo_config.SHARED_PATH).write_text("repo_url: https://example.invalid/r\n")
+        config = repo_config.load(repo)
+        self.assertEqual((config["bead_prefix"], config["repo_url"]), ("myp", "https://example.invalid/r"))
+
+    def test_a_key_in_both_files_is_an_error_not_an_override(self):
+        repo = make_repo(self.base, "bead_prefix: myp\n")
+        (repo / repo_config.SHARED_PATH).write_text("bead_prefix: other\n")
+        with self.assertRaisesRegex(repo_config.ConfigError, "both set bead_prefix"):
+            repo_config.load(repo)
+
     def test_non_mapping_is_rejected(self):
         repo = make_repo(self.base, "- a\n- b\n")
         with self.assertRaises(repo_config.ConfigError):
@@ -108,6 +120,87 @@ class RunTimeValuesTests(unittest.TestCase):
 
     def test_the_source_needs_no_install_rendering(self):
         self.assertNotIn("{{", (SCRIPTS / "sprint_index_common.py").read_text())
+
+
+class DiscoveryTests(unittest.TestCase):
+    """Discovered keys: read at run time when the file does not set them (found, missing, doubled)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.repo = make_repo(Path(self.tmp.name), "plans_dir: docs/plans\n")
+        self.outputs: dict[str, str] = {}
+        self.calls: list[list[str]] = []
+        original = repo_config._output
+
+        def output(argv, root):
+            self.calls.append(argv)
+            if argv[0] not in self.outputs:
+                raise repo_config.DiscoveryError(f"`{argv[0]}` failed")
+            return self.outputs[argv[0]]
+
+        repo_config._output = output
+        self.addCleanup(setattr, repo_config, "_output", original)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def members(self, *rows):
+        self.outputs["atm"] = json.dumps({"team": "t", "members": [
+            {"name": name, "alias": name, "agent_type": role} for name, role in rows]})
+
+    def test_bead_prefix_found(self):
+        self.outputs["bd"] = "demo\n"
+        self.assertEqual(repo_config.load(self.repo)["bead_prefix"], "demo")
+
+    def test_bead_prefix_missing(self):
+        self.outputs["bd"] = "\n"
+        with self.assertRaisesRegex(repo_config.DiscoveryError, "bead_prefix: .*issue_prefix"):
+            repo_config.load(self.repo)["bead_prefix"]
+
+    def test_bead_prefix_unreadable(self):
+        with self.assertRaises(repo_config.DiscoveryError):
+            repo_config.load(self.repo)["bead_prefix"]
+
+    def test_role_members_found(self):
+        self.members(("lead-1", "lead"), ("s-1", "sanity"), ("q-1", "qa"), ("d-1", "dev"))
+        config = repo_config.load(self.repo)
+        self.assertEqual((config["dev_sanity_member"], config.get("qa_member")), ("s-1", "q-1"))
+
+    def test_role_member_missing_names_the_role(self):
+        self.members(("d-1", "dev"))
+        for key, role in (("dev_sanity_member", "sanity"), ("qa_member", "qa")):
+            with self.assertRaisesRegex(repo_config.DiscoveryError, f"{key}: no roster member bound to role `{role}`"):
+                repo_config.load(self.repo)[key]
+
+    def test_role_member_doubled_names_both(self):
+        self.members(("s-1", "sanity"), ("s-2", "sanity"), ("q-1", "qa"), ("q-2", "qa"))
+        for key, names in (("dev_sanity_member", "s-1, s-2"), ("qa_member", "q-1, q-2")):
+            with self.assertRaisesRegex(repo_config.DiscoveryError, f"2 roster members \\({names}\\)"):
+                repo_config.load(self.repo)[key]
+
+    def test_worktree_base_and_branch_pattern_found(self):
+        config = repo_config.load(self.repo)
+        self.assertEqual(config["worktree_base"], "../repo-worktrees")
+        self.assertEqual(config["integration_branch_pattern"], "integrate/phase-{phase}")
+
+    def test_a_file_value_wins_and_nothing_is_looked_up(self):
+        (self.repo / repo_config.RELATIVE_PATH).write_text("bead_prefix: mine\nqa_member: q\n")
+        config = repo_config.load(self.repo)
+        self.assertEqual((config["bead_prefix"], config["qa_member"]), ("mine", "q"))
+        self.assertEqual(self.calls, [])
+
+    def test_lookups_run_only_on_use_and_once(self):
+        self.outputs["bd"] = "demo\n"
+        config = repo_config.load(self.repo)
+        self.assertEqual(self.calls, [])
+        self.assertEqual([config["bead_prefix"], config["bead_prefix"]], ["demo", "demo"])
+        self.assertEqual(self.calls, [["bd", "config", "get", "issue_prefix"]])
+
+    def test_json_resolves_every_discovered_key(self):
+        self.outputs["bd"] = "demo\n"
+        self.members(("s-1", "sanity"), ("q-1", "qa"))
+        resolved = repo_config.load(self.repo).resolved()
+        self.assertTrue(repo_config.DISCOVERED <= set(resolved))
 
 
 if __name__ == "__main__":

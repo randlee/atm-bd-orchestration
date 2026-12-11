@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.11,<3.12"
-# dependencies = ["pydantic>=2", "pyyaml", "sc-compose>=1.8.0,<2"]
+# requires-python = ">=3.11"
+# dependencies = ["pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0"]
 # ///
 """Sanity-only daemon task.close adapter. Existing close scripts remain independent.
 
@@ -36,12 +36,12 @@ import subprocess
 import sys
 import tempfile
 import time
-import tomllib
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "atm-beads" / "scripts"))
 import bd_cache  # noqa: E402
 import close_fields  # noqa: E402
+import phase_toml  # noqa: E402
 import repo_config  # noqa: E402
 
 TIMEOUT_MS = 2500
@@ -207,7 +207,7 @@ class Runtime:
 
     def lead(self):
         try:
-            config = tomllib.loads((self.root / ".atm-bd" / f"phase-{self.envelope['phase']}.toml").read_text())
+            config = phase_toml.read(self.root / ".atm-bd" / f"phase-{self.envelope['phase']}.toml")
             lead = config["lead"]
         except (OSError, ValueError, KeyError) as error:
             raise Failure("SANITY_CLOSE.CONFIG", f"phase lead unavailable: {error}") from error
@@ -352,7 +352,6 @@ def prepare(runtime, sanity):
     require(bool(assignments), "assignment", "sanity task has no assignment", "phase-lead")
     values["round"] = len(assignments)
     assignment = assignments[-1]
-    require(assignment.get("assignee") == runtime.identity, "caller", "only assigned sanity agent may close")
     assignment_ref = assignment.get("message_id") or assignment.get("seq")
     require(assignment_ref is not None, "assignment", "current assignment has no message id or sequence", "phase-lead")
     submitted_assignment_ref = values.get("assignment_id")
@@ -365,7 +364,6 @@ def prepare(runtime, sanity):
     require(bool(dev_assignments), "dev assignment", "dev task has no assignment", "phase-lead")
     dev_agent = dev_assignments[-1].get("assignee")
     require(isinstance(dev_agent, str) and bool(dev_agent), "dev assignee", "missing dev task assignee", "phase-lead")
-    require(dev.get("assignee") == dev_agent, "dev assignee", "bead and task assignees differ", "phase-lead")
     lead = runtime.lead()
     key = digest([runtime.team, task, assignment_ref])
     signature = digest([submitted_assignment_ref, commit, base, values.get("run_id"), verdict, findings])
@@ -387,9 +385,9 @@ def prepare(runtime, sanity):
             raise Failure("SANITY_CLOSE.CONFIG", f"reassignment configuration: {error}", "phase-lead") from error
         notes = f"sanity FAIL round {values.get('round', 1)} at {commit}:\n" + "\n".join(
             f"{item['deliverable']}. {item['issue']}" for item in findings)
-        writes.append([dev_id, "update", {"append_notes": notes}, {"assignee": dev_agent}])
+        writes.append([dev_id, "update", {"append_notes": notes}, {"assignee": dev.get("assignee") or ""}])
         if dev.get("status") != "open":
-            writes.append([dev_id, "update", {"status": "open"}, {"assignee": dev_agent}])
+            writes.append([dev_id, "update", {"status": "open"}, {"assignee": dev.get("assignee") or ""}])
         if sanity.get("status") != "open" or sanity.get("assignee"):
             writes.append([task, "update", {"status": "open", "assignee": ""}, {"assignee": sanity.get("assignee") or ""}])
     return {"key": key, "signature": signature, "task_id": task, "dev_id": dev_id,
@@ -509,14 +507,15 @@ def doctor(envelope):
     return {"success": True, "message": "Sanity-only close hook; dev/fix/qa use default processing", "findings": findings}
 
 
-if __name__ == "__main__":
-    if len(sys.argv) > 1 and sys.argv[1] in ("-h", "--help"):
-        print("usage: sanity_task_close_hook.py [doctor] < request.json")
-        raise SystemExit(0)
+def main(argv, prepare=lambda envelope: envelope, usage="sanity_task_close_hook.py"):
+    """Run the hook on the stdin request; `prepare` adjusts a hook request first (task.close.py fills custom)."""
+    if len(argv) > 1 and argv[1] in ("-h", "--help"):
+        print(f"usage: {usage} [doctor] < request.json")
+        return 0
     envelope = {}
     try:
         envelope = json.load(sys.stdin)
-        reply = doctor(envelope) if sys.argv[1] == "doctor" else hook(envelope)
+        reply = doctor(envelope) if argv[1:2] == ["doctor"] else hook(prepare(envelope))
     except Exception as error:
         # A module/storage defect must never fall through to an unvalidated close.
         failure = Failure("SANITY_CLOSE.INTERNAL", f"{type(error).__name__}: {error}", "hook-maintainer")
@@ -524,5 +523,10 @@ if __name__ == "__main__":
             reply = Runtime(envelope).validation_error(failure)
         except Exception:
             print(f"SANITY_CLOSE.INTERNAL: {error}; escalation_to=phase-lead; could not persist/send escalation; caller must notify phase lead", file=sys.stderr)
-            raise SystemExit(1)
+            return 1
     print(json.dumps(reply))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main(sys.argv))

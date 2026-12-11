@@ -14,18 +14,25 @@ import subprocess
 import tomllib
 from pathlib import Path
 
-import install
 import pytest
 import yaml
 
 PKG = Path(__file__).resolve().parents[1]
+SCRIPT_HEADER = (
+    "#!/usr/bin/env -S uv run --script\n"
+    "# /// script\n"
+    '# requires-python = ">=3.11"\n'
+    '# dependencies = ["pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0"]\n'
+    "# ///\n"
+)
+
+
 def _profile_script(path: Path) -> bool:
     return (path.parent.parent / "profile.toml").is_file()
 
 
 SCRIPTS = sorted(p for p in PKG.glob("skills/*/scripts/*") if p.is_file() and p.read_bytes().startswith(b"#!")
                  and not p.read_bytes().startswith(b"#!/bin/sh") and not _profile_script(p))  # profile hooks retain their approved source headers
-EXECUTABLES = [*SCRIPTS, PKG / "install.py"]
 DOCUMENTS = sorted(p for p in PKG.rglob("*") if p.suffix in {".md", ".j2", ".yaml", ".json"}
                    and p.is_file() and "CHANGELOG" not in p.name and ".pytest_cache" not in p.parts)
 PROBE_TIMEOUT_SECONDS = 30
@@ -64,24 +71,24 @@ def test_profile_exemptions_follow_manifests_and_suite_names(tmp_path):
 
 
 def test_the_header_is_pep_723_metadata_pinning_the_manifest_sc_compose_range():
-    lines = install.SCRIPT_HEADER.splitlines()
+    lines = SCRIPT_HEADER.splitlines()
     assert lines[0] == "#!/usr/bin/env -S uv run --script"
     assert lines[1] == "# /// script" and lines[-1] == "# ///"
     metadata = tomllib.loads("\n".join(line[2:] for line in lines[2:-1]))
-    assert metadata["requires-python"] == ">=3.11,<3.12"
-    floor, ceiling = install.sc_compose_range()
-    assert f"sc-compose>={floor},<{ceiling}" in metadata["dependencies"]
-    assert {dep.split(">")[0].split("=")[0] for dep in metadata["dependencies"]} == {"pydantic", "pyyaml", "sc-compose"}
+    assert metadata["requires-python"] == ">=3.11"
+    floor = next(str(r).split(">=")[1].strip() for r in yaml.safe_load((PKG / "manifest.yaml").read_text())["requires"] if str(r).startswith("sc-compose"))
+    assert f"sc-compose>={floor}" in metadata["dependencies"]
+    assert {dep.split(">")[0].split("=")[0] for dep in metadata["dependencies"]} == {"pydantic", "pyyaml", "sc-compose", "sc-composer-beads"}
 
 
 def test_every_executable_script_starts_with_the_header_and_is_executable():
     manifest = yaml.safe_load((PKG / "manifest.yaml").read_text())
     shipped = {PKG / path for path in manifest["artifacts"]["skills"] if "/scripts/" in path}
     assert SCRIPTS and set(SCRIPTS) <= shipped
-    for path in EXECUTABLES:
+    for path in SCRIPTS:
         text = path.read_text(encoding="utf-8")
-        assert text.startswith(install.SCRIPT_HEADER), f"{path.relative_to(PKG)} does not start with SCRIPT_HEADER"
-        assert text.count("#!") == 1 or text.index("#!", 1) > len(install.SCRIPT_HEADER), path
+        assert text.startswith(SCRIPT_HEADER), f"{path.relative_to(PKG)} does not start with SCRIPT_HEADER"
+        assert text.count("#!") == 1 or text.index("#!", 1) > len(SCRIPT_HEADER), path
         assert path.stat().st_mode & stat.S_IXUSR, f"{path.relative_to(PKG)} is not executable"
 
 
@@ -92,7 +99,7 @@ def test_library_modules_carry_no_shebang():
 
 
 def test_no_document_runs_a_script_through_python3():
-    pattern = re.compile(r"python3\s+\S*(scripts/|install\.py|\{\{ repair_script \}\})")
+    pattern = re.compile(r"python3\s+\S*(scripts/|\{\{ repair_script \}\})")
     hits = [f"{p.relative_to(PKG)}:{n}" for p in DOCUMENTS
             for n, line in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1) if pattern.search(line)]
     assert hits == []
@@ -105,7 +112,7 @@ def _run_python311_probe(tmp_path: Path) -> subprocess.CompletedProcess[str]:
     (fake / "python3").write_text("#!/bin/sh\necho 'Python 3.14.7'\n")
     (fake / "python3").chmod(0o755)
     probe = tmp_path / "probe.py"
-    probe.write_text(install.SCRIPT_HEADER + "import sys, sc_compose, pydantic, yaml\nprint(sys.version_info[:2])\n")
+    probe.write_text(SCRIPT_HEADER + "import sys, sc_compose, pydantic, yaml\nprint(sys.version_info[:2])\n")
     probe.chmod(0o755)
     env = {**os.environ, "PATH": f"{fake}{os.pathsep}{os.environ['PATH']}"}
     command = ["uv", "run", "--offline", "--python", "3.11", "--script", str(probe)]

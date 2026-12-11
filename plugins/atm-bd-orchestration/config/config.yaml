@@ -1,0 +1,15 @@
+# atm-bd-orchestration repository configuration, read at run time through
+# .claude/skills/atm-beads/scripts/repo_config.py. `atm-bd install atm-bd-orchestration`
+# copies this starter only when the repository has none; edit it in place.
+# bead_prefix, dev_sanity_member, qa_member, worktree_base and
+# integration_branch_pattern are discovered at run time; set one here only to override it.
+plans_dir: docs/plans
+requirements_globs: [docs/requirements.md]
+adr_globs: ["docs/adr/*.md"]
+# Fill in before the first phase:
+test_command: ""
+lint_command: ""
+# Optional: the post-rebase check; empty keeps the cargo fmt/clippy checks.
+rebase_check_command: ""
+policy_path: ""
+reviewers_round1: []

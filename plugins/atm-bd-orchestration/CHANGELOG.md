@@ -1,6 +1,65 @@
 # Changelog
 
-## [Unreleased]
+## [0.22.0] - 2026-12-11
+
+Requires atm-bd >= 0.25.0. Install with `uv tool install atm-bd --with atm-bd-orchestration`, then
+`atm-bd install atm-bd-orchestration`.
+
+### Changed
+- The console ships inside the atm-bd-orchestration wheel (D-PKG-1); the separate `atm-bd` console distribution
+  is retired, and `atm-bd console --phase <x>` and `atm-bd queues --phase <x>` reach it through the profile.
+- Phase files use the atm-bd format: `phase`, `team`, `phase-lead`, `external_repo` and `integration_branch`
+  at top level; `plan`, `root` and `templates` under `[plugin]`. An old-format file is refused with the keys to move.
+- Every phase uses the full console (TodayMonitor) (D-CON-1).
+
+### Removed
+- `atm_bd_core`, the `atm-bd-types` crate and its release workflow; the console's policy monitor.
+
+### Removed
+- `install.py`, the `installer_*` modules, `registry.yaml`, the config template and `config/legacy-owned.json`; `atm-bd install atm-bd-orchestration` replaces them (D-SKILL-1).
+- The console's `atm-bd skill` command and its tests.
+
+### Changed
+- `atm-bd install atm-bd-orchestration` copies the starter `.atm-bd/atm-bd-orchestration/config.yaml` when the repository has none and prints the keys to fill in.
+- `resolve-role <role>` reads the ATM roster: the one member whose agent type is the role (`resolve-role sanity`, not `dev-sanity`).
+
+### Changed
+- Boundary finding ids in the examples, tests and the ceremony-finding-screen agent use the sc-rust 0.15 `BND-F<NNN>` form in place of `RBQA-`.
+
+## [0.21.0] - 2026-12-02
+
+### Changed
+- Dev and sanity closes no longer refuse on ownership (assignee differs from the caller, or bead and task assignees differ); invalid beads are refused only at assign time.
+- Cron sends run as the repository `tool_identity` (default `atm-bd@tool`) through `ATM_IDENTITY`/`ATM_TEAM`, never `--as`; `atm task assign` runs as the phase lead (`--as <lead>`).
+- atm-bd-lite moved to atm-bd (randlee/atm-bd) and is no longer distributed here; the installer removes stale atm-bd-lite copies at version <= 0.21.0 and keeps newer ones.
+- The sc-compose requirement is a floor only, `>= 1.9.0` (no upper bound); CI installs the latest sc-compose release.
+
+### Fixed
+- `bead-groups` uses `typing_extensions.TypedDict` so Pydantic can validate bead rows on Python 3.11.
+- A cron tick whose actions failed (e.g. ATM rejected an assign) now replies `refused` instead of an ok outcome.
+- `close-vars.py` resolves a relative bead worktree against the primary checkout, not `--repo`, and refuses with `CLOSE_VARS.WORKTREE_MISSING` when it does not exist (#1026).
+- The atm-bd-lite install docs require `integration_branch` in the phase file; without it QA is never assigned.
+
+## [0.20.2] - 2026-11-21
+
+### Fixed
+- The four plan-hardening task templates write pseudo-tags as plain text again (#988). 0.19.19 to 0.20.1 delivered `&lt;references&gt;` and similar entities to the assignee, because the bodies render under `autoescape false` and are read as text. The `cdata_escape` filter on the JSON payload variables is unchanged.
+
+## [0.20.1] - 2026-11-15
+
+### Fixed
+- `sanity-stack-link` no longer fails "hosted stack pull chain is missing or ambiguous" after a partial land (#983). GitHub keeps a merged bottom PR in the hosted stack. A leading PR that is not open now counts as landed when it merged into the trunk and its head is in `origin/<trunk>`: it is dropped from the bottom of the ledger, and the walk starts at the first open PR. A closed-unmerged PR, or a merged one whose head is not in the trunk, still fails with its own evidence.
+
+## [0.20.0] - 2026-11-15
+
+### Changed
+- `atm-bd` and every packaged script declare `requires-python = ">=3.11"`, a floor with no ceiling. The `<3.12` ceiling dated from sc-compose 1.7.0 being cp311-only; sc-compose 1.8.0 ships cp39-abi3 wheels. With the ceiling, pip and uv on Python 3.14 silently resolved atm-bd 0.19.8. The installer's remedies no longer pin exact versions (`uv tool install --upgrade atm-bd`, `sc-compose>=<cli>`). CI now tests Python 3.11 and 3.14.
+
+## [0.19.19] - 2026-11-15
+
+### Fixed
+- Plan-hardening templates escape their CDATA payloads again (`reviewer_findings_json`, `previous_step_json`). Finding text containing `]]>` closed the CDATA block early, producing malformed XML or a truncated payload, and installing 0.19.16 had overwritten consumers' hand-escaped copies. Every CDATA interpolation in the package now uses `cdata_escape`, and a test fails on any that does not (#975).
+- `sprint-report` / `sprint-review` no longer counts a closed historical re-sanity bead (for example `group-sanity-r1`) as a second current gate. It failed with `expected one live sanity gate, found 2`; a second open gate is still reported (#974).
 
 ### Added
 - Optional repository key `rebase_check_command` (registry, `--set`, `.claude/project/atm-bd-orchestration.yaml`; default `""`) for `dev-template` 3.18.0 and `fix-assignment` 3.19.0: the check a dev or fixer re-runs after the stack-top rebase. Empty, the step still names `cargo fmt --all --check` and per-crate `cargo clippy`, so Rust repositories see no change. Sanity-FAIL re-assignments (`close_fields.reassignment`) carry it too.

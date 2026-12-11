@@ -42,22 +42,22 @@ class SprintReportTests(unittest.TestCase):
             path = repo / 'docs/plans/phase-x.jsonl'
             path.parent.mkdir(parents=True)
             path.write_text('{"sprint": "x-1"}\n{"sprint": "x-2", "depends_on": ["x-1"]}\n')
-            index = report.load_index(repo, path, '{{ bead_prefix }}-phase-x')[1]
-            self.assertEqual(index['root_bead_id'], '{{ bead_prefix }}-phase-x')
+            index = report.load_index(repo, path, 'demo-phase-x')[1]
+            self.assertEqual(index['root_bead_id'], 'demo-phase-x')
             self.assertEqual(index['sprints'][1], {
-                'sprint_bead_id': '{{ bead_prefix }}-x-2', 'dev_bead_id': '{{ bead_prefix }}-x-2.group-dev',
-                'sanity_bead_id': '{{ bead_prefix }}-x-2.group-sanity',
-                'depends_on_sanity_bead_ids': ['{{ bead_prefix }}-x-1.group-sanity'],
+                'sprint_bead_id': 'demo-x-2', 'dev_bead_id': 'demo-x-2.group-dev',
+                'sanity_bead_id': 'demo-x-2.group-sanity',
+                'depends_on_sanity_bead_ids': ['demo-x-1.group-sanity'],
             })
             path.write_text('["x-1", "gate-1", []]\n')
             with self.assertRaisesRegex(RuntimeError, 'each line is'):
-                report.load_index(repo, path, '{{ bead_prefix }}-phase-x')
+                report.load_index(repo, path, 'demo-phase-x')
             path.write_text('{"sprint": "x-1", "depends_on": ["unknown"]}\n')
             with self.assertRaisesRegex(RuntimeError, 'unknown sprint'):
-                report.load_index(repo, path, '{{ bead_prefix }}-phase-x')
+                report.load_index(repo, path, 'demo-phase-x')
             path.write_text('')
             with self.assertRaisesRegex(RuntimeError, 'lists no sprints'):
-                report.load_index(repo, path, '{{ bead_prefix }}-phase-x')
+                report.load_index(repo, path, 'demo-phase-x')
 
     def test_root_lookup_uses_phase_index_path_without_root_metadata(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -66,9 +66,9 @@ class SprintReportTests(unittest.TestCase):
             path.parent.mkdir(parents=True)
             path.write_text('{"sprint": "x-1"}\n')
             with mock.patch.object(report, 'index_path', return_value=path) as index_path:
-                index = report.load_index(repo, None, '{{ bead_prefix }}-phase-x')[1]
-            index_path.assert_called_once_with(repo, '{{ bead_prefix }}-phase-x')
-            self.assertEqual(index['root_bead_id'], '{{ bead_prefix }}-phase-x')
+                index = report.load_index(repo, None, 'demo-phase-x')[1]
+            index_path.assert_called_once_with(repo, 'demo-phase-x')
+            self.assertEqual(index['root_bead_id'], 'demo-phase-x')
 
     def test_root_lookup_executes_phase_id_fallback_end_to_end(self):
         skills = Path(__file__).resolve().parents[2]  # .claude/skills installed, skills/ in the package
@@ -77,31 +77,31 @@ class SprintReportTests(unittest.TestCase):
             subprocess.run(['git', 'init', '-q'], cwd=repo, check=True)
             helper_dir = repo / '.claude/skills/atm-beads/scripts'
             helper_dir.mkdir(parents=True)
-            for name in ('phase-index-path', 'sprint_index_common.py', 'operation_models.py', 'repo_config.py'):
+            for name in ('phase-index-path', 'sprint_index_common.py', 'operation_models.py', 'repo_config.py', 'phase_toml.py'):
                 shutil.copy2(skills / 'atm-beads/scripts' / name, helper_dir / name)
-            config = repo / '.claude/project/atm-bd-orchestration.yaml'
+            config = repo / '.atm-bd/atm-bd-orchestration/config.yaml'
             config.parent.mkdir(parents=True)
             config.write_text('plans_dir: docs/plans\n')
             sys.path.insert(0, str(skills / 'atm-beads/tests'))
             from phase_fixtures import write_phase
-            write_phase(repo, 'x', '{{ bead_prefix }}', 'docs/plans')
+            write_phase(repo, 'x', 'demo', 'docs/plans')
             path = repo / 'docs/plans/phase-x.jsonl'
             path.parent.mkdir(parents=True)
             path.write_text('{"sprint": "x-1"}\n')
             bin_dir = repo / 'bin'
             bin_dir.mkdir()
             bd = bin_dir / 'bd'
-            bd.write_text('#!/bin/sh\nprintf \'[{"id":"{{ bead_prefix }}-phase-x","status":"open","metadata":{}}]\\n\'\n')
+            bd.write_text('#!/bin/sh\nprintf \'[{"id":"demo-phase-x","status":"open","metadata":{}}]\\n\'\n')
             bd.chmod(0o755)
             old_cwd = Path.cwd()
             try:
                 os.chdir(repo)
                 with mock.patch.dict(os.environ, {'PATH': f'{bin_dir}{os.pathsep}{os.environ["PATH"]}'}):
-                    actual_path, index = report.load_index(repo, None, '{{ bead_prefix }}-phase-x')
+                    actual_path, index = report.load_index(repo, None, 'demo-phase-x')
             finally:
                 os.chdir(old_cwd)
             self.assertEqual(actual_path.resolve(), path.resolve())
-            self.assertEqual(index['root_bead_id'], '{{ bead_prefix }}-phase-x')
+            self.assertEqual(index['root_bead_id'], 'demo-phase-x')
 
     def test_main_reports_malformed_json_without_traceback(self):
         with tempfile.TemporaryDirectory() as directory:

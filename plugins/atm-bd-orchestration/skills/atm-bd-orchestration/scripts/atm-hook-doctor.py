@@ -1,44 +1,35 @@
 #!/usr/bin/env -S uv run --script
 # /// script
-# requires-python = ">=3.11,<3.12"
-# dependencies = ["pydantic>=2", "pyyaml", "sc-compose>=1.8.0,<2"]
+# requires-python = ">=3.11"
+# dependencies = ["pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0"]
 # ///
 # pyright: strict
-"""Check an installed atm-bd-orchestration copy against its install record, with no host-repository tooling.
+"""Check an installed atm-bd-orchestration copy against the atm-bd install record, with only the standard library.
 
-    python3 atm-hook-doctor.py [--dest <.claude or .codex dir>]   one ok|modified|missing|extra line per path, PASS|FAIL
-    python3 atm-hook-doctor.py doctor                           the doctor hook: request on stdin, reply on stdout
+    python3 atm-hook-doctor.py [--dest <.claude dir>]   one ok|modified|missing|extra line per path, PASS|FAIL
+    python3 atm-hook-doctor.py doctor                   the doctor hook: request on stdin, reply on stdout
 
-`atm-bd skill` writes the record (atm-bd-install.json) with the sc-sha of every file as installed; an install.py install
-writes none, which fails closed. Only the standard library and sc_sha are imported.
+`atm-bd install atm-bd-orchestration` records the sha256 of every file it copied in <repo>/.atm-bd/installed.toml,
+under [atm-bd.plugins.atm-bd-orchestration]. A repository with no such record fails closed.
 """
 import argparse
+import hashlib
 import json
 import sys
+import tomllib
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TypeAlias, TypedDict
+from typing import TypeAlias, TypedDict, cast
 
-RECORD_NAME = "atm-bd-install.json"
-SC_SHA_FIX = "uv pip install 'sc-sha>=1.7.0,<2'"
+RECORD = ".atm-bd/installed.toml"
+PLUGIN = "atm-bd-orchestration"
+FIX = f"atm-bd install {PLUGIN}"
 CODES = {"modified": "skill_file_modified", "missing": "skill_file_missing", "extra": "skill_file_extra"}
 JsonValue: TypeAlias = None | bool | int | float | str | list["JsonValue"] | dict[str, "JsonValue"]
 
 
 class RecordError(ValueError):
-    """The install record exists but is not a record atm-bd skill writes."""
-
-
-@dataclass(frozen=True)
-class InstallFile:
-    path: str
-    sc_sha: str
-
-
-@dataclass(frozen=True)
-class InstallRecord:
-    files: tuple[InstallFile, ...]
-    version: str | None = None
+    """The install record exists but holds no sha256 table for this plugin."""
 
 
 @dataclass(frozen=True)
@@ -59,24 +50,18 @@ class DoctorReply(TypedDict):
     findings: list[Finding]
 
 
-def parse_record(value: JsonValue, record_path: Path) -> InstallRecord:
-    if not isinstance(value, dict):
-        raise RecordError(f"{record_path} is not an atm-bd install record: expected an object")
-    raw_files = value.get("files")
-    if not isinstance(raw_files, list):
-        raise RecordError(f"{record_path} is not an atm-bd install record: files must be an array")
-    files: list[InstallFile] = []
-    for entry in raw_files:
-        if not isinstance(entry, dict):
-            raise RecordError(f"{record_path} is not an atm-bd install record: each file must be an object")
-        path, digest = entry.get("path"), entry.get("sc_sha")
-        if not isinstance(path, str) or not isinstance(digest, str):
-            raise RecordError(f"{record_path} is not an atm-bd install record: paths and sc_sha values must be strings")
-        files.append(InstallFile(path, digest))
-    version = value.get("version")
-    if version is not None and not isinstance(version, str):
-        raise RecordError(f"{record_path} is not an atm-bd install record: version must be a string")
-    return InstallRecord(tuple(files), version)
+def _table(value: object, key: str) -> dict[str, object] | None:
+    table = cast(dict[str, object], value).get(key) if isinstance(value, dict) else None
+    return cast(dict[str, object], table) if isinstance(table, dict) else None
+
+
+def parse_record(value: dict[str, object], record_path: Path) -> dict[str, str]:
+    """The repository-relative path -> sha256 table atm-bd recorded for this plugin."""
+    hashes = _table(_table(_table(value, "atm-bd"), "plugins"), PLUGIN)
+    hashes = _table(hashes, "sha256")
+    if hashes is None or not all(isinstance(digest, str) for digest in hashes.values()):
+        raise RecordError(f"{record_path} has no [atm-bd.plugins.{PLUGIN}] sha256 table")
+    return {path: str(digest) for path, digest in hashes.items()}
 
 
 def parse_doctor_request(value: JsonValue) -> DoctorRequest | None:
@@ -88,21 +73,11 @@ def parse_doctor_request(value: JsonValue) -> DoctorRequest | None:
         return None
     return DoctorRequest(hook)
 
-try:
-    import sc_sha
-except ImportError:
-    sc_sha = None
 
 
 def install_folder() -> Path:
-    """<repo>/.claude (or .codex): this script is <install folder>/skills/atm-bd-orchestration/scripts/atm-hook-doctor.py."""
+    """<repo>/.claude: this script is <install folder>/skills/atm-bd-orchestration/scripts/atm-hook-doctor.py."""
     return Path(__file__).resolve().parents[3]
-
-
-def _sha(data: bytes) -> str:
-    if sc_sha is None:
-        raise RuntimeError(f"sc_sha is unavailable; {SC_SHA_FIX}")
-    return sc_sha.calculate_hash({"utf8_file_bytes": data})["sha256"]
 
 
 def _shipped(directory: Path) -> set[Path]:
@@ -110,19 +85,18 @@ def _shipped(directory: Path) -> set[Path]:
             if path.is_file() and "__pycache__" not in path.relative_to(directory).parts and path.suffix != ".pyc"}
 
 
-def check(dest: Path) -> tuple[list[tuple[str, str]], InstallRecord | None]:
-    """(status, repository-relative path) per recorded path and per extra file in a recorded skill directory, sorted
-    by path; the record, or None when there is none."""
-    record_path = dest / RECORD_NAME
-    if not record_path.is_file():
-        return [("missing", RECORD_NAME)], None
-    try:
-        raw_record: JsonValue = json.loads(record_path.read_text(encoding="utf-8"))
-        record = parse_record(raw_record, record_path)
-        recorded = {entry.path: entry.sc_sha for entry in record.files}
-    except (OSError, UnicodeDecodeError, json.JSONDecodeError, KeyError, TypeError) as error:
-        raise RecordError(f"{record_path} is not an atm-bd install record: {error!r}") from error
+def check(dest: Path) -> list[tuple[str, str]] | None:
+    """(status, repository-relative path) per recorded path under `dest` and per extra file in a recorded skill
+    directory, sorted by path; None when the repository has no install record."""
     repo = dest.parent
+    record_path = repo / RECORD
+    if not record_path.is_file():
+        return None
+    try:
+        hashes = parse_record(tomllib.loads(record_path.read_text(encoding="utf-8")), record_path)
+    except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
+        raise RecordError(f"{record_path} is not readable: {error!r}") from error
+    recorded = {path: digest for path, digest in hashes.items() if path.startswith(dest.name + "/")}
     prefix = dest.name + "/skills/"
     skill_dirs = {path[len(prefix):].split("/", 1)[0] for path in recorded if path.startswith(prefix) and path.count("/") >= 3}
     present = {path.relative_to(repo).as_posix() for name in skill_dirs if (dest / "skills" / name).is_dir()
@@ -135,40 +109,28 @@ def check(dest: Path) -> tuple[list[tuple[str, str]], InstallRecord | None]:
         elif not file.is_file():
             results.append(("missing", path))
         else:
-            results.append(("ok" if _sha(file.read_bytes()) == recorded[path] else "modified", path))
-    return results, record
-
-
-def remediation(dest: Path, record: InstallRecord | None) -> str:
-    version_value = record.version if record is not None else None
-    version = f" {version_value}" if isinstance(version_value, str) else ""
-    codex = " --codex" if dest.name == ".codex" else ""
-    return f"atm-bd skill{version} --dest {dest.parent}{codex} --overwrite"
+            results.append(("ok" if hashlib.sha256(file.read_bytes()).hexdigest() == recorded[path] else "modified", path))
+    return results
 
 
 def doctor() -> DoctorReply:
     """The doctor hook contract reply: success, message, findings."""
     dest = install_folder()
-    if sc_sha is None:
-        return {"success": False, "message": "sc_sha is not installed; the skill files cannot be checked",
-                "findings": [{"severity": "error", "code": "sc_sha_missing",
-                              "message": "the sc_sha Python module is not installed", "remediation": SC_SHA_FIX}]}
     try:
-        results, record = check(dest)
+        results = check(dest)
     except RecordError as error:
         return {"success": False, "message": str(error),
                 "findings": [{"severity": "error", "code": "install_record_unreadable", "message": str(error),
-                              "remediation": remediation(dest, None)}]}
-    fix = remediation(dest, record)
-    if record is None:
-        return {"success": False, "message": f"{dest / RECORD_NAME} is missing; the install cannot be checked",
+                              "remediation": FIX}]}
+    if results is None:
+        return {"success": False, "message": f"{dest.parent / RECORD} is missing; the install cannot be checked",
                 "findings": [{"severity": "error", "code": "install_record_missing",
-                              "message": f"missing {RECORD_NAME} in {dest}", "remediation": fix}]}
-    findings: list[Finding] = [{"severity": "error", "code": CODES[status], "message": f"{status} {path}", "remediation": fix}
+                              "message": f"missing {RECORD} in {dest.parent}", "remediation": FIX}]}
+    findings: list[Finding] = [{"severity": "error", "code": CODES[status], "message": f"{status} {path}", "remediation": FIX}
                 for status, path in results if status != "ok"]
     if findings:
-        return {"success": False, "message": f"{len(findings)} skill file(s) differ from {RECORD_NAME}", "findings": findings}
-    return {"success": True, "message": f"{len(results)} skill file(s) match {RECORD_NAME}", "findings": []}
+        return {"success": False, "message": f"{len(findings)} skill file(s) differ from {RECORD}", "findings": findings}
+    return {"success": True, "message": f"{len(results)} skill file(s) match {RECORD}", "findings": []}
 
 
 def _doctor_mode() -> int:
@@ -194,7 +156,7 @@ def _doctor_mode() -> int:
         }))
         return 2
     print(json.dumps(doctor()))
-    return 2 if sc_sha is None else 0
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -202,16 +164,17 @@ def main(argv: list[str] | None = None) -> int:
     if argv[:1] == ["doctor"] and len(argv) == 1:
         return _doctor_mode()
     parser = argparse.ArgumentParser(prog="atm-hook-doctor.py", description=__doc__.splitlines()[0] if __doc__ else "")
-    parser.add_argument("--dest", type=Path, help="the installed .claude or .codex directory (default: this install)")
+    parser.add_argument("--dest", type=Path, help="the installed .claude directory (default: this install)")
     args = parser.parse_args(argv)
-    if sc_sha is None:
-        print(f"atm-hook-doctor: the sc_sha Python module is not installed; fix: {SC_SHA_FIX}", file=sys.stderr)
-        return 2
     dest = (args.dest or install_folder()).expanduser().resolve()
     try:
-        results, _record = check(dest)
+        results = check(dest)
     except RecordError as error:
-        print(f"unreadable {RECORD_NAME}: {error}")
+        print(f"unreadable {RECORD}: {error}")
+        print("FAIL")
+        return 1
+    if results is None:
+        print(f"missing {RECORD}")
         print("FAIL")
         return 1
     for status, path in results:

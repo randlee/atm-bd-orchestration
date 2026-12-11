@@ -9,8 +9,8 @@ Sources: `plugins/atm-bd-orchestration/`: `skills/atm-bd-orchestration/{SKILL.md
 #### Startup
 1. Verify `bd`, `atm`, `sc-compose`, `jq`, `gh` + `gh stack` at the skill's minimum versions; missing or old: stop, tell the user the install line; never work around it.
 2. Check `ATM_IDENTITY` = `BEADS_ACTOR` (bare identity); mismatch or wrong value: no bead writes until fixed; pass `--actor "$ATM_IDENTITY"` on every `bd` write.
-3. Fill every repository value from `.claude/project/atm-bd-orchestration.yaml`; never default one.
-4. Resolve each role member with `resolve-role <role>` (exit 2: role unmapped) and put each long-running agent under its role prompt (`roles/quality-mgr.md`, `.claude/agents/dev-sanity.md`).
+3. Fill every repository value from `.atm-bd/atm-bd-orchestration/config.yaml`; never default one.
+4. Resolve each role member with `resolve-role <role>` (exit 2: not exactly one roster member has that agent type) and put each long-running agent under its role prompt (`roles/quality-mgr.md`, `.claude/agents/dev-sanity.md`).
 
 #### Plan gate
 5. `bd doctor` error: report it; never import into or dispatch from that database.
@@ -25,7 +25,7 @@ Sources: `plugins/atm-bd-orchestration/`: `skills/atm-bd-orchestration/{SKILL.md
 #### Dispatch
 13. Before the first dispatch, create the root's `integration_branch` from the base branch and push it.
 14. Run `bd ready -n 0` after every close, before any other work, and dispatch every ready bead; assign a bead only while `bd ready` lists it; order and hold work only with bead edges, gates and `atm task move`, never by telling an agent not to run a task in its queue; never cache it; never dispatch the phase root. The lead may step in at critical points, preferably through a background developer subagent; lead work is never part of the original plan.
-15. Route: plan review and QA to quality-mgr; dev to the member you pick for its `difficulty` (a minimum: a dev at that tier, or one tier up when none is idle, e.g. fast to terra/sonnet; never far above it, e.g. fast to a frontier model); sanity to `resolve-role dev-sanity`; finding to the member you pick; a sanity finding is never dispatched alone: its checked bead goes to that bead's assignee with `dev-fix.xml.j2`; a quick-fix finding with `fix-assignment.xml.j2`, no sanity bead, to an idle dev you pick for its `difficulty`, never as an ordinary finding; review to the phase-end reviewer.
+15. Route: plan review and QA to quality-mgr; dev to the member you pick for its `difficulty` (a minimum: a dev at that tier, or one tier up when none is idle, e.g. fast to terra/sonnet; never far above it, e.g. fast to a frontier model); sanity to `resolve-role sanity`; finding to the member you pick; a sanity finding is never dispatched alone: its checked bead goes to that bead's assignee with `dev-fix.xml.j2`; a quick-fix finding with `fix-assignment.xml.j2`, no sanity bead, to an idle dev you pick for its `difficulty`, never as an ordinary finding; review to the phase-end reviewer.
 16. Important or minor finding: when you assign it, create its sanity bead and its QA bead (QA blocked by sanity, both under the finding's parent) in one `bd import`; a minor finding left in the backlog gets neither until it is assigned.
 17. Dev or finding bead: cut its branch and worktree from the current top of its stack (its `pr_target` or a descendant), passed as the assignment's `pr_target`.
 18. Set the bead's assignee to the recipient before `atm task assign <agent> --task-id <bead>` with the template; vars from the bead, kept outside the repo; preview with `atm compose`, never render and paste a body.

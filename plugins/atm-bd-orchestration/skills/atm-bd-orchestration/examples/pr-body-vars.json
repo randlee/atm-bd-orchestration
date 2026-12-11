@@ -5,5 +5,6 @@
     "`SyncOtlpExporter` implements `Exporter` in `crates/otel/src/sync.rs`, with unit tests for success, timeout and endpoint-refused.",
     "Daemon startup selects the exporter from `[otel] mode`; an unknown mode is a typed config error."
   ],
-  "generated_by": "dev@my-team codex:model"
+  "generated_by": "codex:model",
+  "signature": "dev@my-team"
 }

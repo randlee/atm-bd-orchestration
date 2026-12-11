@@ -1,6 +1,6 @@
 {
   "generated_at": "2026-09-25T07:50:00Z",
-  "task_id": "{{ bead_prefix }}-d-4-sanity",
+  "task_id": "demo-d-4-sanity",
   "sprint": "d-4",
   "stage": "dev-sanity",
   "bead_state": "open",

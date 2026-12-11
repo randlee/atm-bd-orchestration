@@ -1,0 +1,115 @@
+"""`atm-bd install atm-bd-orchestration`: the core install of assets/, plus the starter repository config.
+
+Needs the atm-bd framework and this package installed in one interpreter (`just test-atm-bd-profile`);
+skipped, and says so, without them.
+"""
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+cli = pytest.importorskip("atm_bd.cli", reason="the atm-bd framework is not installed; profile not verified")
+CONFIG = Path(".atm-bd/atm-bd-orchestration/config.yaml")
+
+
+def run_atm_bd(repo: Path, capsys) -> tuple[int, str]:
+    rc = cli.main(["install", "atm-bd-orchestration", "--repo", str(repo)])
+    return rc, capsys.readouterr().out
+
+
+def test_the_profile_is_installed():
+    from atm_bd import plugins
+
+    assert plugins.specs()["atm-bd-orchestration"] == "atm_bd_orchestration.atm_bd_profile:PhaseProfile"
+
+
+def test_the_installed_roles_toml_names_an_existing_file_for_every_role():
+    import tomllib
+
+    import atm_bd_orchestration
+
+    assets = Path(atm_bd_orchestration.__file__).parent / "assets"  # where atm-bd looks: the package's assets/
+    roles = tomllib.loads((assets / "roles.toml").read_text(encoding="utf-8"))["roles"]
+    assert roles and all((assets / file).is_file() for file in roles.values()), roles
+
+
+def test_install_places_the_skills_and_the_starter_config_and_names_the_keys_to_fill(tmp_path, capsys):
+    import atm_bd_orchestration
+
+    rc, out = run_atm_bd(tmp_path, capsys)
+    assert rc == 0, out
+    assert (tmp_path / ".claude/skills/atm-beads/SKILL.md").is_file()
+    starter = Path(atm_bd_orchestration.__file__).parent / "config" / "config.yaml"
+    assert (tmp_path / CONFIG).read_bytes() == starter.read_bytes()
+    assert f"wrote {CONFIG}; set test_command, lint_command, policy_path, reviewers_round1 there" in out
+
+
+def test_a_second_install_keeps_the_repository_config(tmp_path, capsys):
+    assert run_atm_bd(tmp_path, capsys)[0] == 0
+    (tmp_path / CONFIG).write_text("test_command: just test\n", encoding="utf-8")
+    rc, out = run_atm_bd(tmp_path, capsys)
+    assert rc == 0, out
+    assert (tmp_path / CONFIG).read_text(encoding="utf-8") == "test_command: just test\n"
+    assert "wrote" not in out
+
+
+DOCTOR = Path(".claude/skills/atm-bd-orchestration/scripts/atm-hook-doctor.py")
+
+
+def run_doctor(repo: Path):
+    import subprocess
+    import sys
+
+    return subprocess.run([sys.executable, "-I", str(repo / DOCTOR)], capture_output=True, text=True, check=False,
+                          cwd=repo, timeout=120)
+
+
+def test_the_doctor_passes_on_a_fresh_install(tmp_path, capsys):
+    assert run_atm_bd(tmp_path, capsys)[0] == 0
+    done = run_doctor(tmp_path)
+    assert (done.returncode, done.stdout.splitlines()[-1]) == (0, "PASS"), done.stdout + done.stderr
+
+
+def test_the_doctor_fails_on_a_tampered_file(tmp_path, capsys):
+    assert run_atm_bd(tmp_path, capsys)[0] == 0
+    skill = tmp_path / ".claude/skills/atm-beads/SKILL.md"
+    skill.write_text(skill.read_text(encoding="utf-8") + "tampered\n", encoding="utf-8")
+    done = run_doctor(tmp_path)
+    assert done.returncode == 1, done.stdout + done.stderr
+    assert "modified .claude/skills/atm-beads/SKILL.md" in done.stdout.splitlines()
+    assert done.stdout.splitlines()[-1] == "FAIL"
+
+
+def test_console_runs_the_console_for_the_phase_in_the_beads_repo(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from atm_bd_orchestration.atm_bd_profile import PhaseProfile
+
+    from atm_bd_console import cli as console_cli
+
+    monkeypatch.chdir(Path.cwd())  # restores the cwd the profile changes
+    calls = []
+    monkeypatch.setattr(console_cli, "main", lambda argv: calls.append((argv, Path.cwd())) or 7)
+    ctx = SimpleNamespace(config=SimpleNamespace(phase="x1"), beads_repo=tmp_path, argv=["--github", "off"])
+    assert PhaseProfile().console(ctx) == 7
+    assert calls == [(["console", "--phase", "x1", "--github", "off"], tmp_path)]
+
+
+def test_queues_groups_the_console_queue_rows(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from atm_bd_orchestration.atm_bd_profile import PhaseProfile
+
+    from atm_bd_console import queues
+
+    rows = {"in_flight": [{"id": "p-1"}], "needs_qa": [{"id": "p-2"}], "not_ready": [{"id": "p-3"}],
+            "container_closable": [{"id": "p-4"}]}
+    seen = []
+    monkeypatch.setattr(queues, "build", lambda args, repo: seen.append((args.phase, repo)) or {"queues": rows})
+    ctx = SimpleNamespace(config=SimpleNamespace(phase="x1"), beads_repo=tmp_path, argv=[])
+    result = PhaseProfile().queues(ctx)
+    assert seen == [("x1", tmp_path)]
+    assert (result.ready, result.in_flight, result.blocked) == (["p-2", "p-4"], ["p-1"], ["p-3"])
+    assert result.next_actions == [["Sanity PASS -> needs QA dispatch", "lead -> quality-mgr", "p-2"],
+                                   ["All children closed -> close it", "lead", "p-4"]]

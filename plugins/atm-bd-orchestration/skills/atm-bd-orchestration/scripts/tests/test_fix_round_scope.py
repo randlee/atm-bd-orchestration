@@ -21,7 +21,7 @@ scope = importlib.util.module_from_spec(SPEC)
 LOADER.exec_module(scope)
 
 CARRIED = [
-    {"id": "x-d-4-qa1-f1", "metadata": {"reviewer": "ruthless-boundary-qa", "finding_ref": "RBQA-F001"}},
+    {"id": "x-d-4-qa1-f1", "metadata": {"reviewer": "ruthless-boundary-qa", "finding_ref": "BND-F001"}},
     {"id": "x-d-4-qa1-f2", "metadata": {"reviewer": "arch-qa", "finding_ref": "ARCH-F002"}},
 ]
 
@@ -30,7 +30,7 @@ class FixVerificationScopeTests(unittest.TestCase):
     """A fix is verified only by the agent that filed it, locked to that finding's own id."""
 
     def test_dispatch_set_is_the_filing_reviewers(self):
-        self.assertEqual(scope.owned(CARRIED), {"ruthless-boundary-qa": ["RBQA-F001"], "arch-qa": ["ARCH-F002"]})
+        self.assertEqual(scope.owned(CARRIED), {"ruthless-boundary-qa": ["BND-F001"], "arch-qa": ["ARCH-F002"]})
         self.assertEqual(scope.owned([CARRIED[1]]), {"arch-qa": ["ARCH-F002"]})  # no automatic panel
 
     def test_carried_finding_without_reviewer_or_ref_cannot_be_locked(self):
@@ -45,9 +45,9 @@ class FixVerificationScopeTests(unittest.TestCase):
 
     def test_out_of_scope_findings_never_survive(self):
         result = {"data": {"findings": [
-            {"id": "RBQA-F001", "evidence": "still leaks"},
-            {"id": "RBQA-F002", "evidence": "brand new"},
-            {"id": "RBQA-F001", "evidence": "id collision, second copy"}]}}
+            {"id": "BND-F001", "evidence": "still leaks"},
+            {"id": "BND-F002", "evidence": "brand new"},
+            {"id": "BND-F001", "evidence": "id collision, second copy"}]}}
         out = scope.filter_result("ruthless-boundary-qa", CARRIED, result)
         self.assertEqual(out["new_findings"], [])
         self.assertEqual([d["bead"] for d in out["dispositions"]], ["x-d-4-qa1-f1"])
@@ -68,7 +68,7 @@ class FixVerificationScopeTests(unittest.TestCase):
                                                 "disposition": "fixed", "evidence": "a.rs:3 now bounded"}])
 
     def test_another_reviewers_ids_are_not_in_scope(self):
-        out = scope.filter_result("arch-qa", CARRIED, {"data": {"findings": [{"id": "RBQA-F001"}]}})
+        out = scope.filter_result("arch-qa", CARRIED, {"data": {"findings": [{"id": "BND-F001"}]}})
         self.assertEqual([d["finding_ref"] for d in out["dispositions"]], ["ARCH-F002"])
         self.assertEqual(len(out["dropped_out_of_scope"]), 1)
 
@@ -136,7 +136,7 @@ class CliTests(unittest.TestCase):
     def test_owned_needs_no_repository_configuration(self):
         out = self.run_cli("owned", "--carried", "carried.json")
         self.assertEqual(out.returncode, 0, out.stderr)
-        self.assertEqual(json.loads(out.stdout), {"ruthless-boundary-qa": ["RBQA-F001"], "arch-qa": ["ARCH-F002"]})
+        self.assertEqual(json.loads(out.stdout), {"ruthless-boundary-qa": ["BND-F001"], "arch-qa": ["ARCH-F002"]})
 
     def test_check_exit_codes(self):
         ok = self.run_cli("check", "--carried", "carried.json", "--dispatch", "arch-qa,ruthless-boundary-qa")

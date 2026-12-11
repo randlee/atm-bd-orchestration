@@ -76,7 +76,7 @@ class Repo(unittest.TestCase):
         self.base = Path(self.tmp.name)
         self.repo = self.base / "repo"
         run_subprocess(["git", "init", "-q", "-b", "main", str(self.repo)], check=True)
-        config = self.repo / ".claude/project/atm-bd-orchestration.yaml"
+        config = self.repo / ".atm-bd/atm-bd-orchestration/config.yaml"
         config.parent.mkdir(parents=True)
         config.write_text("plans_dir: plans\nbead_prefix: x\n")
         registry = self.repo / ".claude/agents/registry.yaml"
@@ -107,7 +107,7 @@ class ValidatePlan(Repo):
     def test_qa_reviewers_are_required_at_planning_not_inferred_from_config(self):
         qa = poured("x-t-1", "qa", ["x-t-1.group-sanity"])
         qa["metadata"].update(checked_bead="x-t-1.group-dev", round=1)
-        config = self.repo / ".claude/project/atm-bd-orchestration.yaml"
+        config = self.repo / ".atm-bd/atm-bd-orchestration/config.yaml"
         with config.open("a") as stream:
             stream.write('reviewers_round1: ["req-qa"]\n')
         for value in (None, "", "req-qa", [], [""], [" "], [7], ["req-qa", "req-qa"], ["unknown-qa"]):

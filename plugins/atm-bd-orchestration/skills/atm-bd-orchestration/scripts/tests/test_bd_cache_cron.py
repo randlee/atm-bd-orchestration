@@ -37,9 +37,9 @@ class Sender:
 def setup(tmp_path):
     root = workspace(tmp_path)
     (root / ".atm-bd").mkdir(exist_ok=True)
-    (root / ".atm-bd" / "phase-x.toml").write_text('root = "root-x"\nlead = "lead-x"\nteam = "team-x"\n')
-    (root / ".atm-bd" / "phase-y.toml").write_text('root = "root-y"\nlead = "lead-y"\nteam = "team-y"\n')
-    config = root / ".claude/project/atm-bd-orchestration.yaml"
+    (root / ".atm-bd" / "phase-x.toml").write_text('phase-lead = "lead-x"\nteam = "team-x"\n[plugin]\nprofile = "atm-bd-orchestration"\nroot = "root-x"\n')
+    (root / ".atm-bd" / "phase-y.toml").write_text('phase-lead = "lead-y"\nteam = "team-y"\n[plugin]\nprofile = "atm-bd-orchestration"\nroot = "root-y"\n')
+    config = root / ".atm-bd/atm-bd-orchestration/config.yaml"
     config.parent.mkdir(parents=True)
     config.write_text("max_sanity_rounds: 5\ntool_identity: configured-bot@tools\n")
     bd = FakeBd()
@@ -107,14 +107,14 @@ def test_custom_team_is_not_required(setup):
 
 def test_phase_team_falls_back_to_repository_default(setup):
     root, _bd, _cache, _sender = setup
-    (root / ".atm-bd" / "phase-x.toml").write_text('root = "root-x"\nlead = "lead-x"\n')
+    (root / ".atm-bd" / "phase-x.toml").write_text('phase-lead = "lead-x"\n[plugin]\nprofile = "atm-bd-orchestration"\nroot = "root-x"\n')
     (root / ".atm.toml").write_text('[atm]\ndefault_team = "repo-team"\n')
     assert cron.phases(root)["x"]["team"] == "repo-team"
 
 
 def test_missing_phase_and_repository_team_is_refused(setup):
     root, _bd, cache, sender = setup
-    (root / ".atm-bd" / "phase-x.toml").write_text('root = "root-x"\nlead = "lead-x"\n')
+    (root / ".atm-bd" / "phase-x.toml").write_text('phase-lead = "lead-x"\n[plugin]\nprofile = "atm-bd-orchestration"\nroot = "root-x"\n')
     assert cron.tick(root, {}, cache=cache, send_fn=sender)["result"] == "refused"
     assert cron.should_stop(root, cache) is False
 
@@ -142,7 +142,7 @@ def test_tick_budget_defers_drain_entries(setup):
 
 def test_custom_phases_limits_sync_and_stop(setup):
     root, bd, cache, sender = setup
-    (root / ".atm-bd" / "phase-z.toml").write_text('root = "root-z"\nlead = "lead-z"\nteam = "team-z"\n')
+    (root / ".atm-bd" / "phase-z.toml").write_text('phase-lead = "lead-z"\nteam = "team-z"\n[plugin]\nprofile = "atm-bd-orchestration"\nroot = "root-z"\n')
     bd.add("root-z", labels=["phase-z"])
     assert run(setup, phases=["z"]) == {"result": "pass-through"}
     synced = [c[c.index("-l") + 1] for c in bd.calls if c[1] == "list" and "-l" in c]
@@ -227,6 +227,6 @@ def test_send_uses_configured_tool_identity_and_reports_delivery(monkeypatch, co
     ok, _detail = cron.send("dev-team", "lead", "body", "configured-bot@tools")
     assert ok is delivered
     [(argv, kwargs)] = calls
-    assert argv == ["atm", "send", "lead@dev-team", "--as", "configured-bot@tools", "--stdin", "--json"]
+    assert argv == ["atm", "send", "lead@dev-team", "--stdin", "--json"]
     assert kwargs["input"] == "body"
-    assert "env" not in kwargs
+    assert (kwargs["env"]["ATM_IDENTITY"], kwargs["env"]["ATM_TEAM"]) == ("configured-bot", "tools")

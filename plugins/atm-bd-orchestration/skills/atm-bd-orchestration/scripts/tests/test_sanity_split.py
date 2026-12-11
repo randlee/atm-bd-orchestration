@@ -154,7 +154,7 @@ Nothing else.
 
 
 def bead(description=DESCRIPTION, owned=("crates/types/src/**",)):
-    return [{"id": "{{ bead_prefix }}-x-1", "title": "x-1: retry", "description": description, "design": "## Design\n\nplain",
+    return [{"id": "demo-x-1", "title": "x-1: retry", "description": description, "design": "## Design\n\nplain",
              "acceptance_criteria": "- true for 429\n- tests", "metadata": {"owned_paths": list(owned)}}]
 
 
@@ -166,7 +166,7 @@ def git(cwd, *argv):
 
 def result(number, sha, findings=()):
     return {"success": True, "error": None, "data": {
-        "sanity_bead": "{{ bead_prefix }}-x-1-sanity", "dev_bead": "{{ bead_prefix }}-x-1", "deliverable": number, "commit_checked": sha,
+        "sanity_bead": "demo-x-1-sanity", "dev_bead": "demo-x-1", "deliverable": number, "commit_checked": sha,
         "findings": list(findings)}}
 
 
@@ -268,7 +268,7 @@ class SanitySplit(unittest.TestCase):
                 wait_process(supervisor, "previous supervisor before split")
         bead_file = self.root / "bead.json"
         bead_file.write_text(json.dumps(bead_json if bead_json is not None else bead()))
-        argv = [str(SCRIPT), "--task", "{{ bead_prefix }}-x-1-sanity", "--bead", "{{ bead_prefix }}-x-1", "--worktree", str(worktree or self.repo.wt),
+        argv = [str(SCRIPT), "--task", "demo-x-1-sanity", "--bead", "demo-x-1", "--worktree", str(worktree or self.repo.wt),
                 "--branch", branch, "--commit", commit or self.repo.sha, "--base", base, "--lint-command", lint,
                 "--scratch", str(self.scratch), "--bead-json", str(bead_file), *extra]
         driver = self.root / "driver.py"
@@ -329,7 +329,7 @@ class SanitySplit(unittest.TestCase):
         manifest_file = self.root / "manifest.json"
         manifest_file.write_text(json.dumps(manifest))
         completed = time.time()
-        return run_command([str(MERGE), str(manifest_file), "{{ bead_prefix }}-x-1-sanity", "{{ bead_prefix }}-x-1", "x",
+        return run_command([str(MERGE), str(manifest_file), "demo-x-1-sanity", "demo-x-1", "x",
                                "--reviewer", "sanity-llm", "--started-at", str(completed), "--completed-at", str(completed)],
                               check=False, input=json.dumps(results), capture_output=True, text=True, timeout=HANG_GUARD_SECONDS)
 
@@ -368,19 +368,19 @@ class SanitySplit(unittest.TestCase):
         noted = self.run_split([{**bead()[0], "notes": "Ran the retry tests: 12 passed."}], None, self.repo.sha)
         self.assertEqual(noted.returncode, 0, noted.stderr)
         self.assertEqual(json.loads(noted.stdout)["assignments"][0]["assignment"]["external_evidence"],
-                         [{"kind": "bead_notes", "bead": "{{ bead_prefix }}-x-1", "text": "Ran the retry tests: 12 passed."}])
+                         [{"kind": "bead_notes", "bead": "demo-x-1", "text": "Ran the retry tests: 12 passed."}])
         self.assertNotIn("acceptance_criteria", first)
         self.assertNotIn("design", first)
         self.assertEqual(first["commit"], self.repo.sha)
         self.assertEqual(first["base_sha"], self.repo.base_sha)
         self.assertEqual(first["owned_paths"], ["crates/types/src/**"])
-        self.assertEqual(first["sanity_bead"], "{{ bead_prefix }}-x-1-sanity")
+        self.assertEqual(first["sanity_bead"], "demo-x-1-sanity")
         self.assertEqual(manifest["assignments"][1]["assignment"]["deliverable"]["text"],
                          "Unit tests for 429, 503 and 404.")
         self.assertEqual((manifest["lint"]["timeout_seconds"], type(manifest["lint"]["pid"])), (1800, int))
         self.assertEqual(self.wait_lint(manifest["lint"]["exit_file"]), "1")
         self.assertIn("lint-ran", Path(manifest["lint"]["log"]).read_text())
-        self.assertEqual(sorted(os.listdir(self.scratch)), ["{{ bead_prefix }}-x-1-sanity-lint.exit", "{{ bead_prefix }}-x-1-sanity-lint.log"])
+        self.assertEqual(sorted(os.listdir(self.scratch)), ["demo-x-1-sanity-lint.exit", "demo-x-1-sanity-lint.log"])
         # the same tree that lint saw: merge accepts two clean results
         merged = self.merge(manifest, [result(1, self.repo.sha), result(2, self.repo.sha)])
         self.assertEqual(merged.returncode, 0, merged.stderr)

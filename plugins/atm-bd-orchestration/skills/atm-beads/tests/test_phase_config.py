@@ -141,7 +141,7 @@ class PhaseConfigTests(unittest.TestCase):
         data = copy.deepcopy(self.data)
         data.pop("lead")
         self.write(data)
-        config = self.repo / ".claude/project/atm-bd-orchestration.yaml"
+        config = self.repo / ".atm-bd/atm-bd-orchestration/config.yaml"
         config.parent.mkdir(parents=True)
         config.write_text("lead: repository-fallback\n")
         code = ("from pathlib import Path; from sprint_index_common import load_phase_config; "
@@ -156,15 +156,15 @@ class PhaseConfigTests(unittest.TestCase):
                               cwd=self.repo, capture_output=True, text=True)
 
     def configure_repo(self):
-        config = self.repo / ".claude/project/atm-bd-orchestration.yaml"
+        config = self.repo / ".atm-bd/atm-bd-orchestration/config.yaml"
         config.parent.mkdir(parents=True)
         config.write_text("bead_prefix: chosen\nplans_dir: work/plans\nintegration_branch_pattern: custom/{phase}\n")
 
     def test_init_writes_explicit_lead_and_six_defaults_without_overwrite(self):
         self.configure_repo()
-        result = self.init("--phase", "new", "--lead", "new-lead")
+        result = self.init("--phase", "new", "--lead", "new-lead", "--team", "new-team")
         self.assertEqual(result.returncode, 0, result.stderr)
-        expected = phase_data("new", "chosen", "work/plans", "new-lead")
+        expected = phase_data("new", "chosen", "work/plans", "new-lead", "new-team")
         expected["integration_branch"] = "custom/new"
         self.assertEqual(load_phase_config(self.repo, "new"), expected)
         path = self.repo / ".atm-bd/phase-new.toml"
@@ -187,7 +187,7 @@ class PhaseConfigTests(unittest.TestCase):
             self.assertEqual(result.returncode, 2)
             self.assertFalse((self.repo / ".atm-bd/phase-new.toml").exists())
         (self.repo / self.data["templates"]["qa"]).unlink()
-        result = self.init("--phase", "new", "--lead", "new-lead")
+        result = self.init("--phase", "new", "--lead", "new-lead", "--team", "new-team")
         self.assertEqual(result.returncode, 2)
         self.assertIn("templates.qa", result.stderr)
         self.assertFalse((self.repo / ".atm-bd/phase-new.toml").exists())
