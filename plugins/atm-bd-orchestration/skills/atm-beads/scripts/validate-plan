@@ -415,7 +415,9 @@ def main(argv: list[str]) -> int:
             phase_file = f".atm-bd/phase-{phase}.toml"
             phase_text = git("-C", str(repo), "show", f"origin/{branch}:{phase_file}")
             import tomllib
-            config = plan_io.validate_phase_config(repo, phase, tomllib.loads(phase_text))
+            import phase_toml
+            config = plan_io.validate_phase_config(
+                repo, phase, phase_toml.flatten(Path(f"origin/{branch}:{phase_file}"), tomllib.loads(phase_text)))
         if args.root and args.root != config["root"]:
             raise CannotRun(f"--root {args.root}; .atm-bd/phase-{phase}.toml names {config['root']}")
         text, where = plan_text(repo, config, args.index)

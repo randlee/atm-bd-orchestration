@@ -14,6 +14,7 @@ import subprocess
 import sys
 import tomllib
 
+import phase_toml
 from sprint_index_common import load_phase_plan, parse_plan, phase_of_root, validate_phase_config
 
 
@@ -29,7 +30,8 @@ def check_artifact(repo: Path, root: str, expected_plan_path: Path) -> None:
     ref = f'refs/remotes/origin/{branch}'
     git('fetch', '--no-tags', 'origin', f'refs/heads/{branch}:{ref}')
     phase_text = git('show', f'{ref}:.atm-bd/phase-{phase}.toml')
-    config = validate_phase_config(repo, phase, tomllib.loads(phase_text))
+    config = validate_phase_config(
+        repo, phase, phase_toml.flatten(Path(f'{ref}:.atm-bd/phase-{phase}.toml'), tomllib.loads(phase_text)))
     if config['root'] != root:
         raise RuntimeError(f"--root {root}; the phase file names {config['root']}")
     try:
