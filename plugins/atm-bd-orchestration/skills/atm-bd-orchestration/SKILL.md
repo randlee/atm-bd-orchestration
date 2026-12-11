@@ -115,7 +115,7 @@ Only the legacy `templates.dev_fix` key is tolerated in addition to those six.
 | Key | Consumed by |
 | --- | --- |
 | `bead_prefix` | `sprint_index_common.py` when no root id is given (a root id `<prefix>-phase-<x>` wins) |
-| `dev_sanity_member` | the `dev-sanity` role (`.claude/skills/atm-beads/scripts/resolve-role dev-sanity`); a team member, which may have no `.claude/agents/<name>.md` |
+| `dev_sanity_member` | the `dev-sanity` role (`.claude/skills/atm-beads/scripts/resolve-role sanity`); a team member, which may have no `.claude/agents/<name>.md` |
 | `qa_member` | `qa-bead.json.j2` (`qa_member`), a parallel quick fix's QA bead |
 | checked bead `metadata.sprint_bead` | required `sprint_bead` in `qa-bead.json.j2` for finding and quick-fix QA beads |
 | `worktree_base` | sprint bead `worktree` = `<worktree_base>/<branch>` |
@@ -141,12 +141,12 @@ There is no base-branch key: `validate-plan` reads the plan file from the
 | quality-mgr | the long-running QA agent | [`roles/quality-mgr.md`](roles/quality-mgr.md) |
 | parallax | optional work-orchestrator: runs the lead's routine orchestration | `.claude/agents/parallax.md` |
 
-The phase file names the lead. For the other roles, a repository maps a role to
-its team-unique member in `roles:` of `.claude/agents/registry.yaml`, and
-that member's `[startup.<member>]` prompt in `.atm.toml` names the directive
-it runs. Resolve the member with
-`.claude/skills/atm-beads/scripts/resolve-role <role>`; it exits 2 when the
-role is not mapped.
+The phase file names the lead. For the other roles, the one ATM roster member
+whose agent type is the role (`atm teams update-member <name> --agent-type <role>`)
+fills it, and that member's `[startup.<member>]` prompt in `.atm.toml` names the
+directive it runs. Resolve the member with
+`.claude/skills/atm-beads/scripts/resolve-role <role>` (sanity, qa, architect, ...);
+it exits 2 unless exactly one member has that agent type.
 
 A long-running agent takes its role at session start, or whenever it is
 switched to this workflow, where `<prompt>` is the role's Prompt above
@@ -352,7 +352,7 @@ this skill; use the configured path when the phase overrides a default.
 | --- | --- | --- |
 | plan review (`stage:plan-review`) | `templates.plan_review` | quality-mgr |
 | dev (`stage:dev`) | `templates.dev` | the member the lead picks for its `difficulty` |
-| sanity check (`stage:dev-sanity`) | `templates.sanity` | `.claude/skills/atm-beads/scripts/resolve-role dev-sanity` |
+| sanity check (`stage:dev-sanity`) | `templates.sanity` | `.claude/skills/atm-beads/scripts/resolve-role sanity` |
 | QA (`stage:qa`) | `templates.qa`, vars from `scripts/close-vars.py <qa bead> --qa-assignment --out <vars>` (its PR, commit and branch are the checked bead's recorded close); run the `next` command it prints | quality-mgr |
 | fix (`stage:fix`) | `templates.fix` | the member the lead picks for its `difficulty` |
 | finding from a quick-fix QA (its `discovered-from` QA bead has `metadata.quick_fix` true) | `templates.fix`, no sanity bead; once every finding from that failed QA has closed, one more quick-fix QA bead (Parallel Quick Fix step 4) | an idle dev picked for its `difficulty`, by priority |

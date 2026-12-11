@@ -1,4 +1,4 @@
-# The atm-bd profile: `atm-bd install atm-bd-orchestration` runs install.py's main() unchanged.
+# The atm-bd profile: `atm-bd install atm-bd-orchestration` copies assets/ and the starter config.
 [build-system]
 requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
@@ -19,4 +19,4 @@ packages = ["atm_bd_orchestration"]
 package-dir = {atm_bd_orchestration = "."}
 
 [tool.setuptools.package-data]
-atm_bd_orchestration = ["manifest.yaml", "registry.yaml", "CHANGELOG.md", ".claude-plugin/*", "assets/*", "assets/roles/*", "assets/agents/*", "assets/formulas/*", "assets/skills/**/*", "assets/skills/**/.*", "config/*", "agents/*", "skills/**/*", "skills/**/.*"]
+atm_bd_orchestration = ["manifest.yaml", "CHANGELOG.md", ".claude-plugin/*", "assets/*", "assets/roles/*", "assets/agents/*", "assets/formulas/*", "assets/skills/**/*", "assets/skills/**/.*", "config/*", "agents/*", "skills/**/*", "skills/**/.*"]

@@ -56,13 +56,6 @@ def _startup_checks(config: Config, invocation: str, *, notification: bool) -> t
 
 
 def main(argv: list[str] | None = None) -> int:
-    values = sys.argv[1:] if argv is None else argv
-    # Skill has its own parser; dispatch it before the console parser to pass through its options.
-    if values and values[0] == "skill":
-        from .skill import run as run_skill
-
-        return run_skill(values[1:])
-
     parser = argparse.ArgumentParser(prog=CONSOLE_NAME)
     parser.add_argument("--version", action="version", version=identity())
     commands = parser.add_subparsers(dest="command", required=True)
@@ -88,8 +81,6 @@ def main(argv: list[str] | None = None) -> int:
             if name != "snapshot":
                 sub.add_argument("--dry-run", action="store_true")
             sub.add_argument("--no-fetch", action="store_true")
-    # Help-only: `skill` is dispatched above, before this parser reads its options, so this entry never parses.
-    commands.add_parser("skill", help="install or list atm-bd-orchestration skills; `skill --help` lists its options")
     args = parser.parse_args(argv)
     parsed = monitor_source.MonitorArgs(
         command=args.command, phase=getattr(args, "phase", None), root=getattr(args, "root", None),

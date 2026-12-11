@@ -7,17 +7,15 @@ marketplace and as a synaptic-canvas style package for `sc-install`
 ```
 .claude-plugin/marketplace.json          the marketplace manifest
 plugins/
-  atm-bd-orchestration/                  one package: skills + agents + installer
+  atm-bd-orchestration/                  one package: skills + agents + the atm-bd profile
     .claude-plugin/plugin.json           Claude Code plugin manifest
-    manifest.yaml                        sc-install package manifest (artifacts, requires)
-    registry.yaml                        the files rendered at install time
-    config/atm-bd-orchestration.yaml.j2  the configuration variables (required, no defaults)
-    config/legacy-owned.json             hashes of files 0.x shipped, for the one-time migration
-    install.py                           sc-install hook (prepare/complete/cleanup) and standalone installer
+    manifest.yaml                        package manifest (artifacts, requires)
+    atm_bd_profile.py                    the atm-bd profile: `atm-bd install` copies assets/ and the starter config
+    config/config.yaml                   the starter repository configuration
     conftest.py                          test path setup
     skills/{atm-beads,atm-bd-orchestration,qa-report,sprint-report,sprint-review}/
     agents/{dev-sanity,sc-sanity-llm,sc-sanity-jev}.md
-    tests/                               package consistency and install tests
+    tests/                               package consistency and profile tests
 .github/workflows/tests.yml              the package tests on ubuntu and macos
 ```
 
@@ -34,20 +32,14 @@ Then install the package into the repository where the agents run, because the
 skills execute repository-relative scripts and dispatch templates:
 
 ```bash
-python3 plugins/atm-bd-orchestration/install.py --dest /path/to/repo
+uv tool install atm-bd --with atm-bd-orchestration
+atm-bd install atm-bd-orchestration          # from the repository root
 ```
 
-By default it installs the skills into `.claude`, `.codex` and `.cursor`, and
-the agents into `.claude` only, even when the team has Codex teammates. A
-`--dest` naming one of those directories installs that one alone.
-
-`install.py` reads the configuration from the repository's
-`.claude/agents/registry.yaml` (no defaults: a missing variable fails the install
-and is named), renders it with `sc-compose --strict` into
-`.atm-bd/atm-bd-orchestration/config.yaml`, writes the `roles:` it resolved, and
-records every file it placed in `.claude/project/atm-bd-orchestration.lock.json`
-so reruns upgrade unmodified files and refuse modified or foreign ones.
-Variables, checks and upgrades: [plugins/atm-bd-orchestration/README.md](plugins/atm-bd-orchestration/README.md).
+atm-bd copies the skills and agents; the profile copies the starter
+`.atm-bd/atm-bd-orchestration/config.yaml` when the repository has none and
+prints the keys to fill in. Roles come from the ATM roster.
+Variables and requirements: [plugins/atm-bd-orchestration/README.md](plugins/atm-bd-orchestration/README.md).
 
 synaptic-canvas will reference this repository's package with a `git-subdir`
 marketplace entry and list it in its `sc-install` registry at release time;
@@ -72,8 +64,7 @@ python3 tests/gen_manifest.py   # after adding or removing a skill or agent file
 ```
 
 No repository- or team-specific string may appear in `skills/` or `agents/`;
-`tests/test_install.py` fails on the known ones. A value that differs per
-repository becomes a required variable in `config/atm-bd-orchestration.yaml.j2`,
-never an edit.
+`tests/test_package.py` fails on the known ones. A value that differs per
+repository becomes a key in `.atm-bd/atm-bd-orchestration/config.yaml`, never an edit.
 
-The installer and host `python3` require Python 3.11: sc-compose 1.7.0 ships cp311 wheels only. [CPython 3.14 wheel request](https://github.com/randlee/sc-compose/issues/819).
+The scripts run on Python 3.11: sc-compose 1.7.0 ships cp311 wheels only. [CPython 3.14 wheel request](https://github.com/randlee/sc-compose/issues/819).

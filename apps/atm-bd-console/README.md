@@ -32,51 +32,15 @@ The console and cron commands operate on a configured repository and require
 the `atm`, `bd`, and `git` executables on `PATH`. The Status graph also uses
 `mmdflux` when available.
 
-Before running `atm-bd skill`, install the `sc-compose` CLI and ensure the
-host `python3` on `PATH` can import `pydantic`, `yaml` (PyYAML), and the
-`sc-compose` Python wheel. The CLI, the host wheel and the wheel in the atm-bd
-environment must each be `sc-compose>=1.9.0`; their versions need not match.
-The installer checks these requirements before writing files. The host Python
-dependencies can be installed with `python3 -m pip install pydantic pyyaml
-'sc-compose>=1.9.0'`; install the `sc-compose` CLI (>=1.9.0) separately.
-
-From the repository root, run `atm-bd skill` to install the bundled skills
-without fetching a release. It reports the bundled source ref, commit SHA,
-and app version. Use `atm-bd skill --help` for release and destination options.
-
-`--dest` names the repository (default: the current directory); the skills go
-into `<dest>/.claude`, or `<dest>/.codex` with `--codex`. A destination that
-already ends in `.claude` or `.codex` is used as is. The command wraps the
-plugin's `install.py`, with the same checks and install plan, and adds manifest
-verification and the install record. Like `install.py`, it renders
-`.atm-bd/atm-bd-orchestration/config.yaml` and provisions the `atm-bd@tool`
-team member. The consuming-repository prerequisites are listed in the
+Install the orchestration skills into a repository with
+`uv tool install atm-bd --with atm-bd-orchestration`, then
+`atm-bd install atm-bd-orchestration` from the repository root. It copies the
+skills and agents, and copies the starter `.atm-bd/atm-bd-orchestration/config.yaml`
+when the repository has none. The consuming-repository prerequisites are listed in the
 [plugin README](https://github.com/randlee/atm-bd-orchestration/blob/main/plugins/atm-bd-orchestration/README.md#install).
 
-## Skill install integrity contract
-
-`atm_bd_console.skill_integrity.write_install_record(dest, version, commit,
-manifest, installed, *, source)` writes `dest / RECORD_NAME`, where
-`RECORD_NAME` is `atm-bd-install.json`. The JSON record contains `version`,
-`commit`, `source` (`ref` and `manifest_aggregate`), and a sorted `files` list
-of `{path, sc_sha}` entries for the bytes actually installed. The `source`
-argument is the source ref string; rendered installer values mean installed
-file hashes can differ from the published manifest hashes.
-
-The installed `atm-hook-doctor.py` checks that record. Manual mode prints one
-`ok`, `modified`, `missing`, or `extra` line per checked path and a final
-`PASS`/`FAIL` line. Doctor-hook mode accepts a JSON object with `hook: doctor`
-on stdin and returns only `success`, `message`, and `findings`; an unreadable
-record produces the `install_record_unreadable` error finding. A malformed
-request produces `request_invalid` and exits 2. The record describes
-`atm-bd skill` installs only; a legacy `install.py` install has no record and
-fails closed as `install_record_missing`.
-
-If skill files were installed but the record could not be written, the CLI
-reports that partial result and gives the `atm-bd skill --overwrite` recovery
-command. Bare installs verify the packaged skill tree against the manifest
-shipped in the same wheel; this checks the packaged bytes, not release
-provenance or signatures.
+The wheel bundles the skill tree with `skill-manifest.json`, the sc-sha of every
+bundled file (`atm_bd_console.skill_integrity`).
 
 ## Before launching
 
@@ -84,7 +48,7 @@ provenance or signatures.
   directory; there is no walk up to the git root.
 - `--phase` is required and must match `[a-z0-9]+`.
 - `.atm.toml` must set `[atm] default_team`.
-- `.atm-bd/atm-bd-orchestration/config.yaml`, written by `atm-bd skill`, is
+- `.atm-bd/atm-bd-orchestration/config.yaml`, copied by `atm-bd install atm-bd-orchestration`, is
   required by `console`, `cron`, and `snapshot`.
 - Unless `--github off` is given, `gh` must be installed and authenticated.
   Nothing checks this up front; failures appear when `gh` runs.
@@ -161,7 +125,7 @@ with `--github off`.
 
 `.claude/skills/atm-beads/scripts/phase-config init --phase <x> --lead <lead>`
 creates the phase file with the six standard template paths. It needs the
-rendered YAML from `atm-bd skill` and refuses to overwrite an existing file. It
+config.yaml that `atm-bd install atm-bd-orchestration` copies and refuses to overwrite an existing file. It
 does not create the plan JSONL or `.atm.toml`.
 
 Missing, empty, unknown, or invalid settings produce `config_invalid` naming

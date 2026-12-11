@@ -2,6 +2,14 @@
 
 ## [Unreleased]
 
+### Removed
+- `install.py`, the `installer_*` modules, `registry.yaml`, the config template and `config/legacy-owned.json`; `atm-bd install atm-bd-orchestration` replaces them (D-SKILL-1).
+- The console's `atm-bd skill` command and its tests.
+
+### Changed
+- `atm-bd install atm-bd-orchestration` copies the starter `.atm-bd/atm-bd-orchestration/config.yaml` when the repository has none and prints the keys to fill in.
+- `resolve-role <role>` reads the ATM roster: the one member whose agent type is the role (`resolve-role sanity`, not `dev-sanity`).
+
 ## [0.21.0] - 2026-12-02
 
 ### Changed
