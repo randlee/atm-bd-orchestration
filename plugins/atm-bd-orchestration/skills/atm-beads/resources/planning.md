@@ -58,10 +58,12 @@ rather than reaching an agent:
    `.claude/skills/sprint-review/scripts/sprint-review --root <root>`, which
    writes `<plans_dir>/phase-<x>/phase-<x>-dag.html` from the plan file in the
    working tree; the script never commits or pushes. Commit the plan file, the
-   phase file and the DAG together and push them to the root bead's
-   `integration_branch`, then open a PR from the `integration_branch` to the repository trunk the phase lands on, carrying the plan file, the phase file and the DAG, before plan review. No viewer opens without `--view`. Then run `validate-plan --phase <x>`
-   on the imported beads; without `--index` it reads the plan file from
-   that integration branch.
+   phase file and the DAG together on `plan/phase-<x>` cut from the trunk and
+   open a PR to the trunk. After plan review passes, merge it; retain the plan
+   branch for validation and replanning. Then create the integration
+   branch from the trunk or merge the trunk into it before dispatch. No viewer
+   opens without `--view`. Run `validate-plan --phase <x>` on the imported beads;
+   without `--index` it reads the phase and plan files from the plan branch.
 
 The plan then goes to plan review (`atm-bd-orchestration` "Plan Gate").
 Nothing is dispatched until it passes.
@@ -144,7 +146,7 @@ change, which updates the plan PR. The script itself never commits or pushes.
 | `design` | phase-level architecture decisions, the boundaries in scope, retained gates |
 | `acceptance_criteria` | the phase-level gates |
 | `plan_scope`, `parent` | `feature` under the Development epic, or `epic` with no parent |
-| `integration_branch` | required: `integration_branch_pattern` from the repository configuration with `{phase}` = `<x>`; validate-plan, sprint-review and every gate read the plan from this branch |
+| `integration_branch` | required: `integration_branch_pattern` from the repository configuration with `{phase}` = `<x>`; the sprint stack targets this branch; validate-plan reads the plan branch |
 
 ## Sprint Container
 
