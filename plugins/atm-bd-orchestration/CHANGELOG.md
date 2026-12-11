@@ -1,6 +1,19 @@
 # Changelog
 
-## [Unreleased]
+## [0.22.0] - 2026-12-11
+
+Requires atm-bd >= 0.25.0. Install with `uv tool install atm-bd --with atm-bd-orchestration`, then
+`atm-bd install atm-bd-orchestration`.
+
+### Changed
+- The console ships inside the atm-bd-orchestration wheel (D-PKG-1); the separate `atm-bd` console distribution
+  is retired, and `atm-bd console --phase <x>` and `atm-bd queues --phase <x>` reach it through the profile.
+- Phase files use the atm-bd format: `phase`, `team`, `phase-lead`, `external_repo` and `integration_branch`
+  at top level; `plan`, `root` and `templates` under `[plugin]`. An old-format file is refused with the keys to move.
+- Every phase uses the full console (TodayMonitor) (D-CON-1).
+
+### Removed
+- `atm_bd_core`, the `atm-bd-types` crate and its release workflow; the console's policy monitor.
 
 ### Removed
 - `install.py`, the `installer_*` modules, `registry.yaml`, the config template and `config/legacy-owned.json`; `atm-bd install atm-bd-orchestration` replaces them (D-SKILL-1).

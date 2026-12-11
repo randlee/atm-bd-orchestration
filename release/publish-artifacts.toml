@@ -1,9 +1,9 @@
 schema_version = 1
 
 [project]
-name = "atm-bd"
-archive_prefix = "atm-bd"
-description = "ATM and Beads orchestration console"
+name = "atm-bd-orchestration"
+archive_prefix = "atm-bd-orchestration"
+description = "atm-bd profile for bead-driven phase orchestration, with its console"
 homepage = "https://github.com/randlee/atm-bd-orchestration"
 license = "MIT"
 workspace_toml = "release-version.toml"
@@ -14,18 +14,17 @@ os = "ubuntu-latest"
 archive = "tar.gz"
 
 [[python_packages]]
-artifact = "atm-bd"
-package = "atm-bd"
-manifest = "apps/atm-bd-console/pyproject.toml"
-module = "atm_bd_console"
+artifact = "atm-bd-orchestration"
+package = "atm-bd-orchestration"
+manifest = "plugins/atm-bd-orchestration/pyproject.toml"
+module = "atm_bd_orchestration"
 publish = "pypi"
 
 [[python_distributions]]
-name = "atm-bd"
-source = "apps/atm-bd-console"
-# Generic PEP517 label; the real backend is hatchling in apps/atm-bd-console/pyproject.toml.
+name = "atm-bd-orchestration"
+source = "plugins/atm-bd-orchestration"
 build_system = "setuptools"
-module_path = "apps/atm-bd-console/src/atm_bd_console"
+module_path = "plugins/atm-bd-orchestration"  # package-dir maps atm_bd_orchestration to the plugin root
 sdist = true
 wheels = ["ubuntu-latest"]
 
