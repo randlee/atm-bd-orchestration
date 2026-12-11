@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "atm-bd-orchestration"
-version = "0.21.0"
+version = "0.22.0"
 description = "atm-bd profile that installs atm-bd-orchestration, with its console"
 readme = "README.md"
 requires-python = ">=3.11"
