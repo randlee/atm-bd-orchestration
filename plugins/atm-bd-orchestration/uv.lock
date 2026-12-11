@@ -13,12 +13,19 @@ wheels = [
 
 [[package]]
 name = "atm-bd"
-version = "0.25.0"
-source = { git = "https://github.com/randlee/atm-bd?subdirectory=crates%2Fatm-bd-types&rev=6a7b09764ab7bffaddbd71a232d4e101cc8b5662#6a7b09764ab7bffaddbd71a232d4e101cc8b5662" }
+version = "0.25.2"
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "packaging" },
     { name = "pyyaml" },
+    { name = "sc-compose" },
     { name = "tomlkit" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/03/85/ed2777349888f20ebc8c66114e04c2add6aba2b9241bb1dbec5ead69d86c/atm_bd-0.25.2.tar.gz", hash = "sha256:2e310f9241a502638ea2ac06d875609ad398d99decf6c6e6e871b243fc2fb027", size = 195197, upload-time = "2026-12-11T20:36:06.936Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/25/4c/cf8fd4c362f995e77ffe182c5928c42f74277a75790f2d007bef2a2e52a4/atm_bd-0.25.2-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:5cb218a7b27516771c16b9e59655ff556602c45606057af0eee5f4ac0f1611ea", size = 1025873, upload-time = "2026-12-11T20:36:02.93Z" },
+    { url = "https://files.pythonhosted.org/packages/bf/d9/116d1aa2b97ef0c643b78a212b4d94b943804e14e6e0501d34580e208bbb/atm_bd-0.25.2-cp311-abi3-manylinux_2_34_x86_64.whl", hash = "sha256:cd939c45ff10d19bc0209cb2c318a6e4385516cf1d76de0df98100cc2857b2a7", size = 1101269, upload-time = "2026-12-11T20:36:04.414Z" },
+    { url = "https://files.pythonhosted.org/packages/96/f5/49ae3dec5847ca9a13ae3d2254127bbfd02c0ec6b610c6651ff4a97d6489/atm_bd-0.25.2-cp311-abi3-win_amd64.whl", hash = "sha256:2fa3911d8c0c211e92cf48030228118247d97d556d4a999ea29b15e049b68a0a", size = 900141, upload-time = "2026-12-11T20:36:05.617Z" },
 ]
 
 [[package]]
@@ -46,7 +53,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "atm-bd", git = "https://github.com/randlee/atm-bd?subdirectory=crates%2Fatm-bd-types&rev=6a7b09764ab7bffaddbd71a232d4e101cc8b5662" },
+    { name = "atm-bd", specifier = ">=0.25.2" },
     { name = "pydantic", specifier = ">=2" },
     { name = "pyyaml" },
     { name = "rich", specifier = ">=15.0.0,<16" },

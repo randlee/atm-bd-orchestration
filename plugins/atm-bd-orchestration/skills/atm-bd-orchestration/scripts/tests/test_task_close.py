@@ -138,7 +138,7 @@ def test_dev_handoff_is_immediate_and_closes_the_dev_task_as_the_dev(world, monk
             assert Path(argv[argv.index("--vars") + 1]).name == "completion-vars.json"
     for argv, kwargs in world.calls:
         if argv[:3] in (["atm", "task", "assign"], ["atm", "hook", "list"]):   # the lead's team: the sanity dispatch
-            assert kwargs["env"]["ATM_TEAM"] == "test-team"
+            assert kwargs["env"]["ATM_TEAM"] == "phase-team"
         else:
             assert kwargs["env"].get("ATM_TEAM") == before.get("ATM_TEAM")
 
@@ -146,8 +146,6 @@ def test_dev_handoff_is_immediate_and_closes_the_dev_task_as_the_dev(world, monk
 
 @pytest.mark.parametrize("default", ['[atm]\ndefault_team = "other-team"\n', '[atm\n', None])
 def test_phase_team_routes_hook_lookup_and_assignment_without_default(world, default):
-    phase = world.root / ".atm-bd/phase-bj.toml"
-    phase.write_text('team = "phase-team"\n' + phase.read_text())
     atm_config = world.root / ".atm.toml"
     if default is None:
         atm_config.unlink()
@@ -162,13 +160,13 @@ def test_phase_team_routes_hook_lookup_and_assignment_without_default(world, def
     assert all(kwargs["env"]["ATM_IDENTITY"] == "phase-lead" for _, kwargs in lead_calls)
 
 
-def test_missing_phase_and_default_team_is_typed_and_has_no_side_effects(world):
-    (world.root / ".atm.toml").unlink()
+def test_missing_phase_team_is_typed_and_has_no_side_effects(world):
+    phase = world.root / ".atm-bd/phase-bj.toml"
+    phase.write_text(phase.read_text().replace('team = "phase-team"\n', ""))
     result = world.run()
     assert result["err"]["code"] == "CONFIG.INVALID"
     assert "team" in result["err"]["message"].lower()
     assert ".atm-bd/phase-bj.toml" in result["err"]["fix"]
-    assert "atm.default_team" in result["err"]["fix"]
     assert world.calls == []
 
 
@@ -1504,10 +1502,6 @@ def test_d1_vars_read_errors_name_exact_path_and_correction(world, contents):
     (".atm-bd/phase-bj.toml", "lead", "phase-lead = ["),
     (".atm-bd/phase-bj.toml", "lead", "[plugin]\nother = 'value'\n"),
     (".atm-bd/phase-bj.toml", "lead", "phase-lead = 5\n[plugin]\n"),
-    (".atm.toml", "atm.default_team", None),
-    (".atm.toml", "atm.default_team", "[atm\n"),
-    (".atm.toml", "atm.default_team", "[atm]\n"),
-    (".atm.toml", "atm.default_team", "[atm]\ndefault_team = ''\n"),
 ])
 def test_d1_toml_errors_name_file_and_field_before_commands(world, relative, field, contents):
     path = world.root / relative

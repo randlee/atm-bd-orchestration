@@ -145,13 +145,12 @@ jobs:
         working-directory: plugins/atm-bd-orchestration
         run: uv run --frozen python -m pytest -q -rs --ignore=tests/console
 
-      # atm-bd 0.25 is unpublished, so the framework comes from a pinned atm-bd commit (atm-bd#166 head).
       - name: atm-bd install profile tests
         shell: bash
         run: |
           set -euo pipefail
           uv venv -q "$RUNNER_TEMP/profile-venv"
-          uv pip install -q -p "$RUNNER_TEMP/profile-venv/bin/python" ./plugins/atm-bd-orchestration pytest  # atm-bd comes from the plugin's [tool.uv.sources] pin
+          uv pip install -q -p "$RUNNER_TEMP/profile-venv/bin/python" ./plugins/atm-bd-orchestration pytest  # atm-bd from PyPI, at the plugin's floor
           cd plugins/atm-bd-orchestration
           "$RUNNER_TEMP/profile-venv/bin/python" -c "import atm_bd.cli"  # the test file skips without it
           "$RUNNER_TEMP/profile-venv/bin/python" -m pytest -q -rs tests/test_atm_bd_profile.py

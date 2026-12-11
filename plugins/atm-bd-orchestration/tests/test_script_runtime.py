@@ -22,7 +22,7 @@ SCRIPT_HEADER = (
     "#!/usr/bin/env -S uv run --script\n"
     "# /// script\n"
     '# requires-python = ">=3.11"\n'
-    '# dependencies = ["pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0"]\n'
+    '# dependencies = ["atm-bd>=0.25.2", "pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0"]\n'
     "# ///\n"
 )
 
@@ -78,7 +78,7 @@ def test_the_header_is_pep_723_metadata_pinning_the_manifest_sc_compose_range():
     assert metadata["requires-python"] == ">=3.11"
     floor = next(str(r).split(">=")[1].strip() for r in yaml.safe_load((PKG / "manifest.yaml").read_text())["requires"] if str(r).startswith("sc-compose"))
     assert f"sc-compose>={floor}" in metadata["dependencies"]
-    assert {dep.split(">")[0].split("=")[0] for dep in metadata["dependencies"]} == {"pydantic", "pyyaml", "sc-compose", "sc-composer-beads"}
+    assert {dep.split(">")[0].split("=")[0] for dep in metadata["dependencies"]} == {"atm-bd", "pydantic", "pyyaml", "sc-compose", "sc-composer-beads"}
 
 
 def test_every_executable_script_starts_with_the_header_and_is_executable():
@@ -142,7 +142,7 @@ def test_empty_uv_cache_failure_names_warm_recipe(tmp_path: Path, monkeypatch: p
         _assert_python311_probe_passes(run)
 
     message = str(raised.value)
-    assert "pydantic was not found in the cache" in message
+    assert "atm-bd was not found in the cache" in message
     assert "run `just warm-py311`" in message
 
 

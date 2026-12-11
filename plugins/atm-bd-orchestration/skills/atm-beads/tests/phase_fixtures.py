@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import shutil
+from typing import Any
 import subprocess
 import sys
 from pathlib import Path
@@ -28,7 +29,7 @@ def run_subprocess(argv, *, on_timeout=None, **kwargs):
         raise AssertionError(f"{argv!r} timed out; stdout: {error.stdout!r}; stderr: {error.stderr!r}{diagnostic}") from error
 
 
-def phase_data(phase="t", prefix="x", plans_dir="plans", lead="phase-lead", team="phase-team"):
+def phase_data(phase="t", prefix="x", plans_dir="plans", lead="phase-lead", team="phase-team") -> dict[str, Any]:
     """atm-bd requires `team`; pass team=None to leave it out."""
     return ({"team": team} if team else {}) | {
         "plan": f"{plans_dir}/phase-{phase}.jsonl",

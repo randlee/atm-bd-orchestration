@@ -229,7 +229,6 @@ artifacts:
     - skills/atm-beads/scripts/operation_models.py
     - skills/atm-beads/scripts/phase-config
     - skills/atm-beads/scripts/phase-index-path
-    - skills/atm-beads/scripts/phase_toml.py
     - skills/atm-beads/scripts/plan_contract.py
     - skills/atm-beads/scripts/repo_config.py
     - skills/atm-beads/scripts/resolve-role

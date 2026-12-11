@@ -23,7 +23,7 @@ import os
 import re
 import subprocess
 from pathlib import Path
-from typing import NotRequired, TypeAlias, TypeGuard, TypedDict
+from typing import Any, NotRequired, TypeAlias, TypeGuard, TypedDict
 
 import repo_config
 from operation_models import BeadRecord
@@ -265,14 +265,15 @@ SHARED_TOML_KEYS = {"lead": "phase-lead", "team": "team", "integration_branch": 
                     "code_checkout": "external_repo"}
 
 
-def read_phase_file(path: Path) -> dict[str, object]:
+def read_phase_file(path: Path) -> dict[str, Any]:
     """One phase file read by atm-bd's `load_phase_config`, flattened; ValueError carries atm-bd's refusal."""
-    from atm_bd_types import Refusal, load_phase_config as atm_bd_load  # pyright: ignore[reportMissingTypeStubs]
+    import atm_bd_types  # pyright: ignore[reportMissingTypeStubs]
 
-    config = atm_bd_load(str(path))
-    if isinstance(config, Refusal):
+    atm_bd: Any = atm_bd_types  # the extension module ships no type stubs
+    config = atm_bd.load_phase_config(str(path))
+    if isinstance(config, atm_bd.Refusal):
         raise ValueError(config.message())
-    flat: dict[str, object] = {key: value for key, value in config.plugin.settings.items() if key != "profile"}
+    flat: dict[str, Any] = {key: value for key, value in config.plugin.settings.items() if key != "profile"}
     for attr, name in PHASE_SHARED:
         value = getattr(config, attr)
         if value is not None:
@@ -280,7 +281,7 @@ def read_phase_file(path: Path) -> dict[str, object]:
     return flat
 
 
-def read_phase_text(label: str, phase: str, text: str) -> dict[str, object]:
+def read_phase_text(label: str, phase: str, text: str) -> dict[str, Any]:
     """A phase file's text (e.g. from a git ref) read the same way; errors name `label`."""
     import tempfile
 
