@@ -150,10 +150,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          git clone -q https://github.com/randlee/atm-bd "$RUNNER_TEMP/atm-bd"
-          git -C "$RUNNER_TEMP/atm-bd" checkout -q 6a7b09764ab7bffaddbd71a232d4e101cc8b5662
           uv venv -q "$RUNNER_TEMP/profile-venv"
-          uv pip install -q -p "$RUNNER_TEMP/profile-venv/bin/python" "$RUNNER_TEMP/atm-bd/crates/atm-bd-types" ./plugins/atm-bd-orchestration pytest
+          uv pip install -q -p "$RUNNER_TEMP/profile-venv/bin/python" ./plugins/atm-bd-orchestration pytest  # atm-bd comes from the plugin's [tool.uv.sources] pin
           cd plugins/atm-bd-orchestration
           "$RUNNER_TEMP/profile-venv/bin/python" -c "import atm_bd.cli"  # the test file skips without it
           "$RUNNER_TEMP/profile-venv/bin/python" -m pytest -q -rs tests/test_atm_bd_profile.py
