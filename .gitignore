@@ -130,7 +130,6 @@
 .tox/
 .venv
 .webassets-cache
-/site
 ENV/
 MANIFEST
 __marimo__/

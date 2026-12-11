@@ -1,0 +1,671 @@
+{
+  "profile": "atm-bd-orchestration",
+  "version": "0.22.0",
+  "preprocess": {
+    "roles": [
+      {
+        "role": "lead",
+        "file": "roles/lead.md",
+        "exists": true
+      },
+      {
+        "role": "phase-lead",
+        "file": "roles/lead.md",
+        "exists": true
+      },
+      {
+        "role": "dev",
+        "file": "roles/dev.md",
+        "exists": true
+      },
+      {
+        "role": "sanity",
+        "file": "roles/sanity.md",
+        "exists": true
+      },
+      {
+        "role": "qa",
+        "file": "quality-mgr.atm-bd-orchestration.md",
+        "exists": true
+      },
+      {
+        "role": "architect",
+        "file": "roles/architect.md",
+        "exists": true
+      }
+    ],
+    "hooks": [
+      {
+        "hook": "sprint_index_common",
+        "entry": "skills/atm-beads/scripts/sprint_index_common.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "phase_toml",
+        "entry": "skills/atm-beads/scripts/phase_toml.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "sanity_shared",
+        "entry": "skills/atm-beads/scripts/sanity_shared.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "sc_render",
+        "entry": "skills/atm-beads/scripts/sc_render.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "bead_schema",
+        "entry": "skills/atm-beads/scripts/bead_schema.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "operation_models",
+        "entry": "skills/atm-beads/scripts/operation_models.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "repo_config",
+        "entry": "skills/atm-beads/scripts/repo_config.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "plan_contract",
+        "entry": "skills/atm-beads/scripts/plan_contract.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "close_fields",
+        "entry": "skills/atm-beads/scripts/close_fields.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "judge",
+        "entry": "skills/prompt-rewrite-judge/scripts/judge.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "sprint_qa",
+        "entry": "skills/sprint-report/scripts/sprint_qa.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "phase_beads",
+        "entry": "skills/sprint-report/scripts/phase_beads.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "sprint_dag",
+        "entry": "skills/sprint-report/scripts/sprint_dag.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "stack_top",
+        "entry": "skills/atm-bd-orchestration/scripts/stack_top.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "bd_models",
+        "entry": "skills/atm-bd-orchestration/scripts/bd_models.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "bd_cache",
+        "entry": "skills/atm-bd-orchestration/scripts/bd_cache.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "command_timeout",
+        "entry": "skills/atm-bd-orchestration/scripts/command_timeout.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "phase_settings",
+        "entry": "skills/atm-bd-orchestration/scripts/phase_settings.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "task_close_validation",
+        "entry": "skills/atm-bd-orchestration/scripts/task_close_validation.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "post_mortem_context",
+        "entry": "skills/atm-bd-orchestration/scripts/post_mortem_context.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "transitions",
+        "entry": "skills/atm-bd-orchestration/scripts/transitions.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "atm-task-close",
+        "entry": "skills/atm-bd-orchestration/scripts/atm-task-close.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "sanity_task_close_hook",
+        "entry": "skills/atm-bd-orchestration/scripts/sanity_task_close_hook.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "assignment-gates",
+        "entry": "skills/atm-bd-orchestration/scripts/assignment-gates.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "qa_reviewers",
+        "entry": "skills/atm-bd-orchestration/scripts/qa_reviewers.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "wrap_jev_receipt",
+        "entry": "skills/atm-bd-orchestration/scripts/wrap_jev_receipt.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "jev_client",
+        "entry": "skills/atm-bd-orchestration/scripts/jev_client.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "close-vars",
+        "entry": "skills/atm-bd-orchestration/scripts/close-vars.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "post_mortem_jev",
+        "entry": "skills/atm-bd-orchestration/scripts/post_mortem_jev.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "task.close",
+        "entry": "skills/atm-bd-orchestration/scripts/task.close.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "atm-hook-doctor",
+        "entry": "skills/atm-bd-orchestration/scripts/atm-hook-doctor.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "check-review-completion",
+        "entry": "skills/atm-bd-orchestration/scripts/check-review-completion.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "bead_formulas",
+        "entry": "skills/atm-bd-orchestration/scripts/bead_formulas.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "bd_cache_cron",
+        "entry": "skills/atm-bd-orchestration/scripts/bd_cache_cron.py",
+        "impl": [],
+        "diagrams": []
+      },
+      {
+        "hook": "close_fields_backfill",
+        "entry": "skills/atm-bd-orchestration/scripts/close_fields_backfill.py",
+        "impl": [],
+        "diagrams": []
+      }
+    ],
+    "close_types": [],
+    "files": [
+      "formulas/finding-group.formula.toml.j2",
+      "formulas/sprint-group.formula.toml.j2",
+      "quality-mgr.atm-bd-orchestration.md",
+      "roles/architect.md",
+      "roles/dev.md",
+      "roles/lead.md",
+      "roles/sanity.md",
+      "skills/atm-bd-orchestration/formulas/finding-group.formula.toml.j2",
+      "skills/atm-bd-orchestration/formulas/sprint-group.formula.toml.j2",
+      "skills/atm-bd-orchestration/scripts/assignment-gates.py",
+      "skills/atm-bd-orchestration/scripts/atm-hook-doctor.py",
+      "skills/atm-bd-orchestration/scripts/atm-task-close.py",
+      "skills/atm-bd-orchestration/scripts/bd_cache.py",
+      "skills/atm-bd-orchestration/scripts/bd_cache_cron.py",
+      "skills/atm-bd-orchestration/scripts/bd_models.py",
+      "skills/atm-bd-orchestration/scripts/bead_formulas.py",
+      "skills/atm-bd-orchestration/scripts/check-review-completion.py",
+      "skills/atm-bd-orchestration/scripts/close-vars.py",
+      "skills/atm-bd-orchestration/scripts/close_fields_backfill.py",
+      "skills/atm-bd-orchestration/scripts/command_timeout.py",
+      "skills/atm-bd-orchestration/scripts/jev_client.py",
+      "skills/atm-bd-orchestration/scripts/phase_settings.py",
+      "skills/atm-bd-orchestration/scripts/post_mortem_context.py",
+      "skills/atm-bd-orchestration/scripts/post_mortem_jev.py",
+      "skills/atm-bd-orchestration/scripts/qa_reviewers.py",
+      "skills/atm-bd-orchestration/scripts/sanity_task_close_hook.py",
+      "skills/atm-bd-orchestration/scripts/stack_top.py",
+      "skills/atm-bd-orchestration/scripts/task.close.py",
+      "skills/atm-bd-orchestration/scripts/task_close_validation.py",
+      "skills/atm-bd-orchestration/scripts/transitions.py",
+      "skills/atm-bd-orchestration/scripts/wrap_jev_receipt.py",
+      "skills/atm-bd-orchestration/templates/arch-qa-assignment.json.j2",
+      "skills/atm-bd-orchestration/templates/dev-complete.md.j2",
+      "skills/atm-bd-orchestration/templates/dev-sanity-assignment.json.j2",
+      "skills/atm-bd-orchestration/templates/dev-sanity-complete.md.j2",
+      "skills/atm-bd-orchestration/templates/dev-sanity-template.xml.j2",
+      "skills/atm-bd-orchestration/templates/dev-template.xml.j2",
+      "skills/atm-bd-orchestration/templates/finding-bead.json.j2",
+      "skills/atm-bd-orchestration/templates/fix-assignment.xml.j2",
+      "skills/atm-bd-orchestration/templates/fix-complete.md.j2",
+      "skills/atm-bd-orchestration/templates/flaky-test-qa-assignment.json.j2",
+      "skills/atm-bd-orchestration/templates/hook-close-escalation.xml.j2",
+      "skills/atm-bd-orchestration/templates/plan-review-complete.md.j2",
+      "skills/atm-bd-orchestration/templates/plan-review-template.xml.j2",
+      "skills/atm-bd-orchestration/templates/plan-scope-reviewer-assignment.json.j2",
+      "skills/atm-bd-orchestration/templates/pr-body.md.j2",
+      "skills/atm-bd-orchestration/templates/qa-bead.json.j2",
+      "skills/atm-bd-orchestration/templates/qa-complete.md.j2",
+      "skills/atm-bd-orchestration/templates/qa-findings.md.j2",
+      "skills/atm-bd-orchestration/templates/qa-template.xml.j2",
+      "skills/atm-bd-orchestration/templates/rebase-required.xml.j2",
+      "skills/atm-bd-orchestration/templates/req-qa-assignment.json.j2",
+      "skills/atm-bd-orchestration/templates/review-complete.md.j2",
+      "skills/atm-bd-orchestration/templates/review-template.xml.j2",
+      "skills/atm-bd-orchestration/templates/ruthless-boundary-qa-assignment.json.j2",
+      "skills/atm-bd-orchestration/templates/sanity-close-error.md.j2",
+      "skills/atm-bd-orchestration/templates/sanity-dev-close.md.j2",
+      "skills/atm-bd-orchestration/templates/sanity-run-record.json.j2",
+      "skills/atm-bd-orchestration/templates/sanity-task-close.md.j2",
+      "skills/atm-bd-orchestration/templates/schema-reviewer-assignment.json.j2",
+      "skills/atm-bd-orchestration/templates/task-close-vars.j2",
+      "skills/atm-bd-orchestration/templates/task-refused.md.j2",
+      "skills/atm-bd-orchestration/templates/workflow-issue-bead.json.j2",
+      "skills/atm-beads/scripts/bead_schema.py",
+      "skills/atm-beads/scripts/close_fields.py",
+      "skills/atm-beads/scripts/operation_models.py",
+      "skills/atm-beads/scripts/phase_toml.py",
+      "skills/atm-beads/scripts/plan_contract.py",
+      "skills/atm-beads/scripts/repo_config.py",
+      "skills/atm-beads/scripts/sanity_shared.py",
+      "skills/atm-beads/scripts/sc_render.py",
+      "skills/atm-beads/scripts/sprint_index_common.py",
+      "skills/atm-beads/templates/dev-sanity-bead.json.j2",
+      "skills/atm-beads/templates/plan-root.json.j2",
+      "skills/atm-beads/templates/sprint-bead.json.j2",
+      "skills/atm-beads/templates/stack-bead.json.j2",
+      "skills/plan-hardening/01-plan-scope-review.xml.j2",
+      "skills/plan-hardening/02-sprint-scope-hardening.xml.j2",
+      "skills/plan-hardening/03-consistency-hardening.xml.j2",
+      "skills/plan-hardening/plan-consistency-hardening-complete.md.j2",
+      "skills/plan-hardening/plan-critical-review-complete.md.j2",
+      "skills/plan-hardening/plan-critical-review.xml.j2",
+      "skills/plan-hardening/plan-hardening-finding-bead.json.j2",
+      "skills/plan-hardening/plan-hardening-step-bead.json.j2",
+      "skills/plan-hardening/plan-review-notice.xml.j2",
+      "skills/plan-hardening/plan-scope-review-complete.md.j2",
+      "skills/plan-hardening/plan-sprint-hardening-complete.md.j2",
+      "skills/prompt-rewrite-judge/scripts/judge.py",
+      "skills/sprint-report/report.md.j2",
+      "skills/sprint-report/scripts/phase_beads.py",
+      "skills/sprint-report/scripts/sprint_dag.py",
+      "skills/sprint-report/scripts/sprint_qa.py"
+    ]
+  },
+  "discovery": {
+    "counts": {},
+    "facts": []
+  },
+  "link": {
+    "task_close_routes": [],
+    "templates": [],
+    "graphs": []
+  },
+  "root": "plugins/atm-bd-orchestration/assets",
+  "edges": [],
+  "issues": [
+    {
+      "status": "FORMULA RENDER ERROR",
+      "where": "formulas/finding-group.formula.toml.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "FORMULA RENDER ERROR",
+      "where": "formulas/sprint-group.formula.toml.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/formulas/finding-group.formula.toml.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/formulas/sprint-group.formula.toml.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/arch-qa-assignment.json.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/dev-complete.md.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/dev-sanity-assignment.json.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/dev-sanity-complete.md.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/dev-sanity-template.xml.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/dev-template.xml.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/finding-bead.json.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/fix-assignment.xml.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/fix-complete.md.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/flaky-test-qa-assignment.json.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/hook-close-escalation.xml.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/plan-review-complete.md.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/plan-review-template.xml.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/plan-scope-reviewer-assignment.json.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/pr-body.md.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/qa-bead.json.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/qa-complete.md.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/qa-findings.md.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/qa-template.xml.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/rebase-required.xml.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/req-qa-assignment.json.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/review-complete.md.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/review-template.xml.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/ruthless-boundary-qa-assignment.json.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/sanity-close-error.md.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/sanity-dev-close.md.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/sanity-run-record.json.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/sanity-task-close.md.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/schema-reviewer-assignment.json.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/task-close-vars.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/task-refused.md.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-bd-orchestration/templates/workflow-issue-bead.json.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-beads/templates/dev-sanity-bead.json.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-beads/templates/plan-root.json.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-beads/templates/sprint-bead.json.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/atm-beads/templates/stack-bead.json.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/plan-hardening/01-plan-scope-review.xml.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/plan-hardening/02-sprint-scope-hardening.xml.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/plan-hardening/03-consistency-hardening.xml.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/plan-hardening/plan-consistency-hardening-complete.md.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/plan-hardening/plan-critical-review-complete.md.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/plan-hardening/plan-critical-review.xml.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/plan-hardening/plan-hardening-finding-bead.json.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/plan-hardening/plan-hardening-step-bead.json.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/plan-hardening/plan-review-notice.xml.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/plan-hardening/plan-scope-review-complete.md.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/plan-hardening/plan-sprint-hardening-complete.md.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    },
+    {
+      "status": "TEMPLATE RENDER ERROR",
+      "where": "skills/sprint-report/report.md.j2",
+      "message": "metadata.examples front matter is required",
+      "stage": "link"
+    }
+  ],
+  "graphs": []
+}
