@@ -52,3 +52,30 @@ def test_a_second_install_keeps_the_repository_config(tmp_path, capsys):
     assert rc == 0, out
     assert (tmp_path / CONFIG).read_text(encoding="utf-8") == "test_command: just test\n"
     assert "wrote" not in out
+
+
+DOCTOR = Path(".claude/skills/atm-bd-orchestration/scripts/atm-hook-doctor.py")
+
+
+def run_doctor(repo: Path):
+    import subprocess
+    import sys
+
+    return subprocess.run([sys.executable, "-I", str(repo / DOCTOR)], capture_output=True, text=True, check=False,
+                          cwd=repo, timeout=120)
+
+
+def test_the_doctor_passes_on_a_fresh_install(tmp_path, capsys):
+    assert run_atm_bd(tmp_path, capsys)[0] == 0
+    done = run_doctor(tmp_path)
+    assert (done.returncode, done.stdout.splitlines()[-1]) == (0, "PASS"), done.stdout + done.stderr
+
+
+def test_the_doctor_fails_on_a_tampered_file(tmp_path, capsys):
+    assert run_atm_bd(tmp_path, capsys)[0] == 0
+    skill = tmp_path / ".claude/skills/atm-beads/SKILL.md"
+    skill.write_text(skill.read_text(encoding="utf-8") + "tampered\n", encoding="utf-8")
+    done = run_doctor(tmp_path)
+    assert done.returncode == 1, done.stdout + done.stderr
+    assert "modified .claude/skills/atm-beads/SKILL.md" in done.stdout.splitlines()
+    assert done.stdout.splitlines()[-1] == "FAIL"
