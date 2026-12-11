@@ -51,7 +51,7 @@ Use `atm-bd console --phase <x>` for the dashboard and `atm-bd cron --phase <x>`
 for a single orchestration tick.
 
 Console logging, delivery outcomes, and retention/rotation procedures are
-documented in [apps/atm-bd-console/README.md](apps/atm-bd-console/README.md).
+documented in [plugins/atm-bd-orchestration/atm_bd_console/README.md](plugins/atm-bd-orchestration/atm_bd_console/README.md).
 
 Validation scope: `just lint` runs Ruff over the console source and tests,
 but Pyright checks console production source only, not tests. Commands and the

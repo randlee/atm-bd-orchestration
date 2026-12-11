@@ -1,6 +1,6 @@
 # console
 
-Package sources: `apps/atm-bd-console` (`atm-bd console`, `atm-bd cron`); `.atm-bd/atm-bd-orchestration/config.yaml`; `.atm-bd/phase-<x>.toml`. Authority: atm-core ADR-065 (time), ADR-066 (tool identity), ADR-067 (one structured log); anchors ANC-041 to ANC-050 in atm-core `docs/plans/phase-bi/anchors.json`; Rand's rulings quoted verbatim on beads atm-phase-bi.7, .9, .10, .12 and .13 (2026-10-18).
+Package sources: `plugins/atm-bd-orchestration/atm_bd_console` (`atm-bd console`, `atm-bd cron`); `.atm-bd/atm-bd-orchestration/config.yaml`; `.atm-bd/phase-<x>.toml`. Authority: atm-core ADR-065 (time), ADR-066 (tool identity), ADR-067 (one structured log); anchors ANC-041 to ANC-050 in atm-core `docs/plans/phase-bi/anchors.json`; Rand's rulings quoted verbatim on beads atm-phase-bi.7, .9, .10, .12 and .13 (2026-10-18).
 
 ## Requirements
 

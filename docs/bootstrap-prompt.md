@@ -13,7 +13,7 @@ Ground rules
 - If a tool is missing, an identity is wrong, or `bd doctor` reports an error, stop and report it. Never work around it.
 - Treat the docs as the source of truth, and read them before acting. Where this prompt names a section, it means a section of getting-started.md; follow it there rather than from memory:
   - https://github.com/randlee/atm-bd-orchestration/blob/main/docs/getting-started.md
-  - https://github.com/randlee/atm-bd-orchestration/blob/main/apps/atm-bd-console/README.md
+  - https://github.com/randlee/atm-bd-orchestration/blob/main/plugins/atm-bd-orchestration/atm_bd_console/README.md
   - https://github.com/randlee/atm-bd-orchestration/blob/main/plugins/atm-bd-orchestration/README.md
 
 Step 1: check the machine (read-only)

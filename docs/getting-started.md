@@ -1,6 +1,6 @@
 # Getting going with atm-bd
 
-A plain-language guide for people who drive the work by asking Claude or Codex to do tasks. For exact settings and options, see the [console README](../apps/atm-bd-console/README.md) and the [plugin README](../plugins/atm-bd-orchestration/README.md).
+A plain-language guide for people who drive the work by asking Claude or Codex to do tasks. For exact settings and options, see the [console README](../plugins/atm-bd-orchestration/atm_bd_console/README.md) and the [plugin README](../plugins/atm-bd-orchestration/README.md).
 
 ## What atm-bd is
 
