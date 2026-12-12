@@ -1,0 +1,25 @@
+#!/usr/bin/env -S uv run --script
+# /// script
+# requires-python = ">=3.11"
+# dependencies = ["atm-bd>=0.25.2", "pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0"]
+# ///
+# pyright: strict
+"""Print the ATM member that fills a role in this repository.
+
+The role is the member's agent type in the ATM roster (`atm members --json`):
+lead, dev, sanity, qa or architect. Exit 0 with the member on stdout, 2 when the
+roster is unreadable or not exactly one member has that agent type.
+"""
+import pathlib
+import sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+
+from repo_config import ConfigError, repo_root, role_member
+
+if len(sys.argv) != 2:
+    sys.exit("usage: resolve-role <role>")
+try:
+    print(role_member(sys.argv[1], repo_root()))
+except ConfigError as exc:
+    print(f"resolve-role: {exc}", file=sys.stderr)
+    sys.exit(2)

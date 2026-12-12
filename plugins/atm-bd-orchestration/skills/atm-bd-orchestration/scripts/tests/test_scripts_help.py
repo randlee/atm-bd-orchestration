@@ -30,7 +30,7 @@ def test_script_population():
     assert main_entries <= selected, f"Python entrypoints missing PEP 723 metadata: {main_entries - selected}"
     other_pep_scripts = {"phase_settings.py", "bead-groups", "bv-analyze", "fix-round-scope", "sanity-close-vars",
                          "sanity-merge", "sanity-run-history", "sanity-split", "sanity-stack-link",
-                         "check-phase-artifact", "phase-config", "phase-index-path", "validate-plan"}
+                         "check-phase-artifact", "phase-config", "phase-index-path", "resolve-role", "validate-plan"}
     assert selected == main_entries | {SCRIPTS / name for name in other_pep_scripts}
     excluded_libraries = {"bd_models.py", "bead_formulas.py", "command_timeout.py", "qa_reviewers.py",
                           "stack_top.py", "task_close_validation.py", "transitions.py",
@@ -93,7 +93,7 @@ def test_script_help_rejects_nonzero_exit_even_after_usage():
 
 
 # Moved unchanged from atm-beads, where no --help contract applied; they are replaced by `atm-bd verify`.
-HELP_EXEMPT = {"bead_schema.py", "repo_config.py", "validate-plan"}
+HELP_EXEMPT = {"bead_schema.py", "repo_config.py", "resolve-role", "validate-plan"}
 
 
 @pytest.mark.parametrize("script", [p for p in SCRIPT_PATHS if p.name not in HELP_EXEMPT], ids=lambda path: path.name)

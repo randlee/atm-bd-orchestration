@@ -105,6 +105,7 @@ artifacts:
     - skills/atm-bd-orchestration/scripts/post_mortem_jev.py
     - skills/atm-bd-orchestration/scripts/qa_reviewers.py
     - skills/atm-bd-orchestration/scripts/repo_config.py
+    - skills/atm-bd-orchestration/scripts/resolve-role
     - skills/atm-bd-orchestration/scripts/sanity-close-vars
     - skills/atm-bd-orchestration/scripts/sanity-merge
     - skills/atm-bd-orchestration/scripts/sanity-run-history
@@ -160,7 +161,6 @@ artifacts:
     - skills/atm-bd-orchestration/scripts/tests/test_close_vars.py
     - skills/atm-bd-orchestration/scripts/tests/test_fix_round_scope.py
     - skills/atm-bd-orchestration/scripts/tests/test_handoff_contracts.py
-    - skills/atm-bd-orchestration/scripts/tests/test_importing_docs.py
     - skills/atm-bd-orchestration/scripts/tests/test_jev_client.py
     - skills/atm-bd-orchestration/scripts/tests/test_orchestrating_docs.py
     - skills/atm-bd-orchestration/scripts/tests/test_phase_config.py
