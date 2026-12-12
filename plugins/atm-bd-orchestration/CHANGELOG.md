@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.22.1] - 2026-12-11
+
+Requires atm-bd >= 0.25.2. 0.22.0 was published to TestPyPI only; 0.22.1 is the first PyPI release.
+
+### Changed
+- The package README is the profile page (an extension of atm-bd-lite that adds the sanity agent, the optional
+  parallax agent and the console) and ships inside the wheel.
+- Phase files are read through atm-bd's `load_phase_config`; the skills' own `phase_toml.py` is removed. A phase
+  file without `team` is refused; the `.atm.toml` `default_team` fallback is gone.
+
 ## [0.22.0] - 2026-12-11
 
 Requires atm-bd >= 0.25.0. Install with `uv tool install atm-bd --with atm-bd-orchestration`, then

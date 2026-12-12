@@ -53,7 +53,7 @@ def test_workflow_issue_bead_declares_parent():
 
 def test_versions_agree():
     version = str(manifest()["version"])
-    assert version == "0.22.0"
+    assert version == "0.22.1"
     assert json.loads((PKG / ".claude-plugin/plugin.json").read_text())["version"] == version
     assert f"## [{version}]" in (PKG / "CHANGELOG.md").read_text()
 
