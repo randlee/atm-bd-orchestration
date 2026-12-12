@@ -30,7 +30,7 @@ def step(bead_id: str, sprint_id: str, *, layer: int | None, branch: str, target
     value = Step(
         bead_id=bead_id, sprint=sprint_id, kind="dev", quick_fix=False, anchor=False,
         status=SprintState.OPEN, ready=False, assignee="dev", branch=branch, target=target,
-        worktree=f"/worktrees/{branch}", layer=layer,  # type: ignore[arg-type]
+        layer=layer,  # type: ignore[arg-type]
         difficulty="normal", tag=sprint_id,
         top_epic="atm-phase-bk", claimed_at=None, closed_at=None, title=bead_id,
         checked_bead=None, sprint_bead=None, qa_round=None, carry_forward=None,

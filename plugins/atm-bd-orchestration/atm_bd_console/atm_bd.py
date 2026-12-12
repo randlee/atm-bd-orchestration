@@ -59,7 +59,7 @@ SPRINT_KEY = "sprint"
 SPRINT_BEAD_KEY = "sprint_bead"
 SEVERITY_KEY = "severity"
 QUICK_FIX_KEY = "quick_fix"
-BRANCH_KEY, PR_TARGET_KEY, WORKTREE_KEY, LAYER_KEY, DIFFICULTY_KEY = "branch", "pr_target", "worktree", "layer", "difficulty"
+BRANCH_KEY, PR_TARGET_KEY, LAYER_KEY, DIFFICULTY_KEY = "branch", "pr_target", "layer", "difficulty"
 # Semantic source name -> production template variable. Dispatch code uses these names
 # so the template contract is defined here once, next to the template paths.
 DISPATCH_KEYS: Mapping[str, str] = {
@@ -414,11 +414,10 @@ def step(bead: Bead, parents: Mapping[str, Bead]) -> Result[Step]:
     container = parents.get(str(metadata.get(SPRINT_BEAD_KEY))) if metadata.get(SPRINT_BEAD_KEY) else None
     branch = metadata.get(BRANCH_KEY) or (container.metadata.get(BRANCH_KEY) if container else None)
     pr_target = metadata.get(PR_TARGET_KEY) or (container.metadata.get(PR_TARGET_KEY) if container else None)
-    worktree = metadata.get(WORKTREE_KEY) or (container.metadata.get(WORKTREE_KEY) if container else None)
     return Ok(Step(
         bead.id, metadata.get(SPRINT_KEY), kind, bool(metadata.get(QUICK_FIX_KEY)), ANCHOR_LABEL in bead.labels,
         bead.status, False, bead.assignee, branch, pr_target,
-        worktree, metadata.get(LAYER_KEY), metadata.get(DIFFICULTY_KEY),
+        metadata.get(LAYER_KEY), metadata.get(DIFFICULTY_KEY),
         short_id(top or bead.id, prefix), top, bead.claimed_at, bead.closed_at, bead.title,
         checked, sprint_bead, qa_round, carry, bead.close_reason, _severity(bead),
         *rows,
@@ -534,7 +533,7 @@ def dispatch_spec(ctx: DispatchContext, templates: Mapping[str, str]) -> Result[
         return Ok(DispatchSpec(template, values))
     # QA vars have one producer, the canonical resolver manual dispatch uses (close-vars.py --qa-assignment): the QA
     # bead's poured fields plus the current PR's head, base and number. The console adds the live URL and layer PRs.
-    resolved = qa_assignment(current, ctx.repo.primary_checkout, pr)
+    resolved = qa_assignment(current, ctx.repo.primary_checkout, pr, ctx.worktree_path)
     if isinstance(resolved, Err):
         return resolved
     qa_vars = dict(resolved.value)
@@ -547,8 +546,9 @@ CLOSE_FIELDS_SCRIPT = "atm-beads/scripts/close_fields.py"
 CLOSE_VARS_CONTRACT = "atm-bd-orchestration/templates/task-close-vars.j2"
 
 
-def qa_assignment(current: Step, repo_root: str, pr: PullRequest | None) -> Result[Mapping[str, Any]]:
-    """The canonical QA vars of one QA step, using its current PR and preserving typed refusals."""
+def qa_assignment(current: Step, repo_root: str, pr: PullRequest | None, worktree_path: str) -> Result[Mapping[str, Any]]:
+    """The canonical QA vars of one QA step, using its current PR and the worktree dispatch matched on its branch,
+    preserving typed refusals."""
     if current.qa_row is None or current.checked_row is None:
         return _missing(f"{current.checked_bead} (the checked bead of {current.bead_id}) in the bead read")
     try:
@@ -561,6 +561,7 @@ def qa_assignment(current: Step, repo_root: str, pr: PullRequest | None) -> Resu
         current_pr = None if pr is None else {
             "number": pr.number, "base": pr.base, "head": pr.head, "head_sha": pr.head_sha,
         }
-        return Ok(module.qa_assignment_vars(dict(current.qa_row), dict(current.checked_row), Path(repo_root), current_pr))
+        return Ok(module.qa_assignment_vars(dict(current.qa_row), dict(current.checked_row), Path(repo_root), current_pr,
+                                                  worktree_path=Path(worktree_path)))
     except module.CloseFieldsError as error:
         return Err(ConfigInvalid("config_invalid", f"{current.bead_id}: {error.code}", str(error), error.fix))

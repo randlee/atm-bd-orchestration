@@ -168,7 +168,6 @@ set) and metadata come from these required vars:
 | `layer` | planned position, 1 = bottom |
 | `branch` | `sprint/<phase>-<n>-<slug>` |
 | `pr_target` | planned: branch of its nearest `must_follow` prerequisite, the one it builds on, or the root's `integration_branch` when it has none; never a parallel sibling; a lower bound: the PR's actual base is it or a descendant of it |
-| `worktree` | `<worktree_base>/<branch>` |
 | `relation` | `root`, `must_follow` or `parallel_safe` |
 | `closure_type` | from the guidelines' closure types |
 | `target_boundary` | the one boundary the sprint closes |

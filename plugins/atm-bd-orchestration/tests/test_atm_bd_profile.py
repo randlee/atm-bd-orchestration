@@ -13,6 +13,16 @@ cli = pytest.importorskip("atm_bd.cli", reason="the atm-bd framework is not inst
 CONFIG = Path(".atm-bd/atm-bd-orchestration/config.yaml")
 
 
+@pytest.fixture(autouse=True)
+def beads_prefix(tmp_path_factory, monkeypatch):
+    """atm-bd install records `bd config get issue_prefix` as bead_prefix; a fake bd answers it."""
+    bin_dir = tmp_path_factory.mktemp("bin")
+    bd = bin_dir / "bd"
+    bd.write_text('#!/bin/sh\n[ "$1 $2 $3" = "config get issue_prefix" ] && { echo atm; exit 0; }\nexit 97\n')
+    bd.chmod(0o755)
+    monkeypatch.setenv("PATH", f"{bin_dir}:/usr/bin:/bin")
+
+
 def run_atm_bd(repo: Path, capsys) -> tuple[int, str]:
     rc = cli.main(["install", "atm-bd-orchestration", "--repo", str(repo)])
     return rc, capsys.readouterr().out

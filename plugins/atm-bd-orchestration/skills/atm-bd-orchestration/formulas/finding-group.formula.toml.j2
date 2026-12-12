@@ -21,7 +21,6 @@ required_variables:
   - stack
   - difficulty
   - branch
-  - worktree
   - pr_target
   - priority
   - edge_option
@@ -98,7 +97,6 @@ stack = "{{{ stack }}}"
 round = {{{ round }}}
 difficulty = "{{{ difficulty }}}"
 branch = "{{{ branch }}}"
-worktree = "{{{ worktree }}}"
 pr_target = "{{{ pr_target }}}"
 sprint_bead = "{{{ parent }}}"
 finding_ref = "{{{ finding_ref }}}"
@@ -151,7 +149,6 @@ max_sanity_rounds = {{{ max_sanity_rounds }}}
 dev_bead = "{{{ parent }}}.{{{ ref }}}-fix"
 difficulty = "{{{ difficulty }}}"
 branch = "{{{ branch }}}"
-worktree = "{{{ worktree }}}"
 pr_target = "{{{ pr_target }}}"
 
 [[steps]]
@@ -171,7 +168,6 @@ stack = "{{{ stack }}}"
 round = {{{ round }}}
 difficulty = "{{{ difficulty }}}"
 branch = "{{{ branch }}}"
-worktree = "{{{ worktree }}}"
 pr_target = "{{{ pr_target }}}"
 checked_bead = "{{{ parent }}}.{{{ ref }}}-fix"
 finding_ref = "{{{ finding_ref }}}"

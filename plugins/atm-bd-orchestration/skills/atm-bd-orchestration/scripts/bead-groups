@@ -51,8 +51,8 @@ reported as a missing bead.
 No poured bead gets an assignee: each carries `difficulty`, and the lead
 picks the agent at dispatch. Variables come from the target beads, the
 phase file `.atm-bd/phase-<p>.toml` (plan file, root) and the relations file.
-For a finding, the branch is `fix/<sprint>-<normalized finding ref>`, the
-worktree is beneath the configured `worktree_base`, and `pr_target` is the
+For a finding, the branch is `fix/<sprint>-<normalized finding ref>` (its worktree is the
+`git worktree list` entry on that branch, wherever it sits), and `pr_target` is the
 stack ledger's last layer branch, or its trunk when no layers exist.
 Requests and receipts are written to <repo>/.atm-bd/pour/.
 
@@ -90,7 +90,7 @@ SCHEMA = "atm-bd-orchestration/bead-groups/v1"
 SUCCESS, FAILED, USAGE, PROBLEMS = 0, 2, 3, 5
 from qa_reviewers import qa_capable_reviewer, qa_capable_reviewers
 
-SPRINT_KEYS = ("phase", "sprint", "stack", "layer", "difficulty", "branch", "worktree", "pr_target")
+SPRINT_KEYS = ("phase", "sprint", "stack", "layer", "difficulty", "branch", "pr_target")
 FINDING_FIELDS = ("ref", "severity", "reviewer", "title", "remedy")
 REF = re.compile(r"[a-z0-9]+(-[a-z0-9]+)*")
 
@@ -133,7 +133,6 @@ class Metadata(TypedDict, total=False):
     layer: int
     difficulty: str
     branch: str
-    worktree: str
     pr_target: str
     requirements: list[str]
     adrs: list[str]
@@ -222,7 +221,6 @@ class Compose(TypedDict, total=False):
     difficulty: str
     priority: int
     branch: str
-    worktree: str
     pr_target: str
     edge_option: str
     reviewers_round1: list[str]
@@ -485,7 +483,6 @@ class Run:
         stack_name = metadata_string(meta, "stack", bead)
         difficulty = metadata_string(meta, "difficulty", bead)
         branch = metadata_string(meta, "branch", bead)
-        worktree = metadata_string(meta, "worktree", bead)
         pr_target = metadata_string(meta, "pr_target", bead)
         plan = self.plan(phase)
         if sprint not in plan or plan[sprint][0] != bead:
@@ -496,7 +493,7 @@ class Run:
             priority = 2
         compose: Compose = {"parent": bead, "phase": phase, "sprint": sprint, "stack": stack_name,
                    "layer": meta.get("layer", 0), "difficulty": difficulty, "priority": priority,
-                   "branch": branch, "worktree": worktree, "pr_target": pr_target,
+                   "branch": branch, "pr_target": pr_target,
                    "edge_option": option, "reviewers_round1": list(self.config["reviewers_round1"]),
                    **self.close_compose(phase, str(container.get("title") or ""))}
         compose["ref"] = fmt(sidecar["ref"], {"vars": compose})
@@ -596,16 +593,7 @@ class Run:
                 # Layer records carry no difficulty, so the cut takes it from the finding or the sprint and the fix group carries all four keys together.
                 if not isinstance(finding_difficulty, str) or not finding_difficulty:
                     raise TargetError("BEAD_GROUPS_FINDINGS_INVALID", f"finding {ref} needs difficulty")
-                checkout = phase_config.get("code_checkout")
-                worktree_base = Path(self.config["worktree_base"])
-                if checkout:
-                    code_root = (self.repo / checkout).resolve()
-                    try:
-                        code_base = Path(repo_config.load(code_root)["worktree_base"])
-                    except repo_config.ConfigNotFound:
-                        code_base = Path(str(code_root) + "-worktrees")
-                    worktree_base = (code_root / code_base).resolve() if not code_base.is_absolute() else code_base
-                cut: Compose = {"branch": branch, "worktree": str(worktree_base / branch), "pr_target": pr_target,
+                cut: Compose = {"branch": branch, "pr_target": pr_target,
                        "difficulty": finding_difficulty}
                 if finding["severity"] != "blocking":
                     raise TargetError("BEAD_GROUPS_NOT_BLOCKING", f"finding {ref} is {finding['severity']}; only blocking findings are poured, file it as a finding bead")
@@ -637,8 +625,7 @@ class Run:
                 existing_cut: dict[str, str] = {key: value for key in cut
                                                 if isinstance((value := existing_metadata.get(key)), str)}
                 if all(existing_cut.get(key) for key in cut):
-                    compose.update(branch=existing_cut["branch"], worktree=existing_cut["worktree"],
-                                   pr_target=existing_cut["pr_target"])
+                    compose.update(branch=existing_cut["branch"], pr_target=existing_cut["pr_target"])
                 ref_value = compose_string(compose, "ref")
                 target_vars = {key: value for key, value in sidecar.get("defaults", {}).items()}
                 out.append({"kind": "finding", "id": f"{sprint}.{ref_value}", "formula": "finding-group", "option": option,

@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 bead_schema = importlib.import_module("bead_schema")
 
 
-FAMILY = {"branch": "sprint/bi-7", "worktree": "/work/bi-7", "pr_target": "main", "difficulty": "normal"}
+FAMILY = {"branch": "sprint/bi-7", "pr_target": "main", "difficulty": "normal"}
 ROLE = {"dev": "dev", "fix": "fix", "dev-sanity": "sanity", "qa": "qa"}
 
 
@@ -211,8 +211,9 @@ def test_reassignment_carries_optional_rebase_check_command(tmp_path, config_ext
         'phase = "x"\nteam = "phase-team"\nphase-lead = "lead"\n[plugin]\nprofile = "atm-bd-orchestration"\nroot = "p-phase-x"\n'
         '[plugin.templates]\ndev = "dev.xml.j2"\nfix = "fix.xml.j2"\n')
     bead = {"id": "p-x-1", "metadata": {"sprint": "x-1", "stack": "phase-x", "pr_target": "integrate/phase-x",
-                                         "branch": "sprint/x-1", "worktree": "/w/x-1"}}
+                                         "branch": "sprint/x-1"}}
     config = {"test_command": "t", "lint_command": "l", "policy_path": "p.md", "requirements_globs": [],
               "adr_globs": [], **config_extra}
-    _, values = close_fields.reassignment(tmp_path, "x", bead, config)
+    _, values = close_fields.reassignment(tmp_path, "x", bead, config, tmp_path / "w" / "x-1")
     assert values["rebase_check_command"] == expected
+    assert values["worktree_path"] == str(tmp_path / "w" / "x-1")

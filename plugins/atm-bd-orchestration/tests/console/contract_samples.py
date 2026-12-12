@@ -78,7 +78,7 @@ BEAD = Bead(
 )
 STEP = Step(
     "atm-bh-6.qa", "bh-6", "qa", True, True, SprintState.IN_PROGRESS, True, "quality-mgr", "sprint/bh-6-tick-rules",
-    "integrate/phase-bh", "/worktrees/sprint/bh-6-tick-rules", 6, "hard", "bh-6", "atm-phase-bh", EARLIER, NOW,
+    "integrate/phase-bh", 6, "hard", "bh-6", "atm-phase-bh", EARLIER, NOW,
     "QA bh-6", "atm-bh-6.fix", "atm-bh-6", 2, "atm-bh-6.fix",
 )
 SPRINT = Sprint(

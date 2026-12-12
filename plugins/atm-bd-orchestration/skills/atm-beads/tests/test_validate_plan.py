@@ -22,12 +22,12 @@ def container(bid: str) -> dict:
     return {"id": bid, "parent": "x-phase-t", "issue_type": "task", "status": "open", "labels": ["phase-t", "stage:sprint"],
             "acceptance_criteria": "- [ ] #1: done", "description": "Goal.\n\n## Deliverables\n1. the thing\n",
             "created_at": "2026-09-26T00:00:00Z",
-            "metadata": {"requirements": ["NONE"], "adrs": ["ADR-1"], "worktree": "wt", "branch": f"sprint/{bid}",
+            "metadata": {"requirements": ["NONE"], "adrs": ["ADR-1"], "branch": f"sprint/{bid}",
                          "pr_target": "integrate/phase-t", "difficulty": "normal"}}
 
 
 def close_fields(container_id: str, step: str) -> dict:
-    """The close fields a pour stamps on each step (close_fields.POURED, less branch/worktree/pr_target)."""
+    """The close fields a pour stamps on each step (close_fields.POURED, less branch/pr_target)."""
     group = f"{container_id}.group"
     fields = {"role": {"sanity": "sanity"}.get(step, step), "phase": "t", "sprint": container_id[2:],
               "sprint_bead": container_id, "stack": "phase-t", "stack_bead": "x-phase-t.stack", "base": "integrate/phase-t",
@@ -42,7 +42,7 @@ def poured(container_id: str, step: str, blocks: list[str]) -> dict:
     bead = {"id": f"{container_id}.group-{step}", "issue_type": "task", "status": "open", "labels": ["phase-t", f"stage:{stage}"],
             "created_at": "2026-09-26T00:00:00Z",
             "dependencies": [{"dependency_type": "parent-child", "id": container_id}] + [{"dependency_type": "blocks", "id": b} for b in blocks],
-            "metadata": {"difficulty": "normal", "branch": "sprint/test", "worktree": "wt", "pr_target": "integrate/phase-t",
+            "metadata": {"difficulty": "normal", "branch": "sprint/test", "pr_target": "integrate/phase-t",
                          **close_fields(container_id, step)}}
     if step == "sanity":
         bead["metadata"]["dev_bead"] = f"{container_id}.group-dev"
@@ -168,7 +168,6 @@ class ValidatePlan(Repo):
             "x-t-2.group-dev: missing blocks edge to x-t-1.group-sanity or x-t-1": (VALID, PLAN, "x-t-2.group-dev", lambda b: b.update(dependencies=[])),
             "x-t-1: requirements: ": (VALID, PLAN, "x-t-1", lambda b: b["metadata"].update(requirements=[])),
             "x-t-1: adrs: mixes NONE with ids": (VALID, PLAN, "x-t-1", lambda b: b["metadata"].update(adrs=["NONE", "ADR-1"])),
-            "x-t-1: worktree: ": (VALID, PLAN, "x-t-1", lambda b: b["metadata"].pop("worktree")),
             "x-t-1: description: ": (VALID, PLAN, "x-t-1", lambda b: b.update(description="none")),
             "x-t-1: difficulty: ": (VALID, PLAN, "x-t-1", lambda b: b["metadata"].update(difficulty="medium")),
             "x-t-1.group-sanity: missing blocks edge to its sprint x-t-1.group-dev": (VALID, PLAN, "x-t-1.group-sanity", lambda b: b.update(dependencies=[])),
@@ -241,7 +240,7 @@ class ValidatePlan(Repo):
         self.assertEqual((out.returncode, out.stdout), (0, "plan valid: 2 sprints\n"), out.stderr)
 
     def test_closed_sprint_and_sanity_are_not_schema_validated(self):
-        beads = broken("x-t-1", lambda bead: (bead.update(status="closed"), bead["metadata"].pop("worktree")))
+        beads = broken("x-t-1", lambda bead: (bead.update(status="closed"), bead["metadata"].pop("branch")))
         sanity = next(bead for bead in beads if bead["id"] == "x-t-1.group-sanity")
         sanity["status"] = "closed"
         sanity["metadata"].pop("branch")

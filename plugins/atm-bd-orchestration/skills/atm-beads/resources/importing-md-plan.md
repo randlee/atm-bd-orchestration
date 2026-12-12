@@ -141,7 +141,6 @@ Keep `<scratch>` outside the repository.
 | `adrs` | frontmatter `adrs`, plus every ADR the body relies on (`ADR-011`). Exactly `["NONE"]` only when the author says so |
 | `release_train` | frontmatter, when present |
 | `branch` | `sprint/<sprint>-<slug>`, with the slug taken from the doc's branch or file name |
-| `worktree` | `<worktree_base>/<branch>` |
 | `stack` | `phase-<x>`: the phase is one append-only stack |
 | `layer`, `pr_target` | `pr_target` is the branch of the sprint's nearest `must_follow` prerequisite, the one it builds on, or the phase's `integration_branch` when it has none; never a parallel sibling. Number the layers in the sprint table's order among sprints of the same dependency depth, and by sprint number within a row. `layer` is the plan's intent: layers really stack in completion order, and lead records the actual `layer` at link time |
 | sanity check bead | not imported: `bead-groups` pours `<id>.group-sanity`, `dev_bead` = `<id>.group-dev` |

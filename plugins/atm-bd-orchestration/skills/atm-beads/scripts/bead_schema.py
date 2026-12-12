@@ -100,7 +100,6 @@ class SprintMetadata(BaseModel):
     model_config = ConfigDict(extra="allow")
     requirements: IdList
     adrs: IdList
-    worktree: NonEmpty
     branch: NonEmpty
     pr_target: NonEmpty
     difficulty: Literal["hard", "normal", "fast"]
@@ -116,7 +115,6 @@ class SprintBead(Bead):
 class FamilyMetadata(BaseModel):
     model_config = ConfigDict(extra="allow")
     branch: NonEmpty
-    worktree: NonEmpty
     pr_target: NonEmpty
     difficulty: Literal["hard", "normal", "fast"]
 
@@ -131,7 +129,6 @@ class CloseFields(BaseModel):
     stack: NonEmpty
     stack_bead: NonEmpty
     branch: NonEmpty
-    worktree: NonEmpty
     pr_target: NonEmpty
     base: NonEmpty
     checked_bead: NonEmpty

@@ -7,7 +7,6 @@
   "layer": 2,
   "branch": "sprint/d-5-otlp-signal-model",
   "pr_target": "sprint/d-4-error-enums",
-  "worktree": "../demo-worktrees/sprint/d-5-otlp-signal-model",
   "relation": "must_follow",
   "closure_type": "boundary",
   "target_boundary": "example-otlp signal model",

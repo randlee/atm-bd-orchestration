@@ -13,7 +13,6 @@ required_variables:
   - layer
   - branch
   - pr_target
-  - worktree
   - relation
   - closure_type
   - target_boundary
@@ -49,7 +48,6 @@ defaults:
     "layer": {{ layer | tojson }},
     "branch": {{ branch | tojson }},
     "pr_target": {{ pr_target | tojson }},
-    "worktree": {{ worktree | tojson }},
     "relation": {{ relation | tojson }},
     "closure_type": {{ closure_type | tojson }},
     "target_boundary": {{ target_boundary | tojson }},

@@ -33,7 +33,7 @@ FIELDS: dict[str, str] = {
     "Member": "name presence presence_since agent_type model harness",
     "Task": "id agent state position assigned_at state_since description",
     "Bead": "id title status labels parent blocked_by assignee metadata created_at claimed_at closed_at close_reason raw_status",
-    "Step": "bead_id sprint kind quick_fix anchor status ready assignee branch target worktree layer difficulty tag "
+    "Step": "bead_id sprint kind quick_fix anchor status ready assignee branch target layer difficulty tag "
             "top_epic claimed_at closed_at title checked_bead sprint_bead qa_round carry_forward close_reason severity qa_row checked_row",
     "Sprint": "id title layer branch target stack depends_on closed findings status raw_status",
     "Phase": "root_id label title closed sprints steps step_errors",

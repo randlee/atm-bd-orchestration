@@ -67,7 +67,6 @@ class Step:
     assignee: str | None
     branch: str | None
     target: str | None
-    worktree: str | None
     layer: int | None
     difficulty: Literal["hard", "normal", "fast"] | None
     tag: str

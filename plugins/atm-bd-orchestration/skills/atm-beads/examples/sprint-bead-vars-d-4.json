@@ -7,7 +7,6 @@
   "layer": 1,
   "branch": "sprint/d-4-error-enums",
   "pr_target": "integrate/phase-d",
-  "worktree": "../demo-worktrees/sprint/d-4-error-enums",
   "relation": "root",
   "closure_type": "boundary",
   "target_boundary": "example-types error enums",
