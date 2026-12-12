@@ -297,9 +297,10 @@ No dev bead is dispatched until the plan passes review.
 2. Generate the initial phase diagram before review:
    `.claude/skills/sprint-review/scripts/sprint-review --root <root>`
    writes `<plans_dir>/phase-<x>/phase-<x>-dag.html`; the script never commits
-   or pushes. The phase plan branch `plan/phase-<x>` must contain the plan file
+   or pushes. The phase plan branch `plan/phase-<x>`, cut from the trunk, must contain the plan file
    `<plans_dir>/phase-<x>.jsonl`, the phase file `.atm-bd/phase-<x>.toml` and
-   that DAG, committed together and pushed by the planner, who opens its PR to the trunk. Do not open the
+   that DAG, committed together and pushed by the planner, who opens its PR to the trunk. After a plan
+   change, re-run `sprint-review` and commit the DAG with the plan file change, which updates the plan PR. Do not open the
    diagram unless `--view` was requested and Wyvern is available.
    Then run `.claude/skills/atm-bd-orchestration/scripts/validate-plan --phase <x>`
    from the repository root; its header lists what it checks. Exit 0 or stop.
