@@ -13,7 +13,7 @@ from pathlib import Path
 import subprocess
 import sys
 
-from sprint_index_common import load_phase_plan, parse_plan, phase_of_root, read_phase_text, validate_phase_config
+from sprint_index_common import load_phase_plan, load_published_phase_config, parse_plan, phase_of_root
 
 
 def check_artifact(repo: Path, root: str, expected_plan_path: Path) -> None:
@@ -24,12 +24,8 @@ def check_artifact(repo: Path, root: str, expected_plan_path: Path) -> None:
         if result.returncode:
             raise RuntimeError(result.stderr.strip() or f'git {args[0]} failed')
         return result.stdout
-    git('check-ref-format', '--branch', branch)
     ref = f'refs/remotes/origin/{branch}'
-    git('fetch', '--no-tags', 'origin', f'refs/heads/{branch}:{ref}')
-    phase_text = git('show', f'{ref}:.atm-bd/phase-{phase}.toml')
-    config = validate_phase_config(
-        repo, phase, read_phase_text(f'{ref}:.atm-bd/phase-{phase}.toml', phase, phase_text))
+    config = load_published_phase_config(repo, phase)
     if config['root'] != root:
         raise RuntimeError(f"--root {root}; the phase file names {config['root']}")
     try:

@@ -71,9 +71,6 @@ Requires atm-bd >= 0.25.0. Install with `uv tool install atm-bd --with atm-bd-or
 - Plan-hardening templates escape their CDATA payloads again (`reviewer_findings_json`, `previous_step_json`). Finding text containing `]]>` closed the CDATA block early, producing malformed XML or a truncated payload, and installing 0.19.16 had overwritten consumers' hand-escaped copies. Every CDATA interpolation in the package now uses `cdata_escape`, and a test fails on any that does not (#975).
 - `sprint-report` / `sprint-review` no longer counts a closed historical re-sanity bead (for example `group-sanity-r1`) as a second current gate. It failed with `expected one live sanity gate, found 2`; a second open gate is still reported (#974).
 
-### Added
-- Optional repository key `rebase_check_command` (registry, `--set`, `.claude/project/atm-bd-orchestration.yaml`; default `""`) for `dev-template` 3.18.0 and `fix-assignment` 3.19.0: the check a dev or fixer re-runs after the stack-top rebase. Empty, the step still names `cargo fmt --all --check` and per-crate `cargo clippy`, so Rust repositories see no change. Sanity-FAIL re-assignments (`close_fields.reassignment`) carry it too.
-
 ## [0.19.18] - 2026-11-11
 
 ### Fixed
