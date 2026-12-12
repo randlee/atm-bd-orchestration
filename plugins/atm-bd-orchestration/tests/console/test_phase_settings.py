@@ -24,8 +24,10 @@ def set_setting(root: Path, key: str, value: object, *, absent: bool = False) ->
     ) + "\n")
 
 
-@pytest.mark.parametrize("key", ("lead", *PHASE_TEMPLATES))
-@pytest.mark.parametrize("damage", ("absent", "empty", "whitespace", "non_string"))
+# An absent template path is not a launch error: the dispatch that needs it is held (test_atm_bd).
+@pytest.mark.parametrize(("key", "damage"), [(key, damage) for key in ("lead", *PHASE_TEMPLATES)
+                                             for damage in ("absent", "empty", "whitespace", "non_string")
+                                             if key == "lead" or damage != "absent"])
 def test_invalid_phase_setting_fails_launch_before_effects(phase_repo, monkeypatch, capsys, key, damage):
     values = {"absent": None, "empty": "", "whitespace": "  ", "non_string": 17}
     set_setting(phase_repo, key, values[damage], absent=damage == "absent")
@@ -91,14 +93,6 @@ def test_unrecognized_template_purposes_are_rejected(phase_repo, purpose):
     result = atm_bd.phase_file(str(phase_repo), "bh")
     assert isinstance(result, Err) and isinstance(result.error, ConfigInvalid)
     assert result.error.key == f"templates.{purpose}"
-
-
-def test_missing_templates_table_names_first_required_purpose(phase_repo):
-    path = phase_repo / ".atm-bd/phase-bh.toml"
-    path.write_text(path.read_text().split("[plugin.templates]")[0])
-    result = atm_bd.phase_file(str(phase_repo), "bh")
-    assert isinstance(result, Err) and isinstance(result.error, ConfigInvalid)
-    assert result.error.key == "templates.dev"
 
 
 def test_retired_dev_fix_template_purpose_is_optional(phase_repo):

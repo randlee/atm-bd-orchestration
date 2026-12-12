@@ -29,11 +29,12 @@ being changed except for the phase-settings update below.
 launches accept `--phase` and no longer accept `--as`. Neither environment
 identity nor repository YAML supplies a fallback lead.
 
-`PhaseFile.templates` maps exactly `dev`, `dev_fix`, `fix`, `sanity`, `qa`,
+`PhaseFile.templates` maps the set purposes among `dev`, `fix`, `sanity`, `qa`,
 `plan_review`, and `review` to existing repository-relative files within
-`.claude/skills/atm-bd-orchestration/templates/`. Missing or invalid lead and
-template values return `Err(ConfigInvalid)` naming `lead` or
-`templates.<purpose>` before launch effects.
+`.claude/skills/atm-bd-orchestration/templates/`. A missing or invalid lead, or
+an invalid set template, returns `Err(ConfigInvalid)` naming `lead` or
+`templates.<purpose>` before launch effects; a dispatch that needs an absent
+template is held, naming it and the phase file.
 
 `dispatch_spec(context, templates)` takes this validated mapping explicitly.
 The runner binds it to the existing one-argument `SpecFn`; the pure model's

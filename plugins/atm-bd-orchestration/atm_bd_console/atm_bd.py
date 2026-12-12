@@ -190,7 +190,8 @@ def _phase_templates(root: Path, raw: object) -> Result[Mapping[str, str]]:
     for purpose in sorted(templates.keys() - TEMPLATE_PURPOSES - RETIRED_TEMPLATE_PURPOSES):
         key = f"templates.{purpose}"
         return Err(ConfigInvalid("config_invalid", key, repr(templates[purpose]), f"remove unknown {key}; use {', '.join(TEMPLATE_PURPOSES)}"))
-    for purpose in TEMPLATE_PURPOSES:
+    # A path is checked only when set; a dispatch that needs an absent one is held (dispatch_spec).
+    for purpose in (purpose for purpose in TEMPLATE_PURPOSES if purpose in templates):
         key = f"templates.{purpose}"
         value = templates.get(purpose)
         fix = f"set {key} to an existing repository-relative file under {TEMPLATE_DIRECTORY}"
@@ -211,7 +212,7 @@ def _phase_templates(root: Path, raw: object) -> Result[Mapping[str, str]]:
             valid = False
         if not valid:
             return Err(ConfigInvalid("config_invalid", key, repr(value), fix))
-    return Ok({purpose: templates[purpose] for purpose in TEMPLATE_PURPOSES})
+    return Ok({purpose: templates[purpose] for purpose in TEMPLATE_PURPOSES if purpose in templates})
 
 
 def phase_file(repo_root: str, x: str) -> Result[PhaseFile]:
@@ -496,7 +497,8 @@ def dispatch_spec(ctx: DispatchContext, templates: Mapping[str, str]) -> Result[
     template = templates.get(current.kind)
     if not isinstance(template, str) or not template.strip():
         key = f"templates.{current.kind}"
-        return Err(ConfigInvalid("config_invalid", key, repr(template), f"set {key} in the phase TOML"))
+        path = Path(ctx.repo.primary_checkout) / PHASE_DIR / f"phase-{ctx.phase_id.rsplit('-phase-', 1)[-1]}.toml"
+        return Err(ConfigInvalid("config_invalid", key, repr(template), f"set {key.removeprefix('templates.')} under [plugin.templates] in {path}"))
     # Template vars are JSON: layer PRs go as their numbers, the form `gh pr view <n>` takes.
     layer_prs = [layer.number for layer in ctx.layer_prs]
     keys = DISPATCH_KEYS

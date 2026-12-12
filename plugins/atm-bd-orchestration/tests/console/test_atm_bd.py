@@ -995,3 +995,15 @@ def test_phase_file_template_invalid_value_stays_config_invalid(
 
 def test_phase_file_valid_templates_are_ok(repo: Path) -> None:
     assert isinstance(phase_file(str(repo), "bh"), Ok)
+
+
+def test_phase_file_starts_without_template_paths_and_the_dispatch_needing_one_is_held(repo: Path) -> None:
+    path = repo / ".atm-bd" / "phase-bh.toml"
+    text = path.read_text()
+    path.write_text(text[:text.index("[plugin.templates]")])
+    loaded = _ok(phase_file(str(repo), "bh"))
+    assert loaded.templates == {}
+    held = dispatch_spec(context(mapped(SANITY), PR), loaded.templates)
+    assert isinstance(held, Err) and isinstance(held.error, ConfigInvalid)
+    assert held.error.key == "templates.sanity"
+    assert held.error.fix == f"set sanity under [plugin.templates] in {Path(DISPATCH_REPO.primary_checkout) / '.atm-bd/phase-bh.toml'}"
