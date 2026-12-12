@@ -43,7 +43,7 @@ FIELDS: dict[str, str] = {
     "Worktree": "path branch head",
     "PullRequest": "number url head base head_sha ci failed_checks state raw_ci raw_state",
     "GhStatus": "mode ok error at truncated quota_remaining quota_limit quota_reset paused rate_limited poll_interval_s quota_threshold core_remaining core_limit core_reset graphql_remaining graphql_limit graphql_reset quota_at",
-    "RepoConfig": "bead_prefix sanity_member qa_member primary_checkout worktree_base lint_command policy_path "
+    "RepoConfig": "bead_prefix sanity_member qa_member primary_checkout lint_command policy_path "
                   "reviewers_round1 plans_dir",
     "Config": "phase lead team github interval_s dry_run no_fetch repo_root state_dir notification_sender github_poll_interval_s github_quota_threshold code_root github_repo stack_trunk stack_number stack_repo",
     "DispatchContext": "step sprint phase_id phase_title lead commit base worktree_path pr layer_prs repo",
@@ -149,7 +149,7 @@ def test_tick_context_contract_field_names_are_pinned() -> None:
         "id", "title", "layer", "branch", "target", "stack", "depends_on", "closed", "findings", "status", "raw_status",
     )
     assert tuple(field.name for field in fields(types.RepoConfig)) == (
-        "bead_prefix", "sanity_member", "qa_member", "primary_checkout", "worktree_base", "lint_command",
+        "bead_prefix", "sanity_member", "qa_member", "primary_checkout", "lint_command",
         "policy_path", "reviewers_round1", "plans_dir",
     )
     assert tuple(field.name for field in fields(types.Inputs)) == (

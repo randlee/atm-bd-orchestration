@@ -22,7 +22,7 @@ from atm_bd_console.result import Err, NotFound, Ok
 from atm_bd_console.types import GhStatus, Inputs, PullRequest, RemoteRef, RepoConfig, Sprint, State, Step
 
 NOW = datetime(2026, 10, 23, 19, 0, tzinfo=UTC)
-REPO = RepoConfig("atm", "dev-sanity", "quality-mgr", "/repo", "/worktrees", "just lint", "/policy", (), "/plans")
+REPO = RepoConfig("atm", "dev-sanity", "quality-mgr", "/repo", "just lint", "/policy", (), "/plans")
 STATE = State((), None, None, None, None, (), (), {})
 
 

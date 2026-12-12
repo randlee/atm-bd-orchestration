@@ -225,51 +225,91 @@ def test_bad_plan_rows_are_parse_failed(repo: Path, plan: str, source_suffix: st
     assert message in error.message
 
 
-def test_repo_config_on_the_real_file_is_ok_and_primary_checkout_is_repo_root() -> None:
+TEAM = "atm-dev"
+ROSTER = [{"name": "test-lead", "agent_type": "lead"}, {"name": "atm-sanity", "agent_type": "sanity"},
+          {"name": "quality-mgr", "agent_type": "qa"}]
+
+
+@pytest.fixture
+def roster(fake_bin):
+    """A fake `atm members --json` serving ROSTER, the source of the sanity and qa members."""
+    def serve(members: list[dict[str, str]]) -> None:
+        fake_bin.make("atm", f"cat <<'JSON'\n{json.dumps({'members': members})}\nJSON\n")
+    serve(ROSTER)
+    return serve
+
+
+def test_repo_config_on_the_real_file_is_ok_and_primary_checkout_is_repo_root(roster, fake_bin) -> None:
     # Plan-owner ruling (atm-bh-4): primary_checkout is the repo_root passed in, never read from the yaml.
-    assert repo_config(str(REPO)) == Ok(RepoConfig(
-        "atm", "atm-sanity", "quality-mgr", str(REPO), "../atm-core-worktrees", "just lint",
+    assert repo_config(str(REPO), TEAM) == Ok(RepoConfig(
+        "atm", "atm-sanity", "quality-mgr", str(REPO), "just lint",
         ".claude/project/quality-policy.md", REVIEWERS, "docs/plans",
     ))
+    assert ("atm", "members", "--team", TEAM, "--json") in fake_bin.argv()
 
 
-def test_repo_config_ignores_a_primary_checkout_key_in_the_file(repo: Path) -> None:
+def test_repo_config_ignores_a_primary_checkout_key_in_the_file(repo: Path, roster) -> None:
     config = repo / CONFIG
     config.write_text(config.read_text() + 'primary_checkout: "/elsewhere"\n')
-    result = repo_config(str(repo))
+    result = repo_config(str(repo), TEAM)
     assert isinstance(result, Ok)
     assert result.value.primary_checkout == str(repo)
 
 
-def test_repo_config_without_qa_member_is_not_found_naming_it(repo: Path) -> None:
+@pytest.mark.parametrize("role", ["sanity", "qa"])
+def test_repo_config_without_a_role_member_names_the_role_to_add(repo: Path, roster, role: str) -> None:
+    roster([m for m in ROSTER if m["agent_type"] != role])
+    error = _err(repo_config(str(repo), TEAM))
+    assert isinstance(error, NotFound)
+    assert error.what == f"ATM member with role {role} on team {TEAM}"
+    assert f"add a member with role {role}" in error.fix
+    assert "install" not in error.fix
+
+
+def test_repo_config_with_two_qa_members_is_config_invalid(repo: Path, roster) -> None:
+    roster([*ROSTER, {"name": "qa-two", "agent_type": "qa"}])
+    error = _err(repo_config(str(repo), TEAM))
+    assert isinstance(error, ConfigInvalid)
+    assert error.value == "quality-mgr, qa-two"
+
+
+def test_repo_config_without_bead_prefix_names_the_key_to_set(repo: Path, roster) -> None:
+    (repo / ".atm-bd" / "installed.toml").unlink()
+    error = _err(repo_config(str(repo), TEAM))
+    assert isinstance(error, NotFound)
+    assert error.fix == f"set bead_prefix under [atm-bd] in {repo / '.atm-bd' / 'installed.toml'} to the bd issue prefix"
+
+
+def test_repo_config_without_lint_command_names_the_key_to_set(repo: Path, roster) -> None:
     config = repo / CONFIG
     config.write_text("".join(line + "\n" for line in config.read_text().splitlines()
-                              if not line.startswith("qa_member:")))
-    error = _err(repo_config(str(repo)))
+                              if not line.startswith("lint_command:")))
+    error = _err(repo_config(str(repo), TEAM))
     assert isinstance(error, NotFound)
-    assert error.what == f"{config}: key qa_member"
+    assert error.what == f"{config}: key lint_command"
+    assert error.fix == f"set lint_command in {config}"
 
 
-def test_repo_config_reads_a_block_reviewer_list(repo: Path) -> None:
+def test_repo_config_reads_a_block_reviewer_list(repo: Path, roster) -> None:
     config = repo / CONFIG
     lines = [line for line in config.read_text().splitlines() if not line.startswith("reviewers_round1:")]
     config.write_text("\n".join([*lines, "reviewers_round1:", "  - req-qa", '  - "arch-qa"']) + "\n")
-    result = repo_config(str(repo))
+    result = repo_config(str(repo), TEAM)
     assert isinstance(result, Ok)
     assert result.value.reviewers_round1 == ("req-qa", "arch-qa")
 
 
-def test_repo_config_reviewers_not_a_list_is_config_invalid(repo: Path) -> None:
+def test_repo_config_reviewers_not_a_list_is_config_invalid(repo: Path, roster) -> None:
     config = repo / CONFIG
     lines = [line for line in config.read_text().splitlines() if not line.startswith("reviewers_round1:")]
     config.write_text("\n".join([*lines, 'reviewers_round1: "req-qa"']) + "\n")
-    error = _err(repo_config(str(repo)))
+    error = _err(repo_config(str(repo), TEAM))
     assert isinstance(error, ConfigInvalid)
     assert error.key == "reviewers_round1"
 
 
 def test_repo_config_missing_file_is_not_found(tmp_path: Path) -> None:
-    error = _err(repo_config(str(tmp_path)))
+    error = _err(repo_config(str(tmp_path), TEAM))
     assert isinstance(error, NotFound)
     assert error.what == str(tmp_path / CONFIG)
 
@@ -599,7 +639,7 @@ def test_phase_keeps_legacy_qa_step_when_checked_bead_is_not_loaded() -> None:
 # D4/D5: step mapping and dispatch_spec.
 TEMPLATES = Path(__file__).resolve().parents[4] / "plugins/atm-bd-orchestration/skills/atm-bd-orchestration/templates"
 NOW = datetime(2026, 10, 15, 4, 0, tzinfo=UTC)
-DISPATCH_REPO = RepoConfig("atm", "dev-sanity", "quality-mgr", "/repo", "/worktrees", "just lint", ".claude/project/quality-policy.md",
+DISPATCH_REPO = RepoConfig("atm", "dev-sanity", "quality-mgr", "/repo", "just lint", ".claude/project/quality-policy.md",
                   ("req-qa", "arch-qa"), "docs/plans")
 SPRINT = Sprint("atm-bh-5", "git and GitHub sources", 5, "sprint/bh-5-git-github-source", "sprint/bh-1-contract",
                 "phase-bh", ("atm-bh-1",), False, 2)

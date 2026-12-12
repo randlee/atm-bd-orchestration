@@ -187,7 +187,6 @@ class RepoConfig:
     sanity_member: str
     qa_member: str
     primary_checkout: str
-    worktree_base: str
     lint_command: str
     policy_path: str
     reviewers_round1: tuple[str, ...]

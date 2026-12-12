@@ -239,7 +239,7 @@ def test_non_utc_aware_datetime_is_written_as_utc_z() -> None:
 def test_tick_context_round_trip() -> None:
     sprint = PHASE.sprints[0]
     repo = RepoConfig(
-        "atm", TEST_SANITY_MEMBER, TEST_QA_MEMBER, "/repo", "/worktrees", "just lint", "/policy",
+        "atm", TEST_SANITY_MEMBER, TEST_QA_MEMBER, "/repo", "just lint", "/policy",
         (TEST_REVIEWER,), "/plans",
     )
     inputs = replace(INPUTS, lead=TEST_LEAD, repo=repo, phase=Ok(PHASE))

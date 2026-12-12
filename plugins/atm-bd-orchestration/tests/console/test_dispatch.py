@@ -25,7 +25,7 @@ from atm_bd_console.types import (
 )
 
 NOW = datetime(2026, 10, 14, 12, 0, tzinfo=UTC)
-REPO = RepoConfig("atm", "dev-sanity", "quality-mgr", "/repo", "/worktrees", "just lint", "/policy", (), "/plans")
+REPO = RepoConfig("atm", "dev-sanity", "quality-mgr", "/repo", "just lint", "/policy", (), "/plans")
 ROSTER = frozenset({"dev-sanity", "quality-mgr", "solar"})
 SPRINT = Sprint("atm-bh-6", "tick rules", 6, "sprint/bh-6", "sprint/bh-1", "phase-bh", (), False, 0)
 
@@ -231,7 +231,7 @@ def _context() -> DispatchContext:
         "/worktrees/bh-6", 6, "normal", "bh-6", "atm-bh-6", None, None, "QA bh-6", "atm-bh-6.dev", "atm-bh-6", 1, None,
     )
     sprint = Sprint("atm-bh-6", "tick rules", 6, "sprint/bh-6-tick", "integrate/phase-bh", "phase-bh", (), False, 0)
-    repo = RepoConfig("atm", "dev-sanity", "quality-mgr", "/repo", "/worktrees", "just lint", "/policy", ("req-qa",), "/plans")
+    repo = RepoConfig("atm", "dev-sanity", "quality-mgr", "/repo", "just lint", "/policy", ("req-qa",), "/plans")
     pr = PullRequest(12, "https://example.invalid/pull/12", "sprint/bh-6-tick", "integrate/phase-bh", "abc123", CiState.PASS, ())
     return DispatchContext(step, sprint, "bh", "console", "fenix", "abc123", "integrate/phase-bh", "/worktrees/bh-6", pr, (pr,), repo)
 

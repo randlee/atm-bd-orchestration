@@ -40,7 +40,7 @@ def required_worktree(candidate: Step) -> str:
     return candidate.worktree
 
 NOW = datetime(2026, 10, 14, 12, 0, tzinfo=UTC)
-REPO = RepoConfig("atm", "dev-sanity", "quality-mgr", "/repo", "/worktrees", "just lint", "/policy", (), "/plans")
+REPO = RepoConfig("atm", "dev-sanity", "quality-mgr", "/repo", "just lint", "/policy", (), "/plans")
 STATE = State((), None, None, None, None, (), (), {})
 FIXTURES = Path(__file__).parent / "fixtures" / "tick"
 

@@ -75,7 +75,7 @@ def test_json_nesting_counts_depth_not_siblings() -> None:
 
 
 def test_union_failure_keeps_the_inner_path() -> None:
-    repo = RepoConfig("atm", "dev-sanity", "quality-mgr", "/repo", "/worktrees", "just lint", "/policy", (), "/plans")
+    repo = RepoConfig("atm", "dev-sanity", "quality-mgr", "/repo", "just lint", "/policy", (), "/plans")
     sprint = Sprint("bh-6", "tick rules", 6, "sprint/bh-6", "integrate/phase-bh", "phase-bh", (), False, 0)
     inputs = Inputs(
         NOW, "fenix", repo, 60, Err(NotFound("not_found", "phase", "load it")), Ok(()), Ok(()), Ok(()),

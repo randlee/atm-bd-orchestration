@@ -74,10 +74,11 @@ DISPATCH_KEYS: Mapping[str, str] = {
 REPO_CONFIG_PATH = ".atm-bd/atm-bd-orchestration/config.yaml"
 # RepoConfig field -> key in the repository configuration file; primary_checkout is repo_root (per-machine path).
 REPO_KEYS = (
-    ("bead_prefix", "bead_prefix"), ("sanity_member", "dev_sanity_member"), ("qa_member", "qa_member"),
-    ("worktree_base", "worktree_base"), ("lint_command", "lint_command"),
-    ("policy_path", "policy_path"), ("reviewers_round1", "reviewers_round1"), ("plans_dir", "plans_dir"),
+    ("lint_command", "lint_command"), ("policy_path", "policy_path"), ("reviewers_round1", "reviewers_round1"),
+    ("plans_dir", "plans_dir"),
 )
+# The ATM roster role (agent type) each console role member is looked up by.
+ROLE_MEMBERS = (("sanity_member", "sanity"), ("qa_member", "qa"))
 
 
 def _missing(what: str) -> Err:
@@ -284,8 +285,9 @@ def _yaml_value(value: str) -> Any:
         return value.strip("'")
 
 
-def repo_config(repo_root: str) -> Result[RepoConfig]:
-    """`.atm-bd/atm-bd-orchestration/config.yaml`; a missing key is Err(NotFound) naming it.
+def repo_config(repo_root: str, team: str) -> Result[RepoConfig]:
+    """`.atm-bd/atm-bd-orchestration/config.yaml` plus atm-bd's shared values: `bead_prefix` from atm-bd's
+    repository config, the sanity and qa members from the ATM roster by role. Every refusal names what to set.
     primary_checkout is `repo_root`, never read from the file (plan-owner ruling on atm-bh-4)."""
     path = Path(repo_root) / REPO_CONFIG_PATH
     text = _read(path, "install atm-bd-orchestration into this repository")
@@ -295,7 +297,7 @@ def repo_config(repo_root: str) -> Result[RepoConfig]:
     fields: dict[str, Any] = {"primary_checkout": repo_root}
     for field, key in REPO_KEYS:
         if key not in values:
-            return Err(NotFound("not_found", f"{path}: key {key}", "re-run the atm-bd-orchestration installer"))
+            return Err(NotFound("not_found", f"{path}: key {key}", f"set {key} in {path}"))
         value = values[key]
         if key == "reviewers_round1":
             if not isinstance(value, list) or not all(isinstance(item, str) and item for item in value):
@@ -304,7 +306,35 @@ def repo_config(repo_root: str) -> Result[RepoConfig]:
         elif not isinstance(value, str) or not value:
             return Err(ConfigInvalid("config_invalid", key, repr(value), f"set {key} in {path} to a nonempty string"))
         fields[field] = value
+    shared = _atm_bd_shared(repo_root, team)
+    if isinstance(shared, Err):
+        return shared
+    fields.update(shared.value)
     return Ok(RepoConfig(**fields))
+
+
+def _atm_bd_shared(repo_root: str, team: str) -> Result[dict[str, str]]:
+    from atm_bd.cron_collect import members_with_role  # pyright: ignore[reportMissingTypeStubs]
+    from atm_bd.cron_errors import CronFailure  # pyright: ignore[reportMissingTypeStubs]
+    from atm_bd.repo_config import repo_config as atm_bd_repo_config  # pyright: ignore[reportMissingTypeStubs]
+
+    fields: dict[str, str] = {}
+    try:
+        fields["bead_prefix"] = str(atm_bd_repo_config(Path(repo_root)).bead_prefix)
+    except CronFailure as error:
+        installed = Path(repo_root) / ".atm-bd" / "installed.toml"
+        return Err(NotFound("not_found", f"{installed}: key bead_prefix ({error.message()})",
+                            f"set bead_prefix under [atm-bd] in {installed} to the bd issue prefix"))
+    for field, role in ROLE_MEMBERS:
+        try:
+            names = [str(name) for name in members_with_role(team, role)]
+        except CronFailure as error:
+            return Err(NotFound("not_found", f"ATM member with role {role} on team {team}", error.message()))
+        if len(names) != 1:
+            return Err(ConfigInvalid("config_invalid", f"role {role}", ", ".join(names),
+                                     f"keep exactly one ATM member with role {role} on team {team}"))
+        fields[field] = names[0]
+    return Ok(fields)
 
 
 def _top_epic(bead: Bead, parents: Mapping[str, Bead]) -> str | None:
