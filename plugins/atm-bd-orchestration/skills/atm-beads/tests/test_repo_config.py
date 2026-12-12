@@ -178,9 +178,8 @@ class DiscoveryTests(unittest.TestCase):
             with self.assertRaisesRegex(repo_config.DiscoveryError, f"2 roster members \\({names}\\)"):
                 repo_config.load(self.repo)[key]
 
-    def test_worktree_base_and_branch_pattern_found(self):
+    def test_branch_pattern_found(self):
         config = repo_config.load(self.repo)
-        self.assertEqual(config["worktree_base"], "../repo-worktrees")
         self.assertEqual(config["integration_branch_pattern"], "integrate/phase-{phase}")
 
     def test_a_file_value_wins_and_nothing_is_looked_up(self):

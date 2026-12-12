@@ -271,7 +271,7 @@ def test_not_reproducible_refuses_64_hex_resolved_base(world):
 def test_not_reproducible_uses_checked_worktree_and_its_head(world):
     checked = world.values["checked_bead"]
     world.beads[checked]["metadata"].update(
-        role="fix", branch="fix/fresh", worktree=str(world.root), commit="c" * 40
+        role="fix", branch="fix/fresh", commit="c" * 40
     )
     world.actual_branch = "fix/fresh"
     world.head = "c" * 40
@@ -285,7 +285,7 @@ def test_not_reproducible_uses_checked_worktree_and_its_head(world):
 def test_not_reproducible_refuses_missing_checked_commit_before_dispatch(world):
     checked = world.values["checked_bead"]
     world.beads[checked]["metadata"].update(
-        role="fix", branch=world.values["branch"], worktree=str(world.root)
+        role="fix", branch=world.values["branch"]
     )
     world.beads[checked]["metadata"].pop("commit", None)
 
@@ -306,8 +306,7 @@ def test_not_reproducible_refuses_missing_checked_commit_before_dispatch(world):
 def test_not_reproducible_refuses_mismatched_checked_checkout_before_dispatch(
         world, recorded_branch, selected_branch, recorded_head, selected_head):
     checked = world.values["checked_bead"]
-    world.beads[checked]["metadata"].update(role="fix", branch=recorded_branch, worktree=str(world.root),
-                                             commit=recorded_head)
+    world.beads[checked]["metadata"].update(role="fix", branch=recorded_branch, commit=recorded_head)
     world.actual_branch = selected_branch
     world.head = selected_head
     world.values.pop("commit")
@@ -322,16 +321,21 @@ def test_not_reproducible_refuses_mismatched_checked_checkout_before_dispatch(
     assert world.writes == []
 
 
-def test_not_reproducible_refuses_a_different_selected_worktree(world):
+@pytest.mark.parametrize(("listed_branch", "message"), [
+    ("{branch}", "is not the worktree of branch"),
+    ("fix/elsewhere", "no worktree for branch"),
+])
+def test_not_reproducible_refuses_a_reported_worktree_not_on_the_checked_branch(world, listed_branch, message):
     checked = world.values["checked_bead"]
-    world.beads[checked]["metadata"].update(role="fix", branch=world.values["branch"],
-                                             worktree=str(world.root / "other"))
+    world.beads[checked]["metadata"].update(role="fix", branch=world.values["branch"])
+    branch = listed_branch.format(branch=world.values["branch"])
+    world.worktrees = f"worktree {world.root / 'other'}\nbranch refs/heads/{branch}\n"
 
     result = world.run("fix", outcome="not_reproducible")
 
     assert result["err"]["code"] == "CHECKOUT.MISMATCH"
-    assert "selected worktree" in result["err"]["message"]
-    assert "bd update " + checked in result["err"]["fix"]
+    assert message in result["err"]["message"]
+    assert "sc-git-worktree" in result["err"]["fix"] or str(world.root / "other") in result["err"]["fix"]
     assert world.messages == []
     assert world.writes == []
 
@@ -986,10 +990,6 @@ def test_replay_after_every_committed_write_converges(tmp_path, monkeypatch, rol
             result = world.run(role)
         assert "ok" in result, (boundary, result)
         actual_beads, expected_beads = copy.deepcopy(world.beads), copy.deepcopy(baseline.beads)
-        actual_beads[world.values["checked_bead"]]["metadata"]["worktree"] = "<worktree>"
-        expected_beads[baseline.values["checked_bead"]]["metadata"]["worktree"] = "<worktree>"
-        actual_beads[world.values["qa_bead"]]["metadata"]["worktree"] = "<worktree>"
-        expected_beads[baseline.values["qa_bead"]]["metadata"]["worktree"] = "<worktree>"
         assert actual_beads == expected_beads
         for task in baseline.tasks:
             if role in ("dev", "fix") and task == world.values["sanity_bead"]:

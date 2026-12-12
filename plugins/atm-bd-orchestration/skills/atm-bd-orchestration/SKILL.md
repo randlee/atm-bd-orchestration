@@ -118,7 +118,6 @@ Only the legacy `templates.dev_fix` key is tolerated in addition to those six.
 | `dev_sanity_member` | the `dev-sanity` role (`.claude/skills/atm-beads/scripts/resolve-role sanity`); a team member, which may have no `.claude/agents/<name>.md` |
 | `qa_member` | `qa-bead.json.j2` (`qa_member`), a parallel quick fix's QA bead |
 | checked bead `metadata.sprint_bead` | required `sprint_bead` in `qa-bead.json.j2` for finding and quick-fix QA beads |
-| `worktree_base` | sprint bead `worktree` = `<worktree_base>/<branch>` |
 | `test_command` | `dev-template`, `fix-assignment` |
 | `lint_command` | `dev-template`, `fix-assignment`, `dev-sanity-template` |
 | `rebase_check_command` (optional, default `""`) | `dev-template`, `fix-assignment`: the cheap check re-run after the stack-top rebase (not a full lint); empty keeps `cargo fmt --all --check` and per-crate `cargo clippy` |

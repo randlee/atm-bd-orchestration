@@ -48,7 +48,6 @@ from atm_bd_console.types import Config, Inputs, RepoConfig, Snapshot, Sprint
 TEST_LEAD = "test-lead"
 TEST_SANITY_MEMBER = "test-sanity"
 TEST_QA_MEMBER = "test-qa"
-TEST_REVIEWER = "test-reviewer"
 ALLOW_EMPTY = {"stack_trunk", "stack_repo"}  # an unconfigured optional config block
 OPTIONAL_ADDITIONS = {"agent_type", "model", "harness", "qa_state", "close_reason", "severity", "qa_row", "checked_row", "assignee", "code_checkout", "stack_ledger",
                       "template", "core_remaining", "core_limit", "core_reset", "graphql_remaining", "graphql_limit",
@@ -239,12 +238,10 @@ def test_non_utc_aware_datetime_is_written_as_utc_z() -> None:
 def test_tick_context_round_trip() -> None:
     sprint = PHASE.sprints[0]
     repo = RepoConfig(
-        "atm", TEST_SANITY_MEMBER, TEST_QA_MEMBER, "/repo", "/worktrees", "just lint", "/policy",
-        (TEST_REVIEWER,), "/plans",
+        "atm", TEST_SANITY_MEMBER, TEST_QA_MEMBER, "/repo", "just lint",
     )
     inputs = replace(INPUTS, lead=TEST_LEAD, repo=repo, phase=Ok(PHASE))
     assert sprint.stack == "phase-bh"
-    assert repo.reviewers_round1 == (TEST_REVIEWER,)
     assert from_json(Sprint, to_json(sprint)) == Ok(sprint)
     assert from_json(Inputs, to_json(inputs)) == Ok(inputs)
 

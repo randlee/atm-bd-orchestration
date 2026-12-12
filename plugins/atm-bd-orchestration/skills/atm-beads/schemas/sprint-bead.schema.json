@@ -38,11 +38,6 @@
           "title": "Adrs",
           "type": "array"
         },
-        "worktree": {
-          "minLength": 1,
-          "title": "Worktree",
-          "type": "string"
-        },
         "branch": {
           "minLength": 1,
           "title": "Branch",
@@ -66,7 +61,6 @@
       "required": [
         "requirements",
         "adrs",
-        "worktree",
         "branch",
         "pr_target",
         "difficulty"

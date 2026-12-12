@@ -36,11 +36,12 @@ from atm_bd_console.types import (
 
 
 def required_worktree(candidate: Step) -> str:
-    assert candidate.worktree is not None
-    return candidate.worktree
+    """A listed worktree path for the candidate's branch: the console finds it by branch."""
+    assert candidate.branch is not None
+    return f"/worktrees/{candidate.branch}"
 
 NOW = datetime(2026, 10, 14, 12, 0, tzinfo=UTC)
-REPO = RepoConfig("atm", "dev-sanity", "quality-mgr", "/repo", "/worktrees", "just lint", "/policy", (), "/plans")
+REPO = RepoConfig("atm", "dev-sanity", "quality-mgr", "/repo", "just lint")
 STATE = State((), None, None, None, None, (), (), {})
 FIXTURES = Path(__file__).parent / "fixtures" / "tick"
 
@@ -61,7 +62,7 @@ PHASE_BH_SPRINTS = (
 def step(bead_id: str, sprint: str, **changes) -> Step:
     value = Step(
         bead_id=bead_id, sprint=sprint, kind="dev", quick_fix=False, anchor=False, status=SprintState.OPEN, ready=False,
-        assignee=None, branch=f"sprint/{sprint}", target="sprint/bh-1", worktree=f"/worktrees/{sprint}",
+        assignee=None, branch=f"sprint/{sprint}", target="sprint/bh-1",
         layer=1, difficulty="normal", tag=sprint, top_epic="atm-phase-bh", claimed_at=None,
         closed_at=None, title=bead_id, checked_bead=None, sprint_bead=None, qa_round=None, carry_forward=None,
     )
@@ -921,8 +922,7 @@ def test_all_input_and_step_errors_reach_snapshot_without_exception() -> None:
 
 
 def test_task_read_error_never_causes_duplicate_assignment() -> None:
-    candidate = step("qa", "atm-bh-1", kind="qa", ready=True, branch="sprint/bh-1",
-                     worktree="/worktrees/atm-bh-1")
+    candidate = step("qa", "atm-bh-1", kind="qa", ready=True, branch="sprint/bh-1")
     base = inputs(phase(candidate), tasks=Err(NotFound("not_found", "tasks", "retry")),
                   remotes=Ok((RemoteRef("sprint/bh-1", "sha"),)),
                   worktrees=Ok((Worktree("/worktrees/atm-bh-1", "sprint/bh-1", "sha"),)))
@@ -933,8 +933,7 @@ def test_task_read_error_never_causes_duplicate_assignment() -> None:
 
 def test_rejected_step_is_not_dispatched_even_if_source_retains_it() -> None:
     error = NotFound("not_found", "checked_bead", "repair metadata")
-    candidate = step("bad-qa", "atm-bh-1", kind="qa", ready=True, branch="sprint/bh-1",
-                     worktree="/worktrees/atm-bh-1")
+    candidate = step("bad-qa", "atm-bh-1", kind="qa", ready=True, branch="sprint/bh-1")
     value = phase(candidate, step_errors=((candidate.bead_id, error),))
     supplied = inputs(value, remotes=Ok((RemoteRef("sprint/bh-1", "sha"),)),
                       worktrees=Ok((Worktree("/worktrees/atm-bh-1", "sprint/bh-1", "sha"),)))
@@ -975,11 +974,11 @@ def test_not_ready_hold_is_visible_without_problem_or_notice() -> None:
 
 
 def test_held_section_is_one_not_ready_row_per_bead_and_no_gate_noise() -> None:
-    qa_one = step("qa-one", "atm-bh-1", kind="qa", ready=False, assignee=None, branch=None, worktree=None)
-    qa_two = step("qa-two", "atm-bh-1", kind="qa", ready=False, assignee=None, branch=None, worktree=None)
+    qa_one = step("qa-one", "atm-bh-1", kind="qa", ready=False, assignee=None, branch=None)
+    qa_two = step("qa-two", "atm-bh-1", kind="qa", ready=False, assignee=None, branch=None)
     sanity = step(
         "sanity", "atm-bh-1", kind="sanity", ready=False, status=SprintState.IN_PROGRESS, assignee="solar",
-        branch=None, worktree=None,
+        branch=None,
     )
     snapshot, actions, _ = tick(inputs(phase(qa_one, qa_two, sanity)), STATE, NOW, render)
 
@@ -992,7 +991,7 @@ def test_held_section_is_one_not_ready_row_per_bead_and_no_gate_noise() -> None:
 def test_open_fix_and_future_poured_sanity_and_qa_do_not_notify_missing_metadata() -> None:
     fix = step("atm-bh-1.fix", "atm-bh-1", kind="fix", ready=True, branch="fix/bh-1", assignee="solar")
     future = tuple(step(
-        f"{fix.bead_id}.{kind}", "atm-bh-1", kind=kind, ready=False, branch=None, worktree=None,
+        f"{fix.bead_id}.{kind}", "atm-bh-1", kind=kind, ready=False, branch=None,
         checked_bead=fix.bead_id, sprint_bead="atm-bh-1",
     ) for kind in ("sanity", "qa"))
     supplied = inputs(phase(fix, *future))
@@ -1012,7 +1011,7 @@ def test_open_fix_and_future_poured_sanity_and_qa_do_not_notify_missing_metadata
 
 @pytest.mark.parametrize("branch", (None, ""))
 def test_ready_step_without_branch_reports_one_meaningful_configuration_problem(branch: str | None) -> None:
-    candidate = step("qa", "atm-bh-1", kind="qa", ready=True, branch=branch, worktree=None)
+    candidate = step("qa", "atm-bh-1", kind="qa", ready=True, branch=branch)
     supplied = inputs(phase(candidate))
     snapshot, actions, state = tick(supplied, STATE, NOW, render)
     assert len(snapshot.sections[0].rows) == 2
@@ -1037,8 +1036,7 @@ def test_missing_worktree_keeps_conflict_details_without_duplicate_notices() -> 
     snapshot, actions, state = tick(supplied, STATE, NOW, render)
 
     conflict_text = "merge conflict with base: model.py, dispatch.py"
-    worktree_reason = ("no worktree for topic at /worktrees/atm-bh-1; "
-                       "create it with the sc-git-worktree skill (not `git worktree add`)")
+    worktree_reason = "no worktree for branch topic; create it with the sc-git-worktree skill"
     assert snapshot.sections[0].label == "Held"
     assert [row.reason for row in snapshot.sections[0].rows] == [worktree_reason, conflict_text]
     assert [problem.key for problem in snapshot.problems] == ["hold:qa", "conflict:topic"]
@@ -1046,7 +1044,7 @@ def test_missing_worktree_keeps_conflict_details_without_duplicate_notices() -> 
     assert snapshot.problems[1].text.startswith("qa (qa): merge check failed for topic against base: "
                                                 "`git merge-tree --write-tree origin/base origin/topic` reported a conflict in "
                                                 "model.py, dispatch.py")
-    assert "git -C /worktrees/atm-bh-1 merge origin/base" in snapshot.problems[1].text
+    assert "git -C <worktree> merge origin/base" in snapshot.problems[1].text
     assert [(action.kind, action.to) for action in actions] == [("batch", "solar")]
     assert actions[0].text.count("\n") == 2
 
@@ -1067,8 +1065,7 @@ def test_missing_worktree_keeps_conflict_details_without_duplicate_notices() -> 
 
 
 def test_conflict_problem_names_files_and_spec_error_is_snapshot_only() -> None:
-    candidate = step("qa", "atm-bh-1", kind="qa", ready=True, assignee=None, branch="sprint/bh-1",
-                     worktree="/worktrees/atm-bh-1")
+    candidate = step("qa", "atm-bh-1", kind="qa", ready=True, assignee=None, branch="sprint/bh-1")
     common = inputs(phase(candidate), lead="solar", remotes=Ok((RemoteRef("sprint/bh-1", "sha"),)),
                     worktrees=Ok((Worktree("/worktrees/atm-bh-1", "sprint/bh-1", "sha"),)))
     conflict = Merge("sprint/bh-1", "sprint/bh-1", MergeState.CONFLICT, ("model.py",), (), NOW)
@@ -1121,7 +1118,7 @@ def test_unpushed_branch_is_reported_once_as_unpushed_and_never_as_a_failed_merg
     assert [problem.key for problem in snapshot.problems] == ["hold:qa"]
     assert snapshot.problems[0].text == (
         "qa (qa) cannot be dispatched: branch not on origin: topic; "
-        "push it: `git -C /worktrees/atm-bh-1 push -u origin topic`")
+        "push it: `git -C /worktrees/topic push -u origin topic`")
     assert not any("merge check" in problem.text for problem in snapshot.problems)
     assert [(action.kind, action.to) for action in actions] == [("batch", "fenix")]
     _, actions, _ = tick(supplied, state, NOW + timedelta(minutes=5), render)

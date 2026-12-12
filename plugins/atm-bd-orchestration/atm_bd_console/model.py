@@ -7,7 +7,7 @@ from datetime import datetime, timedelta
 from rich.cells import cell_len
 
 from .agent_roles import agent_group
-from .dispatch import candidates, dispatch, sprint_of, verification_reason
+from .dispatch import branch_worktree, candidates, dispatch, sprint_of, verification_reason
 from .enums import FAILING_CI, CiState, MergeState, PrState, QaState, SprintState
 from .error_text import error_text
 from .icons import SPRINT_ICONS
@@ -530,6 +530,7 @@ def _problems(
             if problem.key.startswith(("missing_pr:", "pr_base_outside_stack:", "conflict:"))
         )
     by_branch = _branch_owners(phase)
+    worktrees = inputs.worktrees.value if isinstance(inputs.worktrees, Ok) else ()
     by_id = {step.bead_id: step for step in phase.steps}
     conflicts = {
         f"conflict:{merge.branch}": Problem(
@@ -538,7 +539,7 @@ def _problems(
             f"`git merge-tree --write-tree origin/{merge.target} origin/{merge.branch}` reported a conflict in "
             f"{', '.join(merge.files) or 'unlisted files'}"
             + (f" ({'; '.join(merge.messages)})" if merge.messages else "")
-            + f". Fix: `git -C {step.worktree or '<worktree>'} merge origin/{merge.target}`, resolve the conflicts, "
+            + f". Fix: `git -C {branch_worktree(merge.branch, worktrees) or '<worktree>'} merge origin/{merge.target}`, resolve the conflicts, "
             f"commit and push {merge.branch}.", now,
         )
         for merge in merges

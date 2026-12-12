@@ -24,10 +24,8 @@ def collisions(snapshot: Snapshot) -> tuple[tuple[str, str, str], ...]:
         step = steps.get(task.id)
         bead = beads.get(task.id)
         metadata = bead.metadata if bead else {}
-        path = (step.worktree if step else None) or metadata.get("worktree")
         branch = (step.branch if step else None) or metadata.get("branch")
-        if not path and isinstance(branch, str):
-            path = worktrees.get(branch)
+        path = worktrees.get(branch) if isinstance(branch, str) else None
         if not isinstance(path, str) or not path.strip() or path == "unknown":
             continue
         groups.setdefault(path, []).append((sprint.id, task.agent))

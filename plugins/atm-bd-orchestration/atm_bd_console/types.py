@@ -67,7 +67,6 @@ class Step:
     assignee: str | None
     branch: str | None
     target: str | None
-    worktree: str | None
     layer: int | None
     difficulty: Literal["hard", "normal", "fast"] | None
     tag: str
@@ -187,11 +186,7 @@ class RepoConfig:
     sanity_member: str
     qa_member: str
     primary_checkout: str
-    worktree_base: str
     lint_command: str
-    policy_path: str
-    reviewers_round1: tuple[str, ...]
-    plans_dir: str
 
 
 DEFAULT_NOTIFICATION_SENDER = "atm-bd@tool"

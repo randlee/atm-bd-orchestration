@@ -32,7 +32,6 @@ CONFIG = """\
 bead_prefix: myp
 dev_sanity_member: my-sanity
 qa_member: quality-mgr
-worktree_base: ../my-repo-worktrees
 integration_branch_pattern: integrate/phase-{phase}
 test_command: just test
 lint_command: just lint

@@ -172,7 +172,7 @@ remote:get-url) printf "https://github.com/example/repo.git\\n";;
 esac
 ''')
     fake_bin.make("atm", '''case "$1:$2" in
-members:--team) printf '{"members": []}';;
+members:--team) printf '{"members": [{"name": "atm-sanity", "agent_type": "sanity"}, {"name": "quality-mgr", "agent_type": "qa"}]}';;
 task:list) printf '[]';;
 task:events) printf '{"events": [], "handoffs": []}';;
 task:assign) exit 0;;

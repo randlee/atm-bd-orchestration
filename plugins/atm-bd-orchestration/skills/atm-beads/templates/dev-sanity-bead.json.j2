@@ -11,7 +11,6 @@ required_variables:
   - sprint
   - stack
   - branch
-  - worktree
   - pr_target
   - difficulty
   - qa_bead
@@ -56,7 +55,6 @@ defaults:
     "stack": {{ stack | tojson }},
     "dev_bead": {{ dev_bead | tojson }},
     "branch": {{ branch | tojson }},
-    "worktree": {{ worktree | tojson }},
     "pr_target": {{ pr_target | tojson }},
     "difficulty": {{ difficulty | tojson }}
   }

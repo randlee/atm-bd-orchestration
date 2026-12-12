@@ -225,51 +225,83 @@ def test_bad_plan_rows_are_parse_failed(repo: Path, plan: str, source_suffix: st
     assert message in error.message
 
 
-def test_repo_config_on_the_real_file_is_ok_and_primary_checkout_is_repo_root() -> None:
+TEAM = "atm-dev"
+ROSTER = [{"name": "test-lead", "agent_type": "lead"}, {"name": "atm-sanity", "agent_type": "sanity"},
+          {"name": "quality-mgr", "agent_type": "qa"}]
+
+
+@pytest.fixture
+def roster(fake_bin):
+    """A fake `atm members --json` serving ROSTER, the source of the sanity and qa members."""
+    def serve(members: list[dict[str, str]]) -> None:
+        fake_bin.make("atm", f"cat <<'JSON'\n{json.dumps({'members': members})}\nJSON\n")
+    serve(ROSTER)
+    return serve
+
+
+def test_repo_config_on_the_real_file_is_ok_and_primary_checkout_is_repo_root(roster, fake_bin) -> None:
     # Plan-owner ruling (atm-bh-4): primary_checkout is the repo_root passed in, never read from the yaml.
-    assert repo_config(str(REPO)) == Ok(RepoConfig(
-        "atm", "atm-sanity", "quality-mgr", str(REPO), "../atm-core-worktrees", "just lint",
-        ".claude/project/quality-policy.md", REVIEWERS, "docs/plans",
+    assert repo_config(str(REPO), TEAM) == Ok(RepoConfig(
+        "atm", "atm-sanity", "quality-mgr", str(REPO), "just lint",
     ))
+    assert ("atm", "members", "--team", TEAM, "--json") in fake_bin.argv()
 
 
-def test_repo_config_ignores_a_primary_checkout_key_in_the_file(repo: Path) -> None:
+def test_repo_config_ignores_a_primary_checkout_key_in_the_file(repo: Path, roster) -> None:
     config = repo / CONFIG
     config.write_text(config.read_text() + 'primary_checkout: "/elsewhere"\n')
-    result = repo_config(str(repo))
+    result = repo_config(str(repo), TEAM)
     assert isinstance(result, Ok)
     assert result.value.primary_checkout == str(repo)
 
 
-def test_repo_config_without_qa_member_is_not_found_naming_it(repo: Path) -> None:
+@pytest.mark.parametrize("role", ["sanity", "qa"])
+def test_repo_config_without_a_role_member_names_the_role_to_add(repo: Path, roster, role: str) -> None:
+    roster([m for m in ROSTER if m["agent_type"] != role])
+    error = _err(repo_config(str(repo), TEAM))
+    assert isinstance(error, NotFound)
+    assert error.what == f"ATM member with role {role} on team {TEAM}"
+    assert f"add a member with role {role}" in error.fix
+    assert "install" not in error.fix
+
+
+def test_repo_config_with_two_qa_members_is_config_invalid(repo: Path, roster) -> None:
+    roster([*ROSTER, {"name": "qa-two", "agent_type": "qa"}])
+    error = _err(repo_config(str(repo), TEAM))
+    assert isinstance(error, ConfigInvalid)
+    assert error.value == "quality-mgr, qa-two"
+
+
+def test_repo_config_without_bead_prefix_names_the_key_to_set(repo: Path, roster) -> None:
+    (repo / ".atm-bd" / "installed.toml").unlink()
+    error = _err(repo_config(str(repo), TEAM))
+    assert isinstance(error, NotFound)
+    assert error.fix == f"set bead_prefix under [atm-bd] in {repo / '.atm-bd' / 'installed.toml'} to the bd issue prefix"
+
+
+def test_repo_config_without_lint_command_starts_with_it_unset(repo: Path, roster) -> None:
+    # A fresh install has no lint_command; the console starts and only the sanity dispatch holds.
     config = repo / CONFIG
     config.write_text("".join(line + "\n" for line in config.read_text().splitlines()
-                              if not line.startswith("qa_member:")))
-    error = _err(repo_config(str(repo)))
-    assert isinstance(error, NotFound)
-    assert error.what == f"{config}: key qa_member"
+                              if not line.startswith("lint_command:")))
+    assert _ok(repo_config(str(repo), TEAM)).lint_command == ""
 
 
-def test_repo_config_reads_a_block_reviewer_list(repo: Path) -> None:
+def test_repo_config_starts_on_a_fresh_install_with_no_keys_set(repo: Path, roster) -> None:
+    (repo / CONFIG).write_text("")
+    assert _ok(repo_config(str(repo), TEAM)).lint_command == ""
+
+
+def test_repo_config_ignores_keys_only_the_skills_read(repo: Path, roster) -> None:
+    # The console checks only the keys it reads; policy_path, reviewers_round1 and plans_dir are the skills'.
     config = repo / CONFIG
-    lines = [line for line in config.read_text().splitlines() if not line.startswith("reviewers_round1:")]
-    config.write_text("\n".join([*lines, "reviewers_round1:", "  - req-qa", '  - "arch-qa"']) + "\n")
-    result = repo_config(str(repo))
-    assert isinstance(result, Ok)
-    assert result.value.reviewers_round1 == ("req-qa", "arch-qa")
-
-
-def test_repo_config_reviewers_not_a_list_is_config_invalid(repo: Path) -> None:
-    config = repo / CONFIG
-    lines = [line for line in config.read_text().splitlines() if not line.startswith("reviewers_round1:")]
-    config.write_text("\n".join([*lines, 'reviewers_round1: "req-qa"']) + "\n")
-    error = _err(repo_config(str(repo)))
-    assert isinstance(error, ConfigInvalid)
-    assert error.key == "reviewers_round1"
+    config.write_text("".join(line + "\n" for line in config.read_text().splitlines()
+                              if not line.startswith(("policy_path:", "reviewers_round1:", "plans_dir:"))))
+    assert isinstance(repo_config(str(repo), TEAM), Ok)
 
 
 def test_repo_config_missing_file_is_not_found(tmp_path: Path) -> None:
-    error = _err(repo_config(str(tmp_path)))
+    error = _err(repo_config(str(tmp_path), TEAM))
     assert isinstance(error, NotFound)
     assert error.what == str(tmp_path / CONFIG)
 
@@ -490,14 +522,13 @@ def test_step_maps_a_dev_bead_with_its_top_epic_and_tag() -> None:
     assert (result.value.branch, result.value.target, result.value.layer, result.value.difficulty) == ("b", "t", 4, "normal")
 
 
-def test_group_step_inherits_branch_target_and_worktree_from_sprint_container() -> None:
+def test_group_step_inherits_branch_and_target_from_sprint_container() -> None:
     container = _bead("atm-bq-1", "atm-phase-bq", ("stage:sprint",),
-                      {"branch": "sprint/bq-1", "pr_target": "integrate/phase-bq", "worktree": "/worktrees/bq-1"})
+                      {"branch": "sprint/bq-1", "pr_target": "integrate/phase-bq"})
     sanity = _bead("atm-bq-1.group-sanity", "atm-bq-1", ("stage:dev-sanity",),
                    {"dev_bead": "atm-bq-1.group-dev", "sprint_bead": "atm-bq-1"})
     mapped = _ok(step(sanity, {container.id: container}))
-    assert (mapped.branch, mapped.target, mapped.worktree) == (
-        "sprint/bq-1", "integrate/phase-bq", "/worktrees/bq-1")
+    assert (mapped.branch, mapped.target) == ("sprint/bq-1", "integrate/phase-bq")
 
 
 def test_closed_checked_bead_is_added_to_closed_show_batch() -> None:
@@ -599,8 +630,7 @@ def test_phase_keeps_legacy_qa_step_when_checked_bead_is_not_loaded() -> None:
 # D4/D5: step mapping and dispatch_spec.
 TEMPLATES = Path(__file__).resolve().parents[4] / "plugins/atm-bd-orchestration/skills/atm-bd-orchestration/templates"
 NOW = datetime(2026, 10, 15, 4, 0, tzinfo=UTC)
-DISPATCH_REPO = RepoConfig("atm", "dev-sanity", "quality-mgr", "/repo", "/worktrees", "just lint", ".claude/project/quality-policy.md",
-                  ("req-qa", "arch-qa"), "docs/plans")
+DISPATCH_REPO = RepoConfig("atm", "dev-sanity", "quality-mgr", "/repo", "just lint")
 SPRINT = Sprint("atm-bh-5", "git and GitHub sources", 5, "sprint/bh-5-git-github-source", "sprint/bh-1-contract",
                 "phase-bh", ("atm-bh-1",), False, 2)
 PR = PullRequest(148, "https://github.com/randlee/atm-bd-orchestration/pull/148", "fix/bh-5-qa-r1",
@@ -623,14 +653,19 @@ QA_BASE = "sprint/bh-10-textual-tabs"
 PR_URL = "https://github.com/randlee/atm-bd-orchestration/pull/148"
 
 
-def poured_qa(bead_id: str, checked: str, branch: str, worktree: str, **extra) -> dict:
+def poured_qa(bead_id: str, checked: str, branch: str, **extra) -> dict:
     """The metadata a pour stamps on a QA bead (close_fields.POURED, plus its planned layer, round and reviewers)."""
     return {"role": "qa", "phase": "bh", "sprint": "bh-5", "sprint_bead": "atm-bh-5", "stack": "phase-bh",
-            "stack_bead": "atm-phase-bh.stack", "branch": branch, "worktree": worktree, "pr_target": SPRINT.target,
+            "stack_bead": "atm-phase-bh.stack", "branch": branch, "pr_target": SPRINT.target,
             "base": QA_BASE, "checked_bead": checked, "checked_title": checked, "sanity_bead": f"{checked}-sanity",
             "qa_bead": bead_id, "phase_feature": "atm-bd-console", "lint_command": "just lint",
             "policy_path": ".claude/project/quality-policy.md", "max_sanity_rounds": 5, "layer": 7, "round": 1,
             "reviewers_round1": ["req-qa", "arch-qa"], **extra}
+
+
+def worktree_path(branch: str | None) -> str:
+    """The listed worktree dispatch matched on `branch`."""
+    return f"/worktrees/{branch}"
 
 
 # The checked beads record their close (commit, branch, PR); the QA beads are poured, and planned on layer 7 while
@@ -638,13 +673,13 @@ def poured_qa(bead_id: str, checked: str, branch: str, worktree: str, **extra) -
 DEV = bead("atm-bh-5.group-dev", "dev", "atm-bh-5", sprint="bh-5", sprint_bead="atm-bh-5", layer=5, role="dev",
            commit=COMMIT, branch=SPRINT.branch, pr_number=148, pr_url=PR_URL)
 SANITY = bead("atm-bh-5.group-sanity", "dev-sanity", "atm-bh-5", dev_bead="atm-bh-5.group-dev",
-              branch=SPRINT.branch, worktree="/worktrees/sprint/bh-5-git-github-source")
+              branch=SPRINT.branch)
 SPRINT_QA = bead("atm-bh-5.group-qa", "qa", "atm-bh-5", **poured_qa(
-    "atm-bh-5.group-qa", DEV.id, SPRINT.branch, "/worktrees/sprint/bh-5-git-github-source"))
+    "atm-bh-5.group-qa", DEV.id, SPRINT.branch))
 FIX = bead("atm-bh-5.qa1-f1-r1-fix", "fix", "atm-bh-5", round=1, sprint_bead="atm-bh-5", finding_ref="qa1-f1",
            role="fix", commit=COMMIT, branch="fix/bh-5-qa-r1", pr_number=148, pr_url=PR_URL)
 FIX_QA = bead("atm-bh-5.qa1-f1-r1-qa", "qa", "atm-bh-5", **poured_qa(
-    "atm-bh-5.qa1-f1-r1-qa", FIX.id, "fix/bh-5-qa-r1", "/worktrees/fix/bh-5-qa-r1", round=2))
+    "atm-bh-5.qa1-f1-r1-qa", FIX.id, "fix/bh-5-qa-r1", round=2))
 PARENTS = {item.id: item for item in (ROOT, CONTAINER, DEV, SANITY, SPRINT_QA, FIX, FIX_QA)}
 
 
@@ -656,7 +691,7 @@ def mapped(value: Bead) -> Step:
 
 def context(value: Step, pr: PullRequest | None) -> DispatchContext:
     return DispatchContext(value, SPRINT, "atm-phase-bh", "atm-bd-console", "fenix", COMMIT,
-                           pr.base if pr else value.target or SPRINT.target, value.worktree or "", pr, LAYER_PRS, DISPATCH_REPO)
+                           pr.base if pr else value.target or SPRINT.target, worktree_path(value.branch), pr, LAYER_PRS, DISPATCH_REPO)
 
 
 def expected(kind: str, pr: PullRequest | None) -> tuple[str, dict]:
@@ -665,7 +700,7 @@ def expected(kind: str, pr: PullRequest | None) -> tuple[str, dict]:
     if kind == "sanity":
         return "dev-sanity-template.xml.j2", {
             "task_id": "atm-bh-5.group-sanity", "checked_bead": "atm-bh-5.group-dev", "sprint": "",
-            "worktree_path": "/worktrees/sprint/bh-5-git-github-source", "branch": SPRINT.branch, "commit": COMMIT,
+            "worktree_path": worktree_path(SPRINT.branch), "branch": SPRINT.branch, "commit": COMMIT,
             "base": base, **pr_fields, "primary_checkout": "/repo", "lint_command": "just lint", "layer_prs": [140],
         }
     # The canonical resolver uses the current PR's base and head SHA; the console adds its URL and layer PRs.
@@ -677,7 +712,7 @@ def expected(kind: str, pr: PullRequest | None) -> tuple[str, dict]:
         "sanity_task_id": meta["sanity_bead"], "phase": "bh", "phase_feature": "atm-bd-console", "sprint": "bh-5",
         "sprint_bead": "atm-bh-5", "stack": "phase-bh", "layer": 7, "round": meta["round"],
         "base": pr.base if pr else "",
-        "worktree_path": meta["worktree"], "policy_path": ".claude/project/quality-policy.md",
+        "worktree_path": worktree_path(meta["branch"]), "policy_path": ".claude/project/quality-policy.md",
         "reviewers_round1": ["req-qa", "arch-qa"], "commit": pr.head_sha if pr else "",
         "branch": checked.metadata["branch"],
         "pr_number": "148", "carry_forward": FIX.id if kind == "fix_qa" else "", "pr_url": PR_URL, "layer_prs": [140],
@@ -918,6 +953,15 @@ def test_unsupported_kind_is_config_invalid_not_a_missing_value(kind: str) -> No
     result = dispatch_spec(context(replace(mapped(SANITY), kind=kind), PR), PHASE_TEMPLATES)
     assert isinstance(result, Err) and isinstance(result.error, ConfigInvalid)
     assert (result.error.key, result.error.value) == ("atm-bh-5.group-sanity.kind", kind)
+
+
+def test_sanity_dispatch_without_lint_command_is_held_naming_the_config() -> None:
+    unset = replace(context(mapped(SANITY), PR), repo=replace(DISPATCH_REPO, lint_command=""))
+    templates = {**PHASE_TEMPLATES, "sanity": ".claude/skills/atm-bd-orchestration/templates/custom-sanity.xml.j2"}
+    result = dispatch_spec(unset, templates)
+    assert isinstance(result, Err) and isinstance(result.error, ConfigInvalid)
+    config = Path(DISPATCH_REPO.primary_checkout) / ".atm-bd/atm-bd-orchestration/config.yaml"
+    assert (result.error.key, result.error.fix) == ("atm-bh-5.group-sanity: lint_command", f"set lint_command in {config}")
 
 
 def test_group_suffix_names_only_poured_group_beads() -> None:

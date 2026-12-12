@@ -9,6 +9,7 @@ host paths, projected onto the role's fields in `task-close-vars.j2`. It reads n
 from __future__ import annotations
 
 from pathlib import Path
+import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -20,7 +21,7 @@ CONTRACT = Path(__file__).resolve().parents[2] / "atm-bd-orchestration" / "templ
 # An important or minor finding is fixed under the fix template; the lead stamps its close fields at dispatch.
 ROLE_BY_STAGE = {"stage:dev": "dev", "stage:fix": "fix", "stage:finding": "fix", "stage:dev-sanity": "sanity", "stage:qa": "qa"}
 # Stamped at pour on every open stage bead; bead_schema.CloseMetadata enforces them.
-POURED = ("role", "phase", "sprint", "sprint_bead", "stack", "stack_bead", "branch", "worktree", "pr_target", "base",
+POURED = ("role", "phase", "sprint", "sprint_bead", "stack", "stack_bead", "branch", "pr_target", "base",
           "checked_bead", "checked_title", "sanity_bead", "qa_bead", "phase_feature", "lint_command", "policy_path",
           "max_sanity_rounds")
 # A QA bead's reviewers_round1 is planned on that bead (bead_schema.QaMetadata); a sanity close takes it from its qa_bead.
@@ -32,12 +33,13 @@ def is_fix_bead(bead: dict) -> bool:
     return (bead.get("metadata") or {}).get("role") == "fix" or "stage:fix" in (bead.get("labels") or [])
 
 
-def reassignment(root: Path, phase: str, bead: dict, config: dict) -> tuple[Path, dict]:
+def reassignment(root: Path, phase: str, bead: dict, config: dict, worktree_path: Path) -> tuple[Path, dict]:
+    """The re-dispatch of `bead`; `worktree_path` is its branch's worktree, verified by the caller."""
     meta = bead.get("metadata") or {}
     phase_config = sprint_index_common.read_phase_file(root / ".atm-bd" / f"phase-{phase}.toml")
     template = root / phase_config["templates"]["fix" if is_fix_bead(bead) else "dev"]
     values = {name: meta[name] for name in ("sprint", "stack", "pr_target", "branch")}
-    values.update(task_id=bead["id"], worktree_path=meta["worktree"], phase_root=phase_config["root"],
+    values.update(task_id=bead["id"], worktree_path=str(worktree_path), phase_root=phase_config["root"],
                   primary_checkout=str(root))
     values.update({name: config[name] for name in ("test_command", "lint_command", "policy_path",
                                                     "requirements_globs", "adr_globs")})
@@ -54,16 +56,40 @@ class CloseFieldsError(ValueError):
         return {"code": self.code, "message": str(self), "fix": self.fix}
 
 
+def branch_worktree(porcelain: str, branch: str, reported: str | None = None) -> Path:
+    """The `git worktree list --porcelain` entry whose branch is `branch`, wherever it sits on disk (D-ORCH-4).
+    With `reported` (the path a closing agent names), that path must be the entry."""
+    path = None
+    for line in porcelain.splitlines():
+        if line.startswith("worktree "):
+            path = Path(line.removeprefix("worktree "))
+        elif line == f"branch refs/heads/{branch}" and path is not None:
+            if reported is not None and Path(reported).resolve() != path.resolve():
+                raise CloseFieldsError("WORKTREE.MISMATCH", f"worktree_path {reported} is not the worktree of branch {branch} ({path})",
+                                       f"Report worktree_path {path}, the worktree that has {branch} checked out.")
+            return path
+    raise CloseFieldsError("WORKTREE.NOT_FOUND", f"no worktree for branch {branch}",
+                           f"create it with the sc-git-worktree skill")
+
+
+def worktree(repo: Path, branch: str, reported: str | None = None) -> Path:
+    """branch_worktree over `git worktree list --porcelain` run in `repo`."""
+    listed = subprocess.run(["git", "-C", str(repo), "worktree", "list", "--porcelain"], capture_output=True, text=True)
+    if listed.returncode:
+        raise CloseFieldsError("WORKTREE.LIST_FAILED", listed.stderr.strip(), f"Run `git -C {repo} worktree list` and repair the repository.")
+    return branch_worktree(listed.stdout, branch, reported)
+
+
 def contract() -> dict:
     return yaml.safe_load(CONTRACT.read_text(encoding="utf-8").split("---", 2)[1])
 
 
 def stamp(*, role: str, phase: str, sprint: str, sprint_bead: str, stack: str, stack_bead: str, branch: str,
-          worktree: str, pr_target: str, checked_bead: str, checked_title: str, sanity_bead: str, qa_bead: str,
+          pr_target: str, checked_bead: str, checked_title: str, sanity_bead: str, qa_bead: str,
           phase_feature: str, config: dict) -> dict:
     """The POURED metadata of one bead; `config` is the repository configuration (repo_config.load)."""
     return {"role": role, "phase": phase, "sprint": sprint, "sprint_bead": sprint_bead, "stack": stack,
-            "stack_bead": stack_bead, "branch": branch, "worktree": worktree, "pr_target": pr_target, "base": pr_target,
+            "stack_bead": stack_bead, "branch": branch, "pr_target": pr_target, "base": pr_target,
             "checked_bead": checked_bead, "checked_title": checked_title, "sanity_bead": sanity_bead, "qa_bead": qa_bead,
             "phase_feature": phase_feature, "lint_command": config["lint_command"], "policy_path": config["policy_path"],
             "max_sanity_rounds": config["max_sanity_rounds"]}
@@ -78,10 +104,12 @@ def role_of(row: dict) -> str:
     return ROLE_BY_STAGE[stages[0]]
 
 
-def close_vars(row: dict, repo: Path, primary: Path | None = None) -> tuple[str, dict, list[str]]:
+def close_vars(row: dict, repo: Path, primary: Path | None = None,
+               worktree_path: Path | None = None) -> tuple[str, dict, list[str]]:
     """(role, vars, fields the closing agent still supplies) for one bead; refuses a bead missing a poured field.
 
-    With `primary` (the primary checkout), a relative worktree resolves against it and must exist (#1026)."""
+    worktree_path is the worktree of the bead's branch: the caller's verified path, else listed from `primary`
+    (the primary checkout) or `repo`."""
     role = role_of(row)
     metadata = row.get("metadata") or {}
     missing = [name for name in POURED if metadata.get(name) in (None, "", [])]
@@ -92,16 +120,11 @@ def close_vars(row: dict, repo: Path, primary: Path | None = None) -> tuple[str,
     if metadata["role"] != role:
         raise CloseFieldsError("CLOSE_VARS.ROLE_MISMATCH", f"{row['id']}: metadata.role {metadata['role']!r} but its stage is {role}",
                                f"Correct metadata.role on {row['id']} to {role!r}.")
-    worktree = Path(metadata["worktree"])
-    if primary is not None:
-        worktree = (primary / worktree).resolve()
-        if not worktree.is_dir():
-            raise CloseFieldsError("CLOSE_VARS.WORKTREE_MISSING", f"{row['id']}: worktree {worktree} does not exist",
-                                   f"Create the worktree, or correct metadata.worktree on {row['id']} (relative to {primary}).")
-    available = {**{name: metadata[name] for name in POURED if name not in ("role", "worktree")},
+    found = worktree_path or worktree(primary or repo, metadata["branch"])
+    available = {**{name: metadata[name] for name in POURED if name != "role"},
                  "task_id": row["id"], "dev_task_id": metadata["checked_bead"], "sanity_task_id": metadata["sanity_bead"],
                  "qa_task_id": metadata["qa_bead"], "primary_checkout": str(repo),
-                 "worktree_path": str(worktree if worktree.is_absolute() else (repo / worktree).resolve())}
+                 "worktree_path": str(found)}
     terms = contract()
     required = terms["required_variables_by_role"][role]
     values = {name: available[name] for name in required if name in available}
@@ -114,13 +137,13 @@ RECORDED = ("branch", "pr_number")
 
 
 def qa_assignment_vars(qa_row: dict, checked_row: dict, repo: Path, current_pr: dict | None = None,
-                       primary: Path | None = None) -> dict:
+                       primary: Path | None = None, worktree_path: Path | None = None) -> dict:
     """The `templates.qa` vars of one QA bead, using its currently observed PR head and base.
 
     The checked bead identifies the PR number and expected branch. The current PR supplies its head SHA and base ref;
     first-close values may be stale after a rebase. A value the QA bead also holds must agree with the checked bead.
     """
-    role, values, _ = close_vars(qa_row, repo, primary)
+    role, values, _ = close_vars(qa_row, repo, primary, worktree_path)
     if role != "qa":
         raise CloseFieldsError("ASSIGN_VARS.NOT_QA", f"{qa_row['id']} is a {role} bead",
                                "Pass the QA bead; only QA assignments are built here.")

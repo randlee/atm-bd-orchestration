@@ -86,7 +86,7 @@ def _step(number: int) -> Step:
     return Step(
         bead_id=f"atm-bk-{number}", sprint=f"atm-bk-{number}", kind="dev", quick_fix=False, anchor=False,
         status=SprintState.IN_PROGRESS, ready=False, assignee="dev", branch=f"sprint/bk-{number}",
-        target=TRUNK if number == 1 else f"sprint/bk-{number - 1}", worktree=f"/worktrees/sprint/bk-{number}",
+        target=TRUNK if number == 1 else f"sprint/bk-{number - 1}",
         layer=number, difficulty="normal", tag=f"bk-{number}", top_epic=PHASE_FILE.root_id, claimed_at=None,
         closed_at=None, title=f"bk-{number}", checked_bead=None, sprint_bead=None, qa_round=None, carry_forward=None,
     )

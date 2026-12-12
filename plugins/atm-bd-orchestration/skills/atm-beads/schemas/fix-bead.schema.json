@@ -27,11 +27,6 @@
           "title": "Branch",
           "type": "string"
         },
-        "worktree": {
-          "minLength": 1,
-          "title": "Worktree",
-          "type": "string"
-        },
         "pr_target": {
           "minLength": 1,
           "title": "Pr Target",
@@ -69,7 +64,6 @@
       },
       "required": [
         "branch",
-        "worktree",
         "pr_target",
         "difficulty",
         "finding_ref",

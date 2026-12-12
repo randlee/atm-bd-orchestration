@@ -145,7 +145,24 @@ class Runtime:
             raise Failure("SANITY_CLOSE.DATA", f"invalid JSON from {command}: {error}", command=command) from error
 
     def check_base(self, worktree, base, commit):
-        command = ["git", "-C", str(worktree), "merge-base", "--is-ancestor", base, commit]
+        result, command = self.git(worktree, "merge-base", "--is-ancestor", base, commit)
+        if result.returncode == 1:
+            raise Failure("SANITY_CLOSE.BASE", f"base {base} is not an ancestor of checked commit {commit}; restart the review with the assigned base", "sanity", command)
+        if result.returncode:
+            raise Failure("SANITY_CLOSE.COMMAND", (result.stderr or result.stdout).strip(), command=command)
+
+    def branch_worktree(self, branch, reported):
+        """The reported worktree_path, verified as the `git worktree list` entry on `branch` (D-ORCH-4)."""
+        result, command = self.git(self.root, "worktree", "list", "--porcelain")
+        if result.returncode:
+            raise Failure("SANITY_CLOSE.COMMAND", (result.stderr or result.stdout).strip(), command=command)
+        try:
+            return close_fields.branch_worktree(result.stdout, branch, reported)
+        except close_fields.CloseFieldsError as error:
+            raise Failure("SANITY_CLOSE.WORKTREE", f"{error}; {error.fix}", "sanity") from error
+
+    def git(self, directory, *argv):
+        command = ["git", "-C", str(directory), *argv]
         remaining = self.deadline - self.clock()
         if remaining <= 0:
             raise Failure("SANITY_CLOSE.COMMAND", "hook work budget exhausted; retry the close", command=command)
@@ -154,10 +171,7 @@ class Runtime:
                                  capture_output=True, timeout=remaining)
         except (OSError, subprocess.TimeoutExpired) as error:
             raise Failure("SANITY_CLOSE.COMMAND", str(error), command=command) from error
-        if result.returncode == 1:
-            raise Failure("SANITY_CLOSE.BASE", f"base {base} is not an ancestor of checked commit {commit}; restart the review with the assigned base", "sanity", command)
-        if result.returncode:
-            raise Failure("SANITY_CLOSE.COMMAND", (result.stderr or result.stdout).strip(), command=command)
+        return result, command
 
     def cache(self):
         if self.beads is None:
@@ -324,9 +338,10 @@ def prepare(runtime, sanity):
     base = values.get("base")
     if not isinstance(base, str) or not re.fullmatch(r"[0-9a-fA-F]{40}", base):
         raise Failure("SANITY_CLOSE.BASE", "base must be the full 40-hex SHA from the sanity assignment; ask the dispatcher to repair a branch-name base, then copy the corrected SHA into the selected result", "sanity")
-    worktree = (dev.get("metadata") or {}).get("worktree")
-    require(isinstance(worktree, str) and bool(worktree), "checked_bead.metadata.worktree", "required to verify base ancestry", "phase-lead")
-    runtime.check_base((runtime.root / worktree).resolve(), base, commit)
+    reported = values.get("worktree_path")
+    require(isinstance(reported, str) and bool(reported), "worktree_path", "required to verify base ancestry")
+    worktree = runtime.branch_worktree((dev.get("metadata") or {}).get("branch") or "", reported)
+    runtime.check_base(worktree, base, commit)
     require(values.get("reviewer") == "sanity-selected", "reviewer", "must be sanity-selected")
     require(isinstance(values.get("run_id"), str) and values["run_id"], "run_id", "selected run ID required")
     verdict = values.get("verdict")
@@ -379,7 +394,7 @@ def prepare(runtime, sanity):
     else:
         try:
             template, dispatch = close_fields.reassignment(runtime.root, runtime.envelope["phase"], dev,
-                                                            repo_config.load(runtime.root))
+                                                            repo_config.load(runtime.root), worktree)
             template.read_bytes()
         except (OSError, ValueError, KeyError) as error:
             raise Failure("SANITY_CLOSE.CONFIG", f"reassignment configuration: {error}", "phase-lead") from error
