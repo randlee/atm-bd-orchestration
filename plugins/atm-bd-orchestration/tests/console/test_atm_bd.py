@@ -279,14 +279,17 @@ def test_repo_config_without_bead_prefix_names_the_key_to_set(repo: Path, roster
     assert error.fix == f"set bead_prefix under [atm-bd] in {repo / '.atm-bd' / 'installed.toml'} to the bd issue prefix"
 
 
-def test_repo_config_without_lint_command_names_the_key_to_set(repo: Path, roster) -> None:
+def test_repo_config_without_lint_command_starts_with_it_unset(repo: Path, roster) -> None:
+    # A fresh install has no lint_command; the console starts and only the sanity dispatch holds.
     config = repo / CONFIG
     config.write_text("".join(line + "\n" for line in config.read_text().splitlines()
                               if not line.startswith("lint_command:")))
-    error = _err(repo_config(str(repo), TEAM))
-    assert isinstance(error, NotFound)
-    assert error.what == f"{config}: key lint_command"
-    assert error.fix == f"set lint_command in {config}"
+    assert _ok(repo_config(str(repo), TEAM)).lint_command == ""
+
+
+def test_repo_config_starts_on_a_fresh_install_with_no_keys_set(repo: Path, roster) -> None:
+    (repo / CONFIG).write_text("")
+    assert _ok(repo_config(str(repo), TEAM)).lint_command == ""
 
 
 def test_repo_config_ignores_keys_only_the_skills_read(repo: Path, roster) -> None:
@@ -950,6 +953,15 @@ def test_unsupported_kind_is_config_invalid_not_a_missing_value(kind: str) -> No
     result = dispatch_spec(context(replace(mapped(SANITY), kind=kind), PR), PHASE_TEMPLATES)
     assert isinstance(result, Err) and isinstance(result.error, ConfigInvalid)
     assert (result.error.key, result.error.value) == ("atm-bh-5.group-sanity.kind", kind)
+
+
+def test_sanity_dispatch_without_lint_command_is_held_naming_the_config() -> None:
+    unset = replace(context(mapped(SANITY), PR), repo=replace(DISPATCH_REPO, lint_command=""))
+    templates = {**PHASE_TEMPLATES, "sanity": ".claude/skills/atm-bd-orchestration/templates/custom-sanity.xml.j2"}
+    result = dispatch_spec(unset, templates)
+    assert isinstance(result, Err) and isinstance(result.error, ConfigInvalid)
+    config = Path(DISPATCH_REPO.primary_checkout) / ".atm-bd/atm-bd-orchestration/config.yaml"
+    assert (result.error.key, result.error.fix) == ("atm-bh-5.group-sanity: lint_command", f"set lint_command in {config}")
 
 
 def test_group_suffix_names_only_poured_group_beads() -> None:

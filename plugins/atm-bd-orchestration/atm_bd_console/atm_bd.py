@@ -73,8 +73,6 @@ DISPATCH_KEYS: Mapping[str, str] = {
 }
 REPO_CONFIG_PATH = ".atm-bd/atm-bd-orchestration/config.yaml"
 # RepoConfig field -> key in the repository configuration file; primary_checkout is repo_root (per-machine path).
-# Only keys the console itself reads (lint_command: the sanity dispatch vars); the skills check their own keys.
-REPO_KEYS = (("lint_command", "lint_command"),)
 # The ATM roster role (agent type) each console role member is looked up by.
 ROLE_MEMBERS = (("sanity_member", "sanity"), ("qa_member", "qa"))
 
@@ -285,21 +283,16 @@ def _yaml_value(value: str) -> Any:
 
 def repo_config(repo_root: str, team: str) -> Result[RepoConfig]:
     """`.atm-bd/atm-bd-orchestration/config.yaml` plus atm-bd's shared values: `bead_prefix` from atm-bd's
-    repository config, the sanity and qa members from the ATM roster by role. Every refusal names what to set.
+    repository config, the sanity and qa members from the ATM roster by role. Every refusal names what to set; lint_command is checked at the sanity dispatch.
     primary_checkout is `repo_root`, never read from the file (plan-owner ruling on atm-bh-4)."""
     path = Path(repo_root) / REPO_CONFIG_PATH
     text = _read(path, "install atm-bd-orchestration into this repository")
     if isinstance(text, Err):
         return text
-    values = _yaml_scalars(text.value)
-    fields: dict[str, Any] = {"primary_checkout": repo_root}
-    for field, key in REPO_KEYS:
-        if key not in values:
-            return Err(NotFound("not_found", f"{path}: key {key}", f"set {key} in {path}"))
-        value = values[key]
-        if not isinstance(value, str) or not value:
-            return Err(ConfigInvalid("config_invalid", key, repr(value), f"set {key} in {path} to a nonempty string"))
-        fields[field] = value
+    # lint_command is checked only where it is used, the sanity dispatch; "" means unset.
+    lint_command = _yaml_scalars(text.value).get("lint_command")
+    fields: dict[str, Any] = {"primary_checkout": repo_root,
+                              "lint_command": lint_command if isinstance(lint_command, str) else ""}
     shared = _atm_bd_shared(repo_root, team)
     if isinstance(shared, Err):
         return shared
@@ -520,6 +513,10 @@ def dispatch_spec(ctx: DispatchContext, templates: Mapping[str, str]) -> Result[
             "supply beads_dir, phase_lead, and close_context from the dev close handoff before dispatching sanity",
         ))
     if current.kind == SANITY_KIND:
+        if not ctx.repo.lint_command:
+            config = Path(ctx.repo.primary_checkout) / REPO_CONFIG_PATH
+            return Err(ConfigInvalid("config_invalid", f"{current.bead_id}: lint_command", "unset",
+                                     f"set lint_command in {config}"))
         values |= {
             keys["primary_checkout"]: ctx.repo.primary_checkout,
             keys["lint_command"]: ctx.repo.lint_command,
