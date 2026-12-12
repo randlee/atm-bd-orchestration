@@ -8,10 +8,13 @@ homepage = "https://github.com/randlee/atm-bd-orchestration"
 license = "MIT"
 workspace_toml = "release-version.toml"
 
+
 [[release_targets]]
 target = "x86_64-unknown-linux-gnu"
 os = "ubuntu-latest"
 archive = "tar.gz"
+
+
 
 [[python_packages]]
 artifact = "atm-bd-orchestration"
@@ -24,7 +27,7 @@ publish = "pypi"
 name = "atm-bd-orchestration"
 source = "plugins/atm-bd-orchestration"
 build_system = "setuptools"
-module_path = "plugins/atm-bd-orchestration"  # package-dir maps atm_bd_orchestration to the plugin root
+module_path = "plugins/atm-bd-orchestration"
 sdist = true
 wheels = ["ubuntu-latest"]
 
