@@ -34,6 +34,29 @@
   ],
   "exclude": [
     "plugins/atm-bd-orchestration/atm_bd_profile.py",
-    "plugins/atm-bd-orchestration/tests/test_atm_bd_profile.py"
+    "plugins/atm-bd-orchestration/tests/test_atm_bd_profile.py",
+    // sc-publish kit, installed verbatim (Rand 12-11)
+    "release_scripts/bootstrap_sc_compose.py",
+    "release_scripts/npm_release.py",
+    "release_scripts/release_artifacts.py",
+    "release_scripts/release_credentials.py",
+    "release_scripts/release_immutability.py",
+    "release_scripts/release_manifest.py",
+    "release_scripts/release_python.py",
+    "release_scripts/release_registry.py",
+    "release_scripts/setup_sc_lint_source.py",
+    "release_scripts/tests/test_fail_closed_probes.py",
+    "release_scripts/tests/test_install.py",
+    "release_scripts/tests/test_npm_release.py",
+    "release_scripts/tests/test_preflight_regressions.py",
+    "release_scripts/tests/test_prerelease.py",
+    "release_scripts/tests/test_publish_kit_assets.py",
+    "release_scripts/tests/test_publish_kit_scripts.py",
+    "release_scripts/tests/test_release_artifacts.py",
+    "release_scripts/tests/test_release_immutability.py",
+    "release_scripts/tests/test_release_python.py",
+    "release_scripts/tests/test_setup_sc_lint_source.py",
+    "release_scripts/tests/test_worker_result.py",
+    "release_scripts/worker_result.py"
   ]
 }
