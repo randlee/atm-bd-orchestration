@@ -24,10 +24,11 @@ def set_setting(root: Path, key: str, value: object, *, absent: bool = False) ->
     ) + "\n")
 
 
-# An absent template path is not a launch error: the dispatch that needs it is held (test_atm_bd).
+# An absent template path is not a launch error: the dispatch that needs it is held (test_atm_bd). A non-string
+# lead is atm-bd's refusal (test_a_phase_file_atm_bd_refuses_is_config_invalid_with_its_message).
 @pytest.mark.parametrize(("key", "damage"), [(key, damage) for key in ("lead", *PHASE_TEMPLATES)
                                              for damage in ("absent", "empty", "whitespace", "non_string")
-                                             if key == "lead" or damage != "absent"])
+                                             if damage != ("non_string" if key == "lead" else "absent")])
 def test_invalid_phase_setting_fails_launch_before_effects(phase_repo, monkeypatch, capsys, key, damage):
     values = {"absent": None, "empty": "", "whitespace": "  ", "non_string": 17}
     set_setting(phase_repo, key, values[damage], absent=damage == "absent")

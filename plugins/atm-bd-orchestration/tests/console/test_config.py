@@ -224,15 +224,6 @@ def test_the_caller_is_the_phase_team_and_phase_lead(tmp_path) -> None:
     assert phase_caller(tmp_path, "bh") == Ok(Caller("sc-compose", "fenix"))
 
 
-def test_an_old_format_phase_file_names_the_keys_to_move(tmp_path) -> None:
-    (tmp_path / ".atm-bd").mkdir(exist_ok=True)
-    (tmp_path / ".atm-bd" / "phase-bh.toml").write_text('lead = "fenix"\nplan = "p.jsonl"\nroot = "atm-phase-bh"\n')
-    result = phase_caller(tmp_path, "bh")
-    assert isinstance(result, Err) and isinstance(result.error, ConfigInvalid)
-    assert result.error.fix.startswith("move lead, plan, root in ") and "phase-lead = <lead>" in result.error.fix
-    assert "under [plugin]" in result.error.fix
-
-
 def test_stack_membership_config_is_parsed_and_validated(tmp_path) -> None:
     """[console.stack] is the only place a stack id is configured: no code default, no hardcoded phase ids."""
     _team_config(tmp_path)

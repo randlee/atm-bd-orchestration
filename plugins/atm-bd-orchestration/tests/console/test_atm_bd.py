@@ -110,7 +110,7 @@ def test_phase_file_retains_optional_code_checkout_path(repo: Path) -> None:
     assert result.value.code_checkout == "../code"
 
 
-@pytest.mark.parametrize("value", ['""', "42", '"/absolute/path"'])
+@pytest.mark.parametrize("value", ['""', '"/absolute/path"'])
 def test_phase_file_rejects_invalid_code_checkout(repo: Path, value: str) -> None:
     toml = repo / TOML
     toml.write_text(toml.read_text().replace("[plugin]", f"external_repo = {value}\n\n[plugin]"))
@@ -149,19 +149,21 @@ def test_invalid_phase_id_is_config_invalid() -> None:
     assert (error.key, error.value) == ("phase", "../bh")
 
 
-def test_malformed_toml_is_parse_failed(repo: Path) -> None:
-    (repo / TOML).write_text("plan = \n")
+# atm-bd's load_phase_config owns parsing and the format; the console passes its refusal through.
+@pytest.mark.parametrize("text", ["plan = \n", 'lead = "fenix"\nplan = "p.jsonl"\nroot = "atm-phase-bh"\n',
+                                  'phase = "bh"\nteam = "t"\nphase-lead = "l"\nexternal_repo = 42\n'])
+def test_a_phase_file_atm_bd_refuses_is_config_invalid_with_its_message(repo: Path, text: str) -> None:
+    (repo / TOML).write_text(text)
     error = _err(phase_file(str(repo), "bh"))
-    assert isinstance(error, ParseFailed)
-    assert error.source == str(repo / TOML)
+    assert isinstance(error, ConfigInvalid) and error.value == str(repo / TOML)
+    assert error.fix.startswith("PHASE_CONFIG_INVALID")
 
 
-def test_unreadable_phase_file_is_io_failed(repo: Path) -> None:
+def test_a_phase_file_that_is_not_a_file_is_not_found(repo: Path) -> None:
     (repo / TOML).unlink()
     (repo / TOML).mkdir()
-    error = _err(phase_file(str(repo), "bh"))
-    assert isinstance(error, IoFailed)
-    assert error.path == str(repo / TOML)
+    assert _err(phase_file(str(repo), "bh")) == NotFound(
+        "not_found", str(repo / TOML), "commit .atm-bd/phase-bh.toml with the plan, or pass the right phase")
 
 
 @pytest.mark.parametrize("key", ["plan", "root", "integration_branch"])
