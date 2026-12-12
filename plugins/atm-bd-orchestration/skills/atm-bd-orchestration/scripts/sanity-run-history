@@ -21,7 +21,7 @@ from pathlib import Path
 from collections.abc import Callable
 from typing import NoReturn, TypeGuard, TypedDict
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "atm-beads" / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import sc_render  # noqa: E402
 from operation_models import matches_typeddict  # noqa: E402
 from sanity_shared import ledger_path, primary_root, valid_elapsed_s  # noqa: E402

@@ -68,8 +68,8 @@ def test_ledger_uses_shared_primary_root_and_cached_skill_loader(monkeypatch, tm
 
     monkeypatch.setattr(ledger_source.command, "run", run)
     assert ledger_source.read_ledger(str(tmp_path), "bj") == [{"run_id": "one"}]
-    module, _ = skill_loader.load_skill(str(tmp_path), "atm-beads/scripts/sanity_shared.py")
-    assert skill_loader.load_skill(str(tmp_path), "atm-beads/scripts/sanity_shared.py")[0] is module
+    module, _ = skill_loader.load_skill(str(tmp_path), "atm-bd-orchestration/scripts/sanity_shared.py")
+    assert skill_loader.load_skill(str(tmp_path), "atm-bd-orchestration/scripts/sanity_shared.py")[0] is module
     assert calls == [(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], str(tmp_path))]
 
 

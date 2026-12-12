@@ -36,7 +36,7 @@ import sys
 from typing import Protocol, TypedDict, runtime_checkable
 
 CLIENT = Path(__file__).resolve().parent / "jev_client.py"
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "atm-beads" / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from sanity_shared import valid_elapsed_s  # noqa: E402
 from operation_models import matches_typeddict  # noqa: E402
 from sprint_index_common import JsonObject, JsonValue, is_json_value  # noqa: E402

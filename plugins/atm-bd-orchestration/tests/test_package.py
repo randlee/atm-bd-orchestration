@@ -59,7 +59,7 @@ def test_versions_agree():
 
 
 def test_some_skills_carry_a_version_marker():
-    assert len(VERSIONED_SKILLS) >= 2, VERSIONED_SKILLS
+    assert VERSIONED_SKILLS, "no SKILL.md carries a version marker"
 
 
 @pytest.mark.parametrize("skill", VERSIONED_SKILLS, ids=lambda p: p.parent.name)
@@ -71,7 +71,7 @@ def test_a_skill_version_marker_is_the_package_version(skill):
 
 @pytest.fixture
 def runtime_repo_config():
-    path = PKG / "skills/atm-beads/scripts/repo_config.py"
+    path = PKG / "skills/atm-bd-orchestration/scripts/repo_config.py"
     spec = importlib.util.spec_from_file_location("package_test_repo_config", path)
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)

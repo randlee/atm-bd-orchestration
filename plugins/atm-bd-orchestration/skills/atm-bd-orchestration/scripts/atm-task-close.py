@@ -25,7 +25,7 @@ from datetime import datetime, timezone
 
 import yaml
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "atm-beads/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bd_cache
 import close_fields

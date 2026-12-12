@@ -13,6 +13,12 @@ cli = pytest.importorskip("atm_bd.cli", reason="the atm-bd framework is not inst
 CONFIG = Path(".atm-bd/atm-bd-orchestration/config.yaml")
 
 
+@pytest.fixture(autouse=True)
+def bead_prefix(monkeypatch):
+    """atm-bd records the repository's bead prefix at install (`bd config get issue_prefix`); no Beads here."""
+    monkeypatch.setattr("atm_bd.repo_config._prefix", lambda repo: "myp")
+
+
 def run_atm_bd(repo: Path, capsys) -> tuple[int, str]:
     rc = cli.main(["install", "atm-bd-orchestration", "--repo", str(repo)])
     return rc, capsys.readouterr().out
@@ -39,7 +45,10 @@ def test_install_places_the_skills_and_the_starter_config_and_names_the_keys_to_
 
     rc, out = run_atm_bd(tmp_path, capsys)
     assert rc == 0, out
-    assert (tmp_path / ".claude/skills/atm-beads/SKILL.md").is_file()
+    kit = Path(cli.__file__).parent / "skills"
+    for skill in ("atm-beads", "plan-hardening"):  # from the atm-bd kit; this package ships no copy
+        assert (tmp_path / ".claude/skills" / skill / "SKILL.md").read_bytes() == (kit / skill / "SKILL.md").read_bytes()
+        assert not (Path(atm_bd_orchestration.__file__).parent / "assets/skills" / skill).exists()
     starter = Path(atm_bd_orchestration.__file__).parent / "config" / "config.yaml"
     assert (tmp_path / CONFIG).read_bytes() == starter.read_bytes()
     assert f"wrote {CONFIG}; set test_command, lint_command, policy_path, reviewers_round1 there" in out
@@ -73,11 +82,11 @@ def test_the_doctor_passes_on_a_fresh_install(tmp_path, capsys):
 
 def test_the_doctor_fails_on_a_tampered_file(tmp_path, capsys):
     assert run_atm_bd(tmp_path, capsys)[0] == 0
-    skill = tmp_path / ".claude/skills/atm-beads/SKILL.md"
+    skill = tmp_path / ".claude/skills/atm-bd-orchestration/SKILL.md"
     skill.write_text(skill.read_text(encoding="utf-8") + "tampered\n", encoding="utf-8")
     done = run_doctor(tmp_path)
     assert done.returncode == 1, done.stdout + done.stderr
-    assert "modified .claude/skills/atm-beads/SKILL.md" in done.stdout.splitlines()
+    assert "modified .claude/skills/atm-bd-orchestration/SKILL.md" in done.stdout.splitlines()
     assert done.stdout.splitlines()[-1] == "FAIL"
 
 

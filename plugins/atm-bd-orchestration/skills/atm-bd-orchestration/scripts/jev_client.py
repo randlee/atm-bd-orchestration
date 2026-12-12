@@ -24,7 +24,7 @@ import time
 from typing import Literal, NotRequired, TypedDict
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "atm-beads/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import repo_config
 import phase_settings as phase_settings_module
 from operation_models import matches_typeddict

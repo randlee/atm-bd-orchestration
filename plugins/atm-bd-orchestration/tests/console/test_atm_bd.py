@@ -785,11 +785,11 @@ def test_a_live_pr_that_disagrees_with_the_recorded_one_is_refused() -> None:
 
 def test_a_missing_resolver_is_refused_with_the_install_fix(monkeypatch: pytest.MonkeyPatch) -> None:
     def missing(*_args):
-        raise RuntimeError("skill script or required resource is not installed: atm-beads/scripts/close_fields.py")
+        raise RuntimeError("skill script or required resource is not installed: atm-bd-orchestration/scripts/close_fields.py")
 
     monkeypatch.setattr(atm_bd_module, "load_skill", missing)
     result = _qa_spec(SPRINT_QA, DEV, PR)
-    assert _code(result) == "atm-beads/scripts/close_fields.py"
+    assert _code(result) == "atm-bd-orchestration/scripts/close_fields.py"
 
 
 def test_dispatch_spec_uses_named_template_variable_keys(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -27,7 +27,7 @@ The plan is written with the `atm-beads` skill
 ([`planning.md`](../atm-beads/resources/planning.md),
 [`atm-beads-plan-guidelines.md`](../atm-beads/resources/atm-beads-plan-guidelines.md)).
 The flow and the dependency edges are in
-[`orchestrating.md`](../atm-beads/resources/orchestrating.md); this skill is
+[`orchestrating.md`](../atm-bd-orchestration/references/orchestrating.md); this skill is
 the lead's loop and the full set of assignment, close and bead templates.
 
 Never block on bureaucracy. Dev waits only on its prerequisites'
@@ -92,10 +92,10 @@ the installer renders from the consuming repository, plus values shared by every
 atm-bd profile in `.atm-bd/shared.yaml` when it exists; a key belongs in one
 file only. Scripts read it at
 run time through
-[`.claude/skills/atm-beads/scripts/repo_config.py`](../atm-beads/scripts/repo_config.py);
+[`.claude/skills/atm-bd-orchestration/scripts/repo_config.py`](../atm-bd-orchestration/scripts/repo_config.py);
 a missing file or key is a named error, never a default. Dispatch templates
 declare these values as required variables with no defaults, so the lead fills
-them from that file (start each vars file from `.claude/skills/atm-beads/scripts/repo_config.py json`); a missing
+them from that file (start each vars file from `.claude/skills/atm-bd-orchestration/scripts/repo_config.py json`); a missing
 one fails the render. Phase-specific variables come from
 `sprint_index_common.load_phase_config(repo, phase)`: supply `lead` from that
 phase's `lead`, and use its `templates` entry for the assignment purpose.
@@ -300,7 +300,7 @@ No dev bead is dispatched until the plan passes review.
    `<plans_dir>/phase-<x>.jsonl`, the phase file `.atm-bd/phase-<x>.toml` and
    that DAG, committed together and pushed by the planner. Do not open the
    diagram unless `--view` was requested and Wyvern is available.
-   Then run `.claude/skills/atm-beads/scripts/validate-plan --phase <x>`
+   Then run `.claude/skills/atm-bd-orchestration/scripts/validate-plan --phase <x>`
    from the repository root; its header lists what it checks. Exit 0 or stop.
 
 3. Dispatch it with
@@ -390,7 +390,7 @@ Close a sprint container when every child is closed (`bd children <sprint>
 --json | jq -e 'all(.[]; .status == "closed")'`): `bd close <sprint> --reason
 "<n> fix groups closed; QA PASS"`. bd refuses the close while a child is open.
 
-After every bead write, run `.claude/skills/atm-beads/scripts/validate-plan --phase <x>`. On any problem,
+After every bead write, run `.claude/skills/atm-bd-orchestration/scripts/validate-plan --phase <x>`. On any problem,
 stop dispatching and report it to the user; never repair the graph
 (`bd dep`, `--parent`) beyond adding a dependency discovered in motion. A DAG problem is fixed by replanning: edit
 the plan file on `plan/phase-<x>`; after plan review passes, merge its PR into the trunk, then merge the trunk into the integration branch before dispatch. While a phase is in motion its sprint set is frozen; the lead only adds

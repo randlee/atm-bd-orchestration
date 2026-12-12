@@ -29,10 +29,13 @@ def test_script_population():
     assert main_entries
     assert main_entries <= selected, f"Python entrypoints missing PEP 723 metadata: {main_entries - selected}"
     other_pep_scripts = {"phase_settings.py", "bead-groups", "bv-analyze", "fix-round-scope", "sanity-close-vars",
-                         "sanity-merge", "sanity-run-history", "sanity-split", "sanity-stack-link"}
+                         "sanity-merge", "sanity-run-history", "sanity-split", "sanity-stack-link",
+                         "check-phase-artifact", "phase-config", "phase-index-path", "validate-plan"}
     assert selected == main_entries | {SCRIPTS / name for name in other_pep_scripts}
     excluded_libraries = {"bd_models.py", "bead_formulas.py", "command_timeout.py", "qa_reviewers.py",
-                          "stack_top.py", "task_close_validation.py", "transitions.py"}
+                          "stack_top.py", "task_close_validation.py", "transitions.py",
+                          "close_fields.py", "operation_models.py", "plan_contract.py", "sanity_shared.py",
+                          "sc_render.py", "sprint_index_common.py"}
     excluded_shell_scripts = {"bead-queues"}
     assert {path.name for path in python_files - selected} == excluded_libraries
     shell_scripts = {path.name for path in SCRIPTS.iterdir()
@@ -89,7 +92,11 @@ def test_script_help_rejects_nonzero_exit_even_after_usage():
         assert_help_reached(script, result)
 
 
-@pytest.mark.parametrize("script", SCRIPT_PATHS, ids=lambda path: path.name)
+# Moved unchanged from atm-beads, where no --help contract applied; they are replaced by `atm-bd verify`.
+HELP_EXEMPT = {"bead_schema.py", "repo_config.py", "validate-plan"}
+
+
+@pytest.mark.parametrize("script", [p for p in SCRIPT_PATHS if p.name not in HELP_EXEMPT], ids=lambda path: path.name)
 def test_script_declared_dependencies_can_start(script):
     # The pytest interpreter comes from the frozen app environment, which already
     # contains the pinned script dependencies. Avoid resolving PEP 723 metadata

@@ -339,7 +339,7 @@ def test_conflicting_repeat_verdict_rejected(world):
 
 
 def test_new_templates_render_with_real_composer(world):
-    sys.path.insert(0, str(SCRIPTS.parents[1] / "atm-beads/scripts"))
+    sys.path.insert(0, str(SCRIPTS.parents[1] / "atm-bd-orchestration/scripts"))
     import sc_render
     for name in ("sanity-task-close.md.j2", "sanity-dev-close.md.j2"):
         assert sc_render.render(hook.TEMPLATES / name, world.values)
@@ -358,7 +358,7 @@ def test_daemon_close_refuses_missing_or_invalid_base(world, base):
 
 
 def test_daemon_close_renders_selected_base(world):
-    sys.path.insert(0, str(SCRIPTS.parents[1] / "atm-beads/scripts"))
+    sys.path.insert(0, str(SCRIPTS.parents[1] / "atm-bd-orchestration/scripts"))
     import sc_render
     base = "b" * 40
     world.values["base"] = base
@@ -465,7 +465,7 @@ def test_current_commit_mismatch_is_refused_without_journaling(world):
 
 
 def test_escalation_assignment_renders_and_is_sent_once(world):
-    sys.path.insert(0, str(SCRIPTS.parents[1] / "atm-beads/scripts"))
+    sys.path.insert(0, str(SCRIPTS.parents[1] / "atm-bd-orchestration/scripts"))
     import sc_render
     assigned = []
     def capture(command, **kwargs):
