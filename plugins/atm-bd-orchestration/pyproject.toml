@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "atm-bd-orchestration"
-version = "0.22.0"
+version = "0.22.1"
 description = "atm-bd profile that installs atm-bd-orchestration, with its console"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -25,7 +25,7 @@ packages = ["atm_bd_orchestration", "atm_bd_console"]
 package-dir = {atm_bd_orchestration = ".", atm_bd_console = "atm_bd_console"}
 
 [tool.setuptools.package-data]
-atm_bd_orchestration = ["manifest.yaml", "CHANGELOG.md", ".claude-plugin/*", "assets/*", "assets/roles/*", "assets/agents/*", "assets/formulas/*", "assets/skills/**/*", "assets/skills/**/.*", "config/*", "agents/*", "skills/**/*", "skills/**/.*"]
+atm_bd_orchestration = ["README.md", "manifest.yaml", "CHANGELOG.md", ".claude-plugin/*", "assets/*", "assets/roles/*", "assets/agents/*", "assets/formulas/*", "assets/skills/**/*", "assets/skills/**/.*", "config/*", "agents/*", "skills/**/*", "skills/**/.*"]
 atm_bd_console = ["*.md"]
 
 [dependency-groups]
