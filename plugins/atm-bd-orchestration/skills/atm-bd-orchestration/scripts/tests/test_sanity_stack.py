@@ -15,7 +15,7 @@ import sys
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "atm-beads/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "atm-bd-orchestration/scripts"))
 
 from stack_top import StackTop, select_confirmed_stack_top
 from task_close_world import World as HookWorld, hook as close_hook

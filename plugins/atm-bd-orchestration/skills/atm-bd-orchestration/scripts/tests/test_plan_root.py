@@ -7,8 +7,10 @@ import sys
 import unittest
 from pathlib import Path
 
-SKILL = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(SKILL / "scripts"))
+import atm_bd
+
+SKILL = Path(atm_bd.__path__[0]) / "skills/atm-beads"  # the atm-bd kit
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import sc_render  # noqa: E402
 
 

@@ -10,10 +10,9 @@ from typing import Literal, TypedDict, cast
 from unittest import mock
 
 SKILLS = Path(__file__).resolve().parents[2]
-BEADS_SCRIPTS = SKILLS / 'atm-beads/scripts'
+BEADS_SCRIPTS = SKILLS / 'atm-bd-orchestration/scripts'
 REPORT_SCRIPTS = Path(__file__).resolve().parents[1] / 'scripts'
-sys.path[:0] = [str(BEADS_SCRIPTS), str(REPORT_SCRIPTS),
-                str(SKILLS / 'atm-bd-orchestration/scripts')]
+sys.path[:0] = [str(BEADS_SCRIPTS), str(REPORT_SCRIPTS)]
 import bead_formulas
 import operation_models as models
 JsonValue = models.JsonValue

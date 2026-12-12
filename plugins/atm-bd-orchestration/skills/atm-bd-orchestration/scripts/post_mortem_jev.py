@@ -27,7 +27,7 @@ import sys
 from collections.abc import Mapping, Sequence
 from typing import NotRequired, Protocol, TypeGuard, TypedDict, runtime_checkable
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'atm-beads' / 'scripts'))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from operation_models import is_object, is_object_list, matches_typeddict
 
 SCHEMA_VERSION=1

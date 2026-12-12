@@ -6,7 +6,7 @@ import unittest
 import xml.etree.ElementTree as ET
 
 SKILL = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(SKILL / 'scripts'), str(SKILL.parent / 'atm-beads/scripts')]
+sys.path[:0] = [str(SKILL / 'scripts'), str(SKILL.parent / 'atm-bd-orchestration/scripts')]
 import sprint_dag as dag
 from operation_models import AtmTask, BeadRecord
 from sprint_dag import Graph, Snapshot

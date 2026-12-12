@@ -27,7 +27,7 @@ The plan is written with the `atm-beads` skill
 ([`planning.md`](../atm-beads/resources/planning.md),
 [`atm-beads-plan-guidelines.md`](../atm-beads/resources/atm-beads-plan-guidelines.md)).
 The flow and the dependency edges are in
-[`orchestrating.md`](../atm-beads/resources/orchestrating.md); this skill is
+[`orchestrating.md`](../atm-bd-orchestration/references/orchestrating.md); this skill is
 the lead's loop and the full set of assignment, close and bead templates.
 
 Never block on bureaucracy. Dev waits only on its prerequisites'
@@ -92,10 +92,10 @@ the installer renders from the consuming repository, plus values shared by every
 atm-bd profile in `.atm-bd/shared.yaml` when it exists; a key belongs in one
 file only. Scripts read it at
 run time through
-[`.claude/skills/atm-beads/scripts/repo_config.py`](../atm-beads/scripts/repo_config.py);
+[`.claude/skills/atm-bd-orchestration/scripts/repo_config.py`](../atm-bd-orchestration/scripts/repo_config.py);
 a missing file or key is a named error, never a default. Dispatch templates
 declare these values as required variables with no defaults, so the lead fills
-them from that file (start each vars file from `.claude/skills/atm-beads/scripts/repo_config.py json`); a missing
+them from that file (start each vars file from `.claude/skills/atm-bd-orchestration/scripts/repo_config.py json`); a missing
 one fails the render. Phase-specific variables come from
 `sprint_index_common.load_phase_config(repo, phase)`: supply `lead` from that
 phase's `lead`, and use its `templates` entry for the assignment purpose.
@@ -115,7 +115,7 @@ Only the legacy `templates.dev_fix` key is tolerated in addition to those six.
 | Key | Consumed by |
 | --- | --- |
 | `bead_prefix` | `sprint_index_common.py` when no root id is given (a root id `<prefix>-phase-<x>` wins) |
-| `dev_sanity_member` | the `dev-sanity` role (`.claude/skills/atm-beads/scripts/resolve-role sanity`); a team member, which may have no `.claude/agents/<name>.md` |
+| `dev_sanity_member` | the `dev-sanity` role (`.claude/skills/atm-bd-orchestration/scripts/resolve-role sanity`); a team member, which may have no `.claude/agents/<name>.md` |
 | `qa_member` | `qa-bead.json.j2` (`qa_member`), a parallel quick fix's QA bead |
 | checked bead `metadata.sprint_bead` | required `sprint_bead` in `qa-bead.json.j2` for finding and quick-fix QA beads |
 | `worktree_base` | sprint bead `worktree` = `<worktree_base>/<branch>` |
@@ -145,7 +145,7 @@ The phase file names the lead. For the other roles, the one ATM roster member
 whose agent type is the role (`atm teams update-member <name> --agent-type <role>`)
 fills it, and that member's `[startup.<member>]` prompt in `.atm.toml` names the
 directive it runs. Resolve the member with
-`.claude/skills/atm-beads/scripts/resolve-role <role>` (sanity, qa, architect, ...);
+`.claude/skills/atm-bd-orchestration/scripts/resolve-role <role>` (sanity, qa, architect, ...);
 it exits 2 unless exactly one member has that agent type.
 
 A long-running agent takes its role at session start, or whenever it is
@@ -167,7 +167,8 @@ or ATM; teammates and the lead write beads as the work happens.
 Every sprint container declares `metadata.pr_target` (the branch of its
 nearest `must_follow` prerequisite, or the trunk), which its
 poured dev bead takes; it is a lower bound: the PR's actual base (the layer
-below it) is `pr_target` or a descendant of it. A fix bead's target is the top of its stack, set at
+below it) is `pr_target` or a descendant of it. A `blocks` edge from `<parent>-sanity` into a dev bead is that
+bead's `must_follow` edge. A fix bead's target is the top of its stack, set at
 dispatch. Every PR lands on the top of its stack; there are no forks. A dev or fix branch
 is cut from the top of its stack; before dev-complete or fix-complete the dev rebases onto the
 stack's current top and opens the PR against it. The PR
@@ -296,11 +297,12 @@ No dev bead is dispatched until the plan passes review.
 2. Generate the initial phase diagram before review:
    `.claude/skills/sprint-review/scripts/sprint-review --root <root>`
    writes `<plans_dir>/phase-<x>/phase-<x>-dag.html`; the script never commits
-   or pushes. The phase plan branch `plan/phase-<x>` must contain the plan file
+   or pushes. The phase plan branch `plan/phase-<x>`, cut from the trunk, must contain the plan file
    `<plans_dir>/phase-<x>.jsonl`, the phase file `.atm-bd/phase-<x>.toml` and
-   that DAG, committed together and pushed by the planner. Do not open the
+   that DAG, committed together and pushed by the planner, who opens its PR to the trunk. After a plan
+   change, re-run `sprint-review` and commit the DAG with the plan file change, which updates the plan PR. Do not open the
    diagram unless `--view` was requested and Wyvern is available.
-   Then run `.claude/skills/atm-beads/scripts/validate-plan --phase <x>`
+   Then run `.claude/skills/atm-bd-orchestration/scripts/validate-plan --phase <x>`
    from the repository root; its header lists what it checks. Exit 0 or stop.
 
 3. Dispatch it with
@@ -352,7 +354,7 @@ this skill; use the configured path when the phase overrides a default.
 | --- | --- | --- |
 | plan review (`stage:plan-review`) | `templates.plan_review` | quality-mgr |
 | dev (`stage:dev`) | `templates.dev` | the member the lead picks for its `difficulty` |
-| sanity check (`stage:dev-sanity`) | `templates.sanity` | `.claude/skills/atm-beads/scripts/resolve-role sanity` |
+| sanity check (`stage:dev-sanity`) | `templates.sanity` | `.claude/skills/atm-bd-orchestration/scripts/resolve-role sanity` |
 | QA (`stage:qa`) | `templates.qa`, vars from `scripts/close-vars.py <qa bead> --qa-assignment --out <vars>` (its PR, commit and branch are the checked bead's recorded close); run the `next` command it prints | quality-mgr |
 | fix (`stage:fix`) | `templates.fix` | the member the lead picks for its `difficulty` |
 | finding from a quick-fix QA (its `discovered-from` QA bead has `metadata.quick_fix` true) | `templates.fix`, no sanity bead; once every finding from that failed QA has closed, one more quick-fix QA bead (Parallel Quick Fix step 4) | an idle dev picked for its `difficulty`, by priority |
@@ -390,7 +392,7 @@ Close a sprint container when every child is closed (`bd children <sprint>
 --json | jq -e 'all(.[]; .status == "closed")'`): `bd close <sprint> --reason
 "<n> fix groups closed; QA PASS"`. bd refuses the close while a child is open.
 
-After every bead write, run `.claude/skills/atm-beads/scripts/validate-plan --phase <x>`. On any problem,
+After every bead write, run `.claude/skills/atm-bd-orchestration/scripts/validate-plan --phase <x>`. On any problem,
 stop dispatching and report it to the user; never repair the graph
 (`bd dep`, `--parent`) beyond adding a dependency discovered in motion. A DAG problem is fixed by replanning: edit
 the plan file on `plan/phase-<x>`; after plan review passes, merge its PR into the trunk, then merge the trunk into the integration branch before dispatch. While a phase is in motion its sprint set is frozen; the lead only adds
@@ -504,7 +506,7 @@ atm task assign <agent> --task-id <bead> \
   origin/<top>`.
 - Set the bead's assignee to the recipient first:
   `bd update <bead> --assignee <agent>`. For a role, the recipient is
-  `.claude/skills/atm-beads/scripts/resolve-role <role>`. A claim fails when the bead is
+  `.claude/skills/atm-bd-orchestration/scripts/resolve-role <role>`. A claim fails when the bead is
   assigned to anyone else.
 - Build vars from the template's `required_variables`, with `task_id` = the
   bead id; the bead supplies most of the rest

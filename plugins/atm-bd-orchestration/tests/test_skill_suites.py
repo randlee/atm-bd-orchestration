@@ -14,6 +14,8 @@ import subprocess
 import sys
 from pathlib import Path
 
+import atm_bd
+
 import pytest
 
 from subprocess_helpers import SUITE_TIMEOUT, run_command
@@ -24,7 +26,6 @@ pytestmark = pytest.mark.skipif(shutil.which("sc-compose") is None, reason="sc-c
 
 SUITES = (
     ".claude/skills/atm-bd-orchestration/scripts/tests",
-    ".claude/skills/atm-beads/tests",
     ".claude/skills/sprint-report/tests",
     ".claude/skills/prompt-rewrite-judge/scripts/tests",
 )
@@ -50,8 +51,11 @@ def installed(tmp_path_factory):
     repo = tmp_path_factory.mktemp("suites") / "my-repo"
     run_command(["git", "init", "-q", str(repo)], check=True)
     run_command(["git", "-C", str(repo), "remote", "add", "origin", "git@github.com:owner/my-repo.git"], check=True)
-    shutil.copytree(PKG / "skills", repo / ".claude/skills", ignore=UNSHIPPED, symlinks=True)
-    shutil.copytree(PKG / "agents", repo / ".claude/agents", ignore=UNSHIPPED, symlinks=True)
+    kit = Path(atm_bd.__path__[0])  # atm-bd installs its kit beside the profile
+    shutil.copytree(kit / "skills", repo / ".claude/skills", ignore=UNSHIPPED, symlinks=True)
+    shutil.copytree(PKG / "skills", repo / ".claude/skills", ignore=UNSHIPPED, symlinks=True, dirs_exist_ok=True)
+    shutil.copytree(kit / "agents", repo / ".claude/agents", ignore=UNSHIPPED, symlinks=True)
+    shutil.copytree(PKG / "agents", repo / ".claude/agents", ignore=UNSHIPPED, symlinks=True, dirs_exist_ok=True)
     config = repo / ".atm-bd/atm-bd-orchestration/config.yaml"
     config.parent.mkdir(parents=True)
     config.write_text(CONFIG, encoding="utf-8")
@@ -81,7 +85,7 @@ def test_dev_bead_ids_take_the_installed_prefix(installed):
     plan = installed / "docs/plans/phase-x.jsonl"
     plan.parent.mkdir(parents=True, exist_ok=True)
     plan.write_text('{"sprint": "x-1"}\n{"sprint": "x-2", "depends_on": ["x-1"]}\n')
-    code = ("import json, sys; from pathlib import Path; sys.path.insert(0, '.claude/skills/atm-beads/scripts');"
+    code = ("import json, sys; from pathlib import Path; sys.path.insert(0, '.claude/skills/atm-bd-orchestration/scripts');"
             "import sprint_index_common as c; print(json.dumps(c.load_phase_plan(Path(sys.argv[1]))))")
     out = run_command([sys.executable, "-c", code, str(plan)], cwd=installed, check=True, text=True).stdout
     index = json.loads(out)
@@ -95,7 +99,7 @@ def test_sprint_bead_template_renders_a_valid_sprint_bead(installed, example):
     """A strict render of the sprint-bead template is a valid SprintBead: a stage:sprint container with a numbered
     Deliverables list and its metadata (difficulty)."""
     skill = installed / ".claude/skills/atm-beads"
-    sys.path.insert(0, str(skill / "scripts"))
+    sys.path.insert(0, str(installed / ".claude/skills/atm-bd-orchestration/scripts"))
     import sc_render
     bead = json.loads(sc_render.render(skill / "templates/sprint-bead.json.j2",
                                        json.loads((skill / "examples" / example).read_text())))
