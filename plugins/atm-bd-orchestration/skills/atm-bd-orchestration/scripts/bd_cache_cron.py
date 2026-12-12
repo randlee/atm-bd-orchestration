@@ -40,13 +40,10 @@ def phases(root, only=None):
     """Phase roots, recipients and sender identity from phase/repository config."""
     found = {}
     for path in sorted((root / ".atm-bd").glob("phase-*.toml")):
-        try:
-            data = sprint_index_common.read_phase_file(path)
-        except ValueError as error:
-            raise phase_settings.PhaseSettingsError(f"cannot read {path}: {error}") from error
         name = path.stem[len("phase-"):]
+        settings = phase_settings.phase_settings(root, name)  # PhaseSettingsError names an unreadable phase file
+        data = sprint_index_common.read_phase_file(path)
         if data.get("root") and (only is None or name in only):
-            settings = phase_settings.phase_settings(root, name)
             found[name] = {"root": data["root"], "lead": settings.lead,
                            "team": settings.team, "tool_identity": settings.tool_identity}
     return found
