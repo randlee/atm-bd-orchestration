@@ -2,7 +2,20 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from inspect import getdoc
 
-from contract_samples import BEAD, CONFIG, GH_STATUS, INPUTS, MEMBER, PHASE, PR_ROW, SNAPSHOT, SPRINT, STEP, TASK, WORKTREE
+from contract_samples import (
+    BEAD,
+    CONFIG,
+    GH_STATUS,
+    INPUTS,
+    MEMBER,
+    PHASE,
+    PR_ROW,
+    SNAPSHOT,
+    SPRINT,
+    STEP,
+    TASK,
+    WORKTREE,
+)
 from type_helpers import rich_text_of
 
 from atm_bd_console import runner, status_table

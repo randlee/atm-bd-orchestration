@@ -73,10 +73,8 @@ DISPATCH_KEYS: Mapping[str, str] = {
 }
 REPO_CONFIG_PATH = ".atm-bd/atm-bd-orchestration/config.yaml"
 # RepoConfig field -> key in the repository configuration file; primary_checkout is repo_root (per-machine path).
-REPO_KEYS = (
-    ("lint_command", "lint_command"), ("policy_path", "policy_path"), ("reviewers_round1", "reviewers_round1"),
-    ("plans_dir", "plans_dir"),
-)
+# Only keys the console itself reads (lint_command: the sanity dispatch vars); the skills check their own keys.
+REPO_KEYS = (("lint_command", "lint_command"),)
 # The ATM roster role (agent type) each console role member is looked up by.
 ROLE_MEMBERS = (("sanity_member", "sanity"), ("qa_member", "qa"))
 
@@ -299,11 +297,7 @@ def repo_config(repo_root: str, team: str) -> Result[RepoConfig]:
         if key not in values:
             return Err(NotFound("not_found", f"{path}: key {key}", f"set {key} in {path}"))
         value = values[key]
-        if key == "reviewers_round1":
-            if not isinstance(value, list) or not all(isinstance(item, str) and item for item in value):
-                return Err(ConfigInvalid("config_invalid", key, repr(value), f"set {key} in {path} to a list of names"))
-            value = tuple(value)
-        elif not isinstance(value, str) or not value:
+        if not isinstance(value, str) or not value:
             return Err(ConfigInvalid("config_invalid", key, repr(value), f"set {key} in {path} to a nonempty string"))
         fields[field] = value
     shared = _atm_bd_shared(repo_root, team)

@@ -243,7 +243,6 @@ def test_repo_config_on_the_real_file_is_ok_and_primary_checkout_is_repo_root(ro
     # Plan-owner ruling (atm-bh-4): primary_checkout is the repo_root passed in, never read from the yaml.
     assert repo_config(str(REPO), TEAM) == Ok(RepoConfig(
         "atm", "atm-sanity", "quality-mgr", str(REPO), "just lint",
-        ".claude/project/quality-policy.md", REVIEWERS, "docs/plans",
     ))
     assert ("atm", "members", "--team", TEAM, "--json") in fake_bin.argv()
 
@@ -290,22 +289,12 @@ def test_repo_config_without_lint_command_names_the_key_to_set(repo: Path, roste
     assert error.fix == f"set lint_command in {config}"
 
 
-def test_repo_config_reads_a_block_reviewer_list(repo: Path, roster) -> None:
+def test_repo_config_ignores_keys_only_the_skills_read(repo: Path, roster) -> None:
+    # The console checks only the keys it reads; policy_path, reviewers_round1 and plans_dir are the skills'.
     config = repo / CONFIG
-    lines = [line for line in config.read_text().splitlines() if not line.startswith("reviewers_round1:")]
-    config.write_text("\n".join([*lines, "reviewers_round1:", "  - req-qa", '  - "arch-qa"']) + "\n")
-    result = repo_config(str(repo), TEAM)
-    assert isinstance(result, Ok)
-    assert result.value.reviewers_round1 == ("req-qa", "arch-qa")
-
-
-def test_repo_config_reviewers_not_a_list_is_config_invalid(repo: Path, roster) -> None:
-    config = repo / CONFIG
-    lines = [line for line in config.read_text().splitlines() if not line.startswith("reviewers_round1:")]
-    config.write_text("\n".join([*lines, 'reviewers_round1: "req-qa"']) + "\n")
-    error = _err(repo_config(str(repo), TEAM))
-    assert isinstance(error, ConfigInvalid)
-    assert error.key == "reviewers_round1"
+    config.write_text("".join(line + "\n" for line in config.read_text().splitlines()
+                              if not line.startswith(("policy_path:", "reviewers_round1:", "plans_dir:"))))
+    assert isinstance(repo_config(str(repo), TEAM), Ok)
 
 
 def test_repo_config_missing_file_is_not_found(tmp_path: Path) -> None:
@@ -638,8 +627,7 @@ def test_phase_keeps_legacy_qa_step_when_checked_bead_is_not_loaded() -> None:
 # D4/D5: step mapping and dispatch_spec.
 TEMPLATES = Path(__file__).resolve().parents[4] / "plugins/atm-bd-orchestration/skills/atm-bd-orchestration/templates"
 NOW = datetime(2026, 10, 15, 4, 0, tzinfo=UTC)
-DISPATCH_REPO = RepoConfig("atm", "dev-sanity", "quality-mgr", "/repo", "just lint", ".claude/project/quality-policy.md",
-                  ("req-qa", "arch-qa"), "docs/plans")
+DISPATCH_REPO = RepoConfig("atm", "dev-sanity", "quality-mgr", "/repo", "just lint")
 SPRINT = Sprint("atm-bh-5", "git and GitHub sources", 5, "sprint/bh-5-git-github-source", "sprint/bh-1-contract",
                 "phase-bh", ("atm-bh-1",), False, 2)
 PR = PullRequest(148, "https://github.com/randlee/atm-bd-orchestration/pull/148", "fix/bh-5-qa-r1",

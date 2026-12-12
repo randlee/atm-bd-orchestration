@@ -187,9 +187,6 @@ class RepoConfig:
     qa_member: str
     primary_checkout: str
     lint_command: str
-    policy_path: str
-    reviewers_round1: tuple[str, ...]
-    plans_dir: str
 
 
 DEFAULT_NOTIFICATION_SENDER = "atm-bd@tool"

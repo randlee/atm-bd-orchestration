@@ -71,6 +71,7 @@ from pathlib import Path
 from types import ModuleType
 from typing import Protocol
 
+import atm_bd  # pyright: ignore[reportMissingTypeStubs]
 import sc_composer_beads as beads
 from pydantic import TypeAdapter
 from typing_extensions import NotRequired, TypedDict  # noqa: UP035
@@ -703,30 +704,22 @@ class Run:
     def relations(self, target: Target, *, preview: bool) -> tuple[list[Relation], list[str]]:
         """The attach `relations` from the formula's relations file, and (validate only) a problem for each one
         whose bead does not exist yet; the preview leaves those out, the attach refuses them."""
-        sidecar = self.sidecar(target["formula"])
-        scope: dict[str, object] = {"vars": Strict({**target["compose"], **{k: v for k, v in target["vars"].items() if not isinstance(v, list)}})}
-        rules: list[RelationRule] = [*sidecar["options"][target["option"]].get("relations", []), *sidecar.get("relations", [])]
+        # Workaround for https://github.com/randlee/sc-compose/issues/1164 (atm-bd#226).
+        try:
+            expanded = atm_bd.relations(bead_formulas.relations(target["formula"], self.repo),
+                                        {**target["compose"], **target["vars"], "option": target["option"]})
+        except ValueError as exc:
+            raise TargetError("BEAD_GROUPS_TARGET_INVALID", str(exc)) from exc
         relations: list[Relation] = []
         missing: list[str] = []
-        for rule in rules:
-            each_values: Sequence[str | None] = (None,)
-            each_name = rule.get("each")
-            if each_name is not None:
-                raw_values = target["vars"].get(each_name, [])
-                if not isinstance(raw_values, list):
-                    raise TargetError("BEAD_GROUPS_TARGET_INVALID", f"relation variable {each_name} must be a list of strings")
-                each_values = raw_values
-            for value in each_values:
-                each: dict[str, object] = {**scope, "each": value}
-                relation: Relation = {"from": fmt(rule["from"], each), "to": fmt(rule["to"], each), "type": rule["type"]}
-                if relation in relations:
-                    continue
-                beads = [e.partition(":")[2] for e in (relation["from"], relation["to"]) if e.startswith("bead:")]
-                absent = [b for b in beads if preview and self.bd.show(b) is None]
-                if absent:
-                    missing += [f"missing bead {b} for {relation['from']} -{relation['type']}-> {relation['to']}" for b in absent]
-                else:
-                    relations.append(relation)
+        for item in expanded:
+            relation: Relation = {"from": item["from"], "to": item["to"], "type": item["type"]}
+            beads = [e.partition(":")[2] for e in (relation["from"], relation["to"]) if e.startswith("bead:")]
+            absent = [b for b in beads if preview and self.bd.show(b) is None]
+            if absent:
+                missing += [f"missing bead {b} for {relation['from']} -{relation['type']}-> {relation['to']}" for b in absent]
+            else:
+                relations.append(relation)
         return relations, missing
 
     def prospective(self, attachment: Attachment) -> list[JsonObject]:

@@ -109,8 +109,7 @@ PULL_REQUEST = PullRequest(
 GH_STATUS = GhStatus("graphql", False, REJECTED, PLUS_TWO, True, quota_remaining=2450, quota_limit=5000,
                      quota_reset=PLUS_TWO, paused=True, rate_limited=True)
 REPO_CONFIG = RepoConfig(
-    "atm", "dev-sanity", "quality-mgr", "/repo", "just lint", ".claude/project/quality-policy.md",
-    ("req-qa", "arch-qa"), "docs/plans",
+    "atm", "dev-sanity", "quality-mgr", "/repo", "just lint",
 )
 CONFIG = Config("bh", "fenix", "atm-dev", "rest", 60, True, True, "/repo", ".atm-bd/atm-bd-console",
                 code_root="/code", github_repo="owner/repo")

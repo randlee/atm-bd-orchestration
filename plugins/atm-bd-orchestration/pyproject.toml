@@ -42,3 +42,7 @@ line-length = 120
 # The package root is the plugin directory, whose hyphenated name N999 reads as a module name.
 "atm_bd_console/__init__.py" = ["N999"]
 "atm_bd_console/__main__.py" = ["N999"]
+
+[tool.uv.sources]
+# prerelease/v0.25.4 (atm_bd.repo_config, members_with_role, atm_bd.relations); install from PyPI once published.
+atm-bd = { git = "https://github.com/randlee/atm-bd", rev = "c74cc67187ebd776f94602eecc52ce67f240db0c", subdirectory = "crates/atm-bd-types" }

@@ -17,9 +17,6 @@ notifications, defaulting to `atm-bd@tool` and overridden only by `tool_identity
 in the repository YAML. It is appended with a default so
 existing callers remain compatible; assignment identity remains `Config.lead`.
 
-`RepoConfig.reviewers_round1` is part of the `RepoConfig` declaration in that
-design and remains in its listed position before `plans_dir`.
-
 The parallel sprint branches (bh-3 through bh-10) were rebased above the bh-1
 contract layer and carry this field order. New fields must be supplied by
 keyword in constructors from here on; existing fields and signatures are not
