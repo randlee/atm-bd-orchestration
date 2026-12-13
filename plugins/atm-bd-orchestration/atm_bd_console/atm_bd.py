@@ -513,7 +513,7 @@ def dispatch_spec(ctx: DispatchContext, templates: Mapping[str, str]) -> Result[
     return Ok(DispatchSpec(template, qa_vars))
 
 
-CLOSE_FIELDS_SCRIPT = "atm-beads/scripts/close_fields.py"
+CLOSE_FIELDS_SCRIPT = "atm-bd-orchestration/scripts/close_fields.py"
 CLOSE_VARS_CONTRACT = "atm-bd-orchestration/templates/task-close-vars.j2"
 
 

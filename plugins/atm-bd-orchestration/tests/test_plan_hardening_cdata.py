@@ -7,13 +7,14 @@ import sys
 from pathlib import Path
 from xml.etree import ElementTree
 
+import atm_bd
 import pytest
 
 PKG = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PKG / "skills/atm-beads/scripts"))
+sys.path.insert(0, str(PKG / "skills/atm-bd-orchestration/scripts"))
 import sc_render
 
-TEMPLATES = PKG / "skills/plan-hardening"
+TEMPLATES = Path(atm_bd.__path__[0]) / "skills/plan-hardening"  # the atm-bd kit
 CASES = [
     ("01-plan-scope-review.xml.j2", "reviewer_findings_json", "reviewer-findings-json"),
     ("02-sprint-scope-hardening.xml.j2", "reviewer_findings_json", "reviewer-findings-json"),

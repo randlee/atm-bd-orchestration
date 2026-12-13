@@ -1,8 +1,8 @@
 # Required roles atm-bd registers for this profile (REQ-ABD-0046); paths are relative to this assets/ directory.
 [roles]
-lead = "roles/lead.md"
-phase-lead = "roles/lead.md"
-dev = "roles/dev.md"
+lead = "roles/lead.atm-bd-orchestration.md"
+phase-lead = "roles/lead.atm-bd-orchestration.md"
+dev = "roles/dev.atm-bd-orchestration.md"
 sanity = "roles/sanity.md"
 qa = "quality-mgr.atm-bd-orchestration.md"
 architect = "roles/architect.md"

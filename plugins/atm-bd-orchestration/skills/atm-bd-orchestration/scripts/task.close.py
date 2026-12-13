@@ -15,7 +15,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), str(HERE.parents[1] / "atm-beads" / "scripts")]
+sys.path.insert(0, str(HERE))
 
 import repo_config  # noqa: E402
 import sanity_task_close_hook  # noqa: E402

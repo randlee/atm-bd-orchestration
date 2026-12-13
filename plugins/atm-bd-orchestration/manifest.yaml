@@ -25,6 +25,7 @@ artifacts:
     - skills/atm-bd-orchestration/examples/dev-complete-vars.json
     - skills/atm-bd-orchestration/examples/dev-sanity-assignment-context-vars.json
     - skills/atm-bd-orchestration/examples/dev-sanity-assignment-vars.json
+    - skills/atm-bd-orchestration/examples/dev-sanity-bead-vars-d-4.json
     - skills/atm-bd-orchestration/examples/dev-sanity-complete-vars.json
     - skills/atm-bd-orchestration/examples/dev-sanity-template-vars.json
     - skills/atm-bd-orchestration/examples/dev-template-vars.json
@@ -67,10 +68,13 @@ artifacts:
     - skills/atm-bd-orchestration/formulas/sprint-group.relations.json
     - skills/atm-bd-orchestration/package-policy.md
     - skills/atm-bd-orchestration/references/bv.md
+    - skills/atm-bd-orchestration/references/dev-sanity.md
+    - skills/atm-bd-orchestration/references/orchestrating.md
     - skills/atm-bd-orchestration/references/post-mortem-context-preparation.md
     - skills/atm-bd-orchestration/references/post-mortem-jev.md
     - skills/atm-bd-orchestration/references/post-mortem.md
     - skills/atm-bd-orchestration/roles/quality-mgr.md
+    - skills/atm-bd-orchestration/schemas/sanity-bead.schema.json
     - skills/atm-bd-orchestration/scripts/BD-CACHE.md
     - skills/atm-bd-orchestration/scripts/SANITY-CLOSE-HOOK.md
     - skills/atm-bd-orchestration/scripts/assignment-gates.py
@@ -82,23 +86,35 @@ artifacts:
     - skills/atm-bd-orchestration/scripts/bead-groups
     - skills/atm-bd-orchestration/scripts/bead-queues
     - skills/atm-bd-orchestration/scripts/bead_formulas.py
+    - skills/atm-bd-orchestration/scripts/bead_schema.py
     - skills/atm-bd-orchestration/scripts/bv-analyze
+    - skills/atm-bd-orchestration/scripts/check-phase-artifact
     - skills/atm-bd-orchestration/scripts/check-review-completion.py
     - skills/atm-bd-orchestration/scripts/close-vars.py
+    - skills/atm-bd-orchestration/scripts/close_fields.py
     - skills/atm-bd-orchestration/scripts/close_fields_backfill.py
     - skills/atm-bd-orchestration/scripts/command_timeout.py
     - skills/atm-bd-orchestration/scripts/fix-round-scope
     - skills/atm-bd-orchestration/scripts/jev_client.py
+    - skills/atm-bd-orchestration/scripts/operation_models.py
+    - skills/atm-bd-orchestration/scripts/phase-config
+    - skills/atm-bd-orchestration/scripts/phase-index-path
     - skills/atm-bd-orchestration/scripts/phase_settings.py
+    - skills/atm-bd-orchestration/scripts/plan_contract.py
     - skills/atm-bd-orchestration/scripts/post_mortem_context.py
     - skills/atm-bd-orchestration/scripts/post_mortem_jev.py
     - skills/atm-bd-orchestration/scripts/qa_reviewers.py
+    - skills/atm-bd-orchestration/scripts/repo_config.py
+    - skills/atm-bd-orchestration/scripts/resolve-role
     - skills/atm-bd-orchestration/scripts/sanity-close-vars
     - skills/atm-bd-orchestration/scripts/sanity-merge
     - skills/atm-bd-orchestration/scripts/sanity-run-history
     - skills/atm-bd-orchestration/scripts/sanity-split
     - skills/atm-bd-orchestration/scripts/sanity-stack-link
+    - skills/atm-bd-orchestration/scripts/sanity_shared.py
     - skills/atm-bd-orchestration/scripts/sanity_task_close_hook.py
+    - skills/atm-bd-orchestration/scripts/sc_render.py
+    - skills/atm-bd-orchestration/scripts/sprint_index_common.py
     - skills/atm-bd-orchestration/scripts/stack_top.py
     - skills/atm-bd-orchestration/scripts/task.close.py
     - skills/atm-bd-orchestration/scripts/task_close_validation.py
@@ -126,6 +142,7 @@ artifacts:
     - skills/atm-bd-orchestration/scripts/tests/fixtures/wrong-base.json
     - skills/atm-bd-orchestration/scripts/tests/fixtures/zero-delta.json
     - skills/atm-bd-orchestration/scripts/tests/jev_receipts.py
+    - skills/atm-bd-orchestration/scripts/tests/phase_fixtures.py
     - skills/atm-bd-orchestration/scripts/tests/rendering.py
     - skills/atm-bd-orchestration/scripts/tests/subprocess_helpers.py
     - skills/atm-bd-orchestration/scripts/tests/task_close_world.py
@@ -139,22 +156,29 @@ artifacts:
     - skills/atm-bd-orchestration/scripts/tests/test_bead_groups.py
     - skills/atm-bd-orchestration/scripts/tests/test_bead_pour_plan.py
     - skills/atm-bd-orchestration/scripts/tests/test_bead_queues.py
+    - skills/atm-bd-orchestration/scripts/tests/test_bead_schema.py
     - skills/atm-bd-orchestration/scripts/tests/test_bv_analyze.py
     - skills/atm-bd-orchestration/scripts/tests/test_close_vars.py
     - skills/atm-bd-orchestration/scripts/tests/test_fix_round_scope.py
     - skills/atm-bd-orchestration/scripts/tests/test_handoff_contracts.py
     - skills/atm-bd-orchestration/scripts/tests/test_jev_client.py
+    - skills/atm-bd-orchestration/scripts/tests/test_orchestrating_docs.py
+    - skills/atm-bd-orchestration/scripts/tests/test_phase_config.py
     - skills/atm-bd-orchestration/scripts/tests/test_phase_settings.py
+    - skills/atm-bd-orchestration/scripts/tests/test_plan_gate_docs.py
+    - skills/atm-bd-orchestration/scripts/tests/test_plan_root.py
     - skills/atm-bd-orchestration/scripts/tests/test_post_mortem_context.py
     - skills/atm-bd-orchestration/scripts/tests/test_post_mortem_jev.py
     - skills/atm-bd-orchestration/scripts/tests/test_qa_report_contract.py
     - skills/atm-bd-orchestration/scripts/tests/test_qa_reviewers.py
+    - skills/atm-bd-orchestration/scripts/tests/test_repo_config.py
     - skills/atm-bd-orchestration/scripts/tests/test_sanity_close_vars.py
     - skills/atm-bd-orchestration/scripts/tests/test_sanity_merge.py
     - skills/atm-bd-orchestration/scripts/tests/test_sanity_run_history.py
     - skills/atm-bd-orchestration/scripts/tests/test_sanity_split.py
     - skills/atm-bd-orchestration/scripts/tests/test_sanity_stack.py
     - skills/atm-bd-orchestration/scripts/tests/test_sanity_task_close_hook.py
+    - skills/atm-bd-orchestration/scripts/tests/test_sc_render.py
     - skills/atm-bd-orchestration/scripts/tests/test_scripts_help.py
     - skills/atm-bd-orchestration/scripts/tests/test_stack_top.py
     - skills/atm-bd-orchestration/scripts/tests/test_strict_type_defects_jev.py
@@ -166,12 +190,15 @@ artifacts:
     - skills/atm-bd-orchestration/scripts/tests/test_task_close_validation.py
     - skills/atm-bd-orchestration/scripts/tests/test_templates.py
     - skills/atm-bd-orchestration/scripts/tests/test_transitions.py
+    - skills/atm-bd-orchestration/scripts/tests/test_validate_plan.py
     - skills/atm-bd-orchestration/scripts/tests/test_wrap_jev_receipt.py
     - skills/atm-bd-orchestration/scripts/transitions.py
+    - skills/atm-bd-orchestration/scripts/validate-plan
     - skills/atm-bd-orchestration/scripts/wrap_jev_receipt.py
     - skills/atm-bd-orchestration/templates/arch-qa-assignment.json.j2
     - skills/atm-bd-orchestration/templates/dev-complete.md.j2
     - skills/atm-bd-orchestration/templates/dev-sanity-assignment.json.j2
+    - skills/atm-bd-orchestration/templates/dev-sanity-bead.json.j2
     - skills/atm-bd-orchestration/templates/dev-sanity-complete.md.j2
     - skills/atm-bd-orchestration/templates/dev-sanity-template.xml.j2
     - skills/atm-bd-orchestration/templates/dev-template.xml.j2
@@ -201,80 +228,6 @@ artifacts:
     - skills/atm-bd-orchestration/templates/task-close-vars.j2
     - skills/atm-bd-orchestration/templates/task-refused.md.j2
     - skills/atm-bd-orchestration/templates/workflow-issue-bead.json.j2
-    - skills/atm-beads/SKILL.md
-    - skills/atm-beads/examples/dev-sanity-bead-vars-d-4.json
-    - skills/atm-beads/examples/plan-root-vars.json
-    - skills/atm-beads/examples/sprint-bead-vars-d-4.json
-    - skills/atm-beads/examples/sprint-bead-vars-d-5.json
-    - skills/atm-beads/examples/stack-bead-vars.json
-    - skills/atm-beads/references/installation-and-troubleshooting.md
-    - skills/atm-beads/resources/atm-beads-plan-guidelines.md
-    - skills/atm-beads/resources/dev-sanity.md
-    - skills/atm-beads/resources/importing-md-plan.md
-    - skills/atm-beads/resources/orchestrating.md
-    - skills/atm-beads/resources/planning.md
-    - skills/atm-beads/resources/troubleshooting.md
-    - skills/atm-beads/schemas/dev-bead.schema.json
-    - skills/atm-beads/schemas/finding-bead.schema.json
-    - skills/atm-beads/schemas/fix-bead.schema.json
-    - skills/atm-beads/schemas/gate-bead.schema.json
-    - skills/atm-beads/schemas/qa-bead.schema.json
-    - skills/atm-beads/schemas/root-bead.schema.json
-    - skills/atm-beads/schemas/sanity-bead.schema.json
-    - skills/atm-beads/schemas/sprint-bead.schema.json
-    - skills/atm-beads/schemas/stack-bead.schema.json
-    - skills/atm-beads/scripts/bead_schema.py
-    - skills/atm-beads/scripts/check-phase-artifact
-    - skills/atm-beads/scripts/close_fields.py
-    - skills/atm-beads/scripts/operation_models.py
-    - skills/atm-beads/scripts/phase-config
-    - skills/atm-beads/scripts/phase-index-path
-    - skills/atm-beads/scripts/plan_contract.py
-    - skills/atm-beads/scripts/repo_config.py
-    - skills/atm-beads/scripts/resolve-role
-    - skills/atm-beads/scripts/sanity_shared.py
-    - skills/atm-beads/scripts/sc_render.py
-    - skills/atm-beads/scripts/sprint_index_common.py
-    - skills/atm-beads/scripts/validate-plan
-    - skills/atm-beads/templates/dev-sanity-bead.json.j2
-    - skills/atm-beads/templates/plan-root.json.j2
-    - skills/atm-beads/templates/sprint-bead.json.j2
-    - skills/atm-beads/templates/stack-bead.json.j2
-    - skills/atm-beads/tests/phase_fixtures.py
-    - skills/atm-beads/tests/test_bead_schema.py
-    - skills/atm-beads/tests/test_importing_docs.py
-    - skills/atm-beads/tests/test_orchestrating_docs.py
-    - skills/atm-beads/tests/test_phase_config.py
-    - skills/atm-beads/tests/test_plan_root.py
-    - skills/atm-beads/tests/test_repo_config.py
-    - skills/atm-beads/tests/test_sc_render.py
-    - skills/atm-beads/tests/test_validate_plan.py
-    - skills/plan-hardening/01-plan-scope-review.xml.j2
-    - skills/plan-hardening/02-sprint-scope-hardening.xml.j2
-    - skills/plan-hardening/03-consistency-hardening.xml.j2
-    - skills/plan-hardening/SKILL.md
-    - skills/plan-hardening/examples/plan-hardening-finding-bead-vars.example.json
-    - skills/plan-hardening/examples/plan-hardening-step-bead-vars.example.json
-    - skills/plan-hardening/examples/plan-hardening-vars.example.json
-    - skills/plan-hardening/examples/plan-step-complete-vars.example.json
-    - skills/plan-hardening/plan-consistency-hardening-complete.md.j2
-    - skills/plan-hardening/plan-critical-review-complete.md.j2
-    - skills/plan-hardening/plan-critical-review.xml.j2
-    - skills/plan-hardening/plan-hardening-finding-bead.json.j2
-    - skills/plan-hardening/plan-hardening-step-bead.json.j2
-    - skills/plan-hardening/plan-review-notice.xml.j2
-    - skills/plan-hardening/plan-scope-review-complete.md.j2
-    - skills/plan-hardening/plan-sprint-hardening-complete.md.j2
-    - skills/plan-hardening/references/mode-adversarial-lead.md
-    - skills/plan-hardening/references/mode-planner-subagents.md
-    - skills/plan-hardening/references/mode-planner-teammates.md
-    - skills/plan-hardening/steps/step-1.md
-    - skills/plan-hardening/steps/step-2.md
-    - skills/plan-hardening/steps/step-3.md
-    - skills/plan-hardening/steps/step-4.md
-    - skills/plan-hardening/steps/step-5.md
-    - skills/plan-hardening/steps/step-6.md
-    - skills/plan-hardening/steps/step-7.md
     - skills/prompt-rewrite-judge/SKILL.md
     - skills/prompt-rewrite-judge/scripts/judge.py
     - skills/prompt-rewrite-judge/scripts/tests/test_judge.py
@@ -299,12 +252,9 @@ artifacts:
     - skills/sprint-review/scripts/sprint-review
   agents:
     - agents/ceremony-finding-screen.md
-    - agents/ceremony-qa.md
-    - agents/critical-plan-reviewer.md
     - agents/dev-sanity.md
     - agents/flaky-test-qa.md
     - agents/parallax.md
-    - agents/plan-scope-reviewer.md
     - agents/sanity-stack.md
     - agents/sc-sanity-jev.md
     - agents/sc-sanity-llm.md

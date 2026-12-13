@@ -75,14 +75,14 @@ class SprintReportTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             repo = Path(directory)
             subprocess.run(['git', 'init', '-q'], cwd=repo, check=True)
-            helper_dir = repo / '.claude/skills/atm-beads/scripts'
+            helper_dir = repo / '.claude/skills/atm-bd-orchestration/scripts'
             helper_dir.mkdir(parents=True)
             for name in ('phase-index-path', 'sprint_index_common.py', 'operation_models.py', 'repo_config.py'):
-                shutil.copy2(skills / 'atm-beads/scripts' / name, helper_dir / name)
+                shutil.copy2(skills / 'atm-bd-orchestration/scripts' / name, helper_dir / name)
             config = repo / '.atm-bd/atm-bd-orchestration/config.yaml'
             config.parent.mkdir(parents=True)
             config.write_text('plans_dir: docs/plans\n')
-            sys.path.insert(0, str(skills / 'atm-beads/tests'))
+            sys.path.insert(0, str(skills / 'atm-bd-orchestration/scripts/tests'))
             from phase_fixtures import write_phase
             write_phase(repo, 'x', 'demo', 'docs/plans')
             path = repo / 'docs/plans/phase-x.jsonl'

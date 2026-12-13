@@ -24,7 +24,7 @@ def configured_timeout(root: Path | None = None) -> Any:
 
     An unusable configuration (including an invalid `gate_timeout_s`) raises ValueError naming the file.
     """
-    sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "atm-beads/scripts"))
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
     import repo_config
     try:
         return repo_config.load(REPO_ROOT if root is None else root)[CONFIG_KEY]
