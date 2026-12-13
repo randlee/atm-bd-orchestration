@@ -2,7 +2,7 @@
 
 For the lead: check the plan in beads, keep the dependency graph current, and
 dispatch from `bd ready`. The plan itself (epic and sprint beads) is written
-as in [`planning.md`](planning.md).
+as in [`planning.md`](../../atm-beads/resources/planning.md).
 
 Never block on bureaucracy. Dev waits only on its prerequisites' sanity checks; QA, triage and
 fixes run beside it. 100% of findings are closed before the phase closes, and
@@ -11,7 +11,7 @@ one or two fast agents keep up with the important and minor ones.
 ## Before Dispatch
 
 1. `.claude/skills/atm-bd-orchestration/scripts/validate-plan --phase <x>` exits 0
-   (it runs `bd doctor` and the checks [`planning.md`](planning.md) "Checks"
+   (it runs `bd doctor` and the checks [`planning.md`](../../atm-beads/resources/planning.md) "Checks"
    assigns to it), and the plan has passed plan review
    (`atm-bd-orchestration` "Plan Gate").
 2. `bd ready -l phase-<x> -n 0` lists exactly the dev beads with no prerequisites.

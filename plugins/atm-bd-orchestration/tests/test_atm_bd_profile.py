@@ -5,9 +5,11 @@ skipped, and says so, without them.
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
+import yaml
 
 cli = pytest.importorskip("atm_bd.cli", reason="the atm-bd framework is not installed; profile not verified")
 CONFIG = Path(".atm-bd/atm-bd-orchestration/config.yaml")
@@ -122,3 +124,28 @@ def test_queues_groups_the_console_queue_rows(tmp_path, monkeypatch):
     assert (result.ready, result.in_flight, result.blocked) == (["p-2", "p-4"], ["p-1"], ["p-3"])
     assert result.next_actions == [["Sanity PASS -> needs QA dispatch", "lead -> quality-mgr", "p-2"],
                                    ["All children closed -> close it", "lead", "p-4"]]
+
+
+CLAUDE_PATH = re.compile(r"\.claude/skills/(?:atm-bd-orchestration|atm-beads|plan-hardening)/[A-Za-z0-9_./-]+[A-Za-z0-9_]")
+LINK = re.compile(r"\]\(([^)#\s]+)")
+
+
+def test_every_installed_path_this_package_names_exists(tmp_path, capsys):
+    """A `.claude/...` path or relative link in this package's installed docs and templates names a file the install
+    (with the atm-bd kit) places: moved files are found where they now live."""
+    assert run_atm_bd(tmp_path, capsys)[0] == 0
+    manifest = yaml.safe_load((Path(__file__).resolve().parents[1] / "manifest.yaml").read_text(encoding="utf-8"))
+    owned = [tmp_path / ".claude" / rel for group in manifest["artifacts"].values() for rel in group
+             if rel.endswith((".md", ".j2"))]
+    missing = []
+    for doc in owned:
+        text = doc.read_text(encoding="utf-8")
+        for ref in CLAUDE_PATH.findall(text):
+            if not (tmp_path / ref).exists() and not re.search(r"[<{*]", ref):
+                missing.append(f"{doc.relative_to(tmp_path)}: {ref}")
+        for ref in LINK.findall(text):
+            if "://" in ref or re.search(r"[<{*]", ref):
+                continue
+            if not (doc.parent / ref).exists():
+                missing.append(f"{doc.relative_to(tmp_path)}: ({ref})")
+    assert missing == []
