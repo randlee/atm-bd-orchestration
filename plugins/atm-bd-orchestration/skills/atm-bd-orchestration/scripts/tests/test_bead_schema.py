@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 bead_schema = importlib.import_module("bead_schema")
 
 
-FAMILY = {"branch": "sprint/bi-7", "worktree": "/work/bi-7", "pr_target": "main", "difficulty": "normal"}
+FAMILY = {"branch": "sprint/bi-7", "pr_target": "main", "difficulty": "normal"}
 ROLE = {"dev": "dev", "fix": "fix", "dev-sanity": "sanity", "qa": "qa"}
 
 

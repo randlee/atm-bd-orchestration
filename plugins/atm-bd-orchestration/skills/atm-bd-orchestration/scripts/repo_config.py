@@ -16,7 +16,7 @@ max_sanity_rounds (5) and gate_timeout_s (180) have defaults: a missing file rai
 
 Discovered keys are not in the file; they are read at run time, on first use, unless the file sets them:
 bead_prefix (`bd config get issue_prefix`), dev_sanity_member and qa_member (the one roster member whose
-`atm members --json` agent_type is `sanity` or `qa`), worktree_base (`../<repo>-worktrees`) and
+`atm members --json` agent_type is `sanity` or `qa`) and
 integration_branch_pattern (`integrate/phase-{phase}`). A failed lookup raises `DiscoveryError` naming it.
 
     repo_config.py get <key>     print one value (a list or mapping as JSON)
@@ -95,7 +95,7 @@ class DiscoveryError(ConfigError):
 
 
 ROLE_OF = {"dev_sanity_member": "sanity", "qa_member": "qa"}
-DISCOVERED = frozenset({"bead_prefix", "worktree_base", "integration_branch_pattern", *ROLE_OF})
+DISCOVERED = frozenset({"bead_prefix", "integration_branch_pattern", *ROLE_OF})
 
 
 def _output(argv: list[str], root: Path) -> str:
@@ -110,8 +110,6 @@ def _output(argv: list[str], root: Path) -> str:
 
 def discover(key: str, root: Path) -> str:
     """The run-time value of the discovered `key` for the repository at `root`."""
-    if key == "worktree_base":
-        return f"../{root.name}-worktrees"
     if key == "integration_branch_pattern":
         return "integrate/phase-{phase}"
     if key == "bead_prefix":
@@ -148,7 +146,7 @@ class RepoConfig(dict[str, ConfigValue]):
 
     @overload
     def __getitem__(self, key: Literal[
-        "bead_prefix", "dev_sanity_member", "qa_member", "worktree_base",
+        "bead_prefix", "dev_sanity_member", "qa_member",
         "test_command", "lint_command", "integration_branch_pattern", "plans_dir", "policy_path",
     ]) -> str: ...
 
@@ -164,7 +162,7 @@ class RepoConfig(dict[str, ConfigValue]):
     def __getitem__(self, key: str) -> ConfigValue:
         value = super().__getitem__(key)
         if key in {
-            "bead_prefix", "dev_sanity_member", "qa_member", "worktree_base",
+            "bead_prefix", "dev_sanity_member", "qa_member",
             "test_command", "lint_command", "integration_branch_pattern", "plans_dir", "policy_path",
         } and not isinstance(value, str):
             raise ConfigError(f"{self.path}: {key} must be a string")

@@ -42,3 +42,4 @@ line-length = 120
 # The package root is the plugin directory, whose hyphenated name N999 reads as a module name.
 "atm_bd_console/__init__.py" = ["N999"]
 "atm_bd_console/__main__.py" = ["N999"]
+

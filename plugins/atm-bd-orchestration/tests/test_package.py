@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import re
 from pathlib import Path
 
 import gen_manifest
@@ -11,6 +12,8 @@ import yaml
 
 PKG = Path(__file__).resolve().parents[1]
 REPO_STRINGS = ("sc-observability", "sc-obs", "obs-", "randlee/sc-", "/Users/randlee", "atm-core", "atm-dev")
+# An upstream issue link is required at a workaround (CLAUDE.md "Upstream gaps"); it names the tool, not this repository.
+UPSTREAM_ISSUE = re.compile(r"https://github\.com/randlee/[\w.-]+/issues/\d+")
 VERSIONED_SKILLS = sorted(p for p in PKG.glob("skills/*/SKILL.md")
                           if "version" in yaml.safe_load(p.read_text().split("---\n", 2)[1]))
 
@@ -39,7 +42,7 @@ def test_no_repo_or_team_specific_strings_in_sources():
             if not path.is_file() or {"node_modules", "__pycache__", ".sc-compose"} & set(path.parts):  # .sc-compose/: gitignored render logs
                 continue
             try:
-                text = path.read_text(encoding="utf-8")
+                text = UPSTREAM_ISSUE.sub("", path.read_text(encoding="utf-8"))
             except UnicodeDecodeError:
                 continue
             hits += [f"{path.relative_to(PKG)}: {needle}" for needle in REPO_STRINGS if needle in text]

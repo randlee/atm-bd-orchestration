@@ -33,7 +33,7 @@ FIELDS: dict[str, str] = {
     "Member": "name presence presence_since agent_type model harness",
     "Task": "id agent state position assigned_at state_since description",
     "Bead": "id title status labels parent blocked_by assignee metadata created_at claimed_at closed_at close_reason raw_status",
-    "Step": "bead_id sprint kind quick_fix anchor status ready assignee branch target worktree layer difficulty tag "
+    "Step": "bead_id sprint kind quick_fix anchor status ready assignee branch target layer difficulty tag "
             "top_epic claimed_at closed_at title checked_bead sprint_bead qa_round carry_forward close_reason severity qa_row checked_row",
     "Sprint": "id title layer branch target stack depends_on closed findings status raw_status",
     "Phase": "root_id label title closed sprints steps step_errors",
@@ -43,8 +43,7 @@ FIELDS: dict[str, str] = {
     "Worktree": "path branch head",
     "PullRequest": "number url head base head_sha ci failed_checks state raw_ci raw_state",
     "GhStatus": "mode ok error at truncated quota_remaining quota_limit quota_reset paused rate_limited poll_interval_s quota_threshold core_remaining core_limit core_reset graphql_remaining graphql_limit graphql_reset quota_at",
-    "RepoConfig": "bead_prefix sanity_member qa_member primary_checkout worktree_base lint_command policy_path "
-                  "reviewers_round1 plans_dir",
+    "RepoConfig": "bead_prefix sanity_member qa_member primary_checkout lint_command",
     "Config": "phase lead team github interval_s dry_run no_fetch repo_root state_dir notification_sender github_poll_interval_s github_quota_threshold code_root github_repo stack_trunk stack_number stack_repo",
     "DispatchContext": "step sprint phase_id phase_title lead commit base worktree_path pr layer_prs repo",
     "Inputs": "now lead repo interval_s phase members tasks worktrees remotes merges prs gh task_beads closed_tasks stack_prs stack_ledger",
@@ -149,8 +148,7 @@ def test_tick_context_contract_field_names_are_pinned() -> None:
         "id", "title", "layer", "branch", "target", "stack", "depends_on", "closed", "findings", "status", "raw_status",
     )
     assert tuple(field.name for field in fields(types.RepoConfig)) == (
-        "bead_prefix", "sanity_member", "qa_member", "primary_checkout", "worktree_base", "lint_command",
-        "policy_path", "reviewers_round1", "plans_dir",
+        "bead_prefix", "sanity_member", "qa_member", "primary_checkout", "lint_command",
     )
     assert tuple(field.name for field in fields(types.Inputs)) == (
         "now", "lead", "repo", "interval_s", "phase", "members", "tasks", "worktrees", "remotes", "merges",

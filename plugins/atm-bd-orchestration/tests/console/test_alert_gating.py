@@ -22,7 +22,7 @@ from atm_bd_console.result import Err, NotFound, Ok
 from atm_bd_console.types import GhStatus, Inputs, PullRequest, RemoteRef, RepoConfig, Sprint, State, Step
 
 NOW = datetime(2026, 10, 23, 19, 0, tzinfo=UTC)
-REPO = RepoConfig("atm", "dev-sanity", "quality-mgr", "/repo", "/worktrees", "just lint", "/policy", (), "/plans")
+REPO = RepoConfig("atm", "dev-sanity", "quality-mgr", "/repo", "just lint")
 STATE = State((), None, None, None, None, (), (), {})
 
 
@@ -30,7 +30,7 @@ def step(bead_id: str, sprint_id: str, *, layer: int | None, branch: str, target
     value = Step(
         bead_id=bead_id, sprint=sprint_id, kind="dev", quick_fix=False, anchor=False,
         status=SprintState.OPEN, ready=False, assignee="dev", branch=branch, target=target,
-        worktree=f"/worktrees/{branch}", layer=layer,  # type: ignore[arg-type]
+        layer=layer,  # type: ignore[arg-type]
         difficulty="normal", tag=sprint_id,
         top_epic="atm-phase-bk", claimed_at=None, closed_at=None, title=bead_id,
         checked_bead=None, sprint_bead=None, qa_round=None, carry_forward=None,

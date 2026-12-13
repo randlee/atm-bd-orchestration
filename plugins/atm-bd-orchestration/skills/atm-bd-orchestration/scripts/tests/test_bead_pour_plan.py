@@ -36,7 +36,7 @@ class PlanFixture:
         self.runner = object.__new__(groups.Run)
         self.runner.repo = root
         self.runner.option = None
-        self.runner.config = {"worktree_base": str(root / "worktrees"), "lint_command": "just lint",
+        self.runner.config = {"lint_command": "just lint",
                               "policy_path": "policy.md", "max_sanity_rounds": 5,
                               "reviewers_round1": ["req-qa", "arch-qa"]}
         self.runner.plans = {}
@@ -51,7 +51,6 @@ class PlanFixture:
             "id": bead, "status": "open", "priority": 2, "title": f"{name}: the work",
             "metadata": {"phase": phase, "sprint": name, "stack": f"phase-{phase}",
                          "layer": number, "difficulty": "normal", "branch": f"sprint/{name}",
-                         "worktree": str(self.root / "worktrees" / name),
                          "pr_target": f"integrate/phase-{phase}", "requirements": ["REQ-1"], "adrs": ["NONE"]},
         }
         self.runner.__dict__.setdefault("features", {})[phase] = {"stack_bead": f"t-phase-{phase}.stack",
@@ -121,8 +120,9 @@ class PourPlanTests(unittest.TestCase):
                 self.assertEqual(steps[0]["metadata"]["checked_title"], "x-2: the work")
                 for step in steps:
                     self.assertNotIn("assignee", step)
-                    for key in ("branch", "worktree", "pr_target", "difficulty"):
+                    for key in ("branch", "pr_target", "difficulty"):
                         self.assertEqual(step["metadata"][key], self.fixture.rows[dependent]["metadata"][key])
+                    self.assertNotIn("worktree", step["metadata"])
                 relations, missing = self.runner.relations(target, preview=False)
                 self.assertEqual(missing, [])
                 predecessor = f"{self.sprint}.group-{'dev' if option == 'A' else 'sanity'}"

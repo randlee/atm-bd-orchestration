@@ -59,7 +59,7 @@ SPRINT_KEY = "sprint"
 SPRINT_BEAD_KEY = "sprint_bead"
 SEVERITY_KEY = "severity"
 QUICK_FIX_KEY = "quick_fix"
-BRANCH_KEY, PR_TARGET_KEY, WORKTREE_KEY, LAYER_KEY, DIFFICULTY_KEY = "branch", "pr_target", "worktree", "layer", "difficulty"
+BRANCH_KEY, PR_TARGET_KEY, LAYER_KEY, DIFFICULTY_KEY = "branch", "pr_target", "layer", "difficulty"
 # Semantic source name -> production template variable. Dispatch code uses these names
 # so the template contract is defined here once, next to the template paths.
 DISPATCH_KEYS: Mapping[str, str] = {
@@ -73,11 +73,9 @@ DISPATCH_KEYS: Mapping[str, str] = {
 }
 REPO_CONFIG_PATH = ".atm-bd/atm-bd-orchestration/config.yaml"
 # RepoConfig field -> key in the repository configuration file; primary_checkout is repo_root (per-machine path).
-REPO_KEYS = (
-    ("bead_prefix", "bead_prefix"), ("sanity_member", "dev_sanity_member"), ("qa_member", "qa_member"),
-    ("worktree_base", "worktree_base"), ("lint_command", "lint_command"),
-    ("policy_path", "policy_path"), ("reviewers_round1", "reviewers_round1"), ("plans_dir", "plans_dir"),
-)
+# The ATM roster role (agent type) each console role member is looked up by.
+REPO_CONFIG_SCRIPT = "atm-bd-orchestration/scripts/repo_config.py"
+SHARED_KEYS = (("bead_prefix", "bead_prefix"), ("sanity_member", "dev_sanity_member"), ("qa_member", "qa_member"))
 
 
 def _missing(what: str) -> Err:
@@ -284,27 +282,36 @@ def _yaml_value(value: str) -> Any:
         return value.strip("'")
 
 
-def repo_config(repo_root: str) -> Result[RepoConfig]:
-    """`.atm-bd/atm-bd-orchestration/config.yaml`; a missing key is Err(NotFound) naming it.
+def repo_config(repo_root: str, team: str) -> Result[RepoConfig]:
+    """`.atm-bd/atm-bd-orchestration/config.yaml` plus atm-bd's shared values: `bead_prefix` from atm-bd's
+    repository config, the sanity and qa members from the ATM roster by role. Every refusal names what to set; lint_command is checked at the sanity dispatch.
     primary_checkout is `repo_root`, never read from the file (plan-owner ruling on atm-bh-4)."""
     path = Path(repo_root) / REPO_CONFIG_PATH
     text = _read(path, "install atm-bd-orchestration into this repository")
     if isinstance(text, Err):
         return text
-    values = _yaml_scalars(text.value)
-    fields: dict[str, Any] = {"primary_checkout": repo_root}
-    for field, key in REPO_KEYS:
-        if key not in values:
-            return Err(NotFound("not_found", f"{path}: key {key}", "re-run the atm-bd-orchestration installer"))
-        value = values[key]
-        if key == "reviewers_round1":
-            if not isinstance(value, list) or not all(isinstance(item, str) and item for item in value):
-                return Err(ConfigInvalid("config_invalid", key, repr(value), f"set {key} in {path} to a list of names"))
-            value = tuple(value)
-        elif not isinstance(value, str) or not value:
-            return Err(ConfigInvalid("config_invalid", key, repr(value), f"set {key} in {path} to a nonempty string"))
-        fields[field] = value
+    # lint_command is checked only where it is used, the sanity dispatch; "" means unset.
+    lint_command = _yaml_scalars(text.value).get("lint_command")
+    fields: dict[str, Any] = {"primary_checkout": repo_root,
+                              "lint_command": lint_command if isinstance(lint_command, str) else ""}
+    shared = _atm_bd_shared(repo_root)
+    if isinstance(shared, Err):
+        return shared
+    fields.update(shared.value)
     return Ok(RepoConfig(**fields))
+
+
+def _atm_bd_shared(repo_root: str) -> Result[dict[str, str]]:
+    """bead_prefix and the sanity and qa members from the installed repo_config.py, the one reader the skills use."""
+    try:
+        module, _ = load_skill(repo_root, REPO_CONFIG_SCRIPT)
+    except RuntimeError as error:
+        return Err(NotFound("not_found", REPO_CONFIG_SCRIPT, f"{error}; install atm-bd-orchestration into this repository"))
+    try:
+        config = module.load(Path(repo_root))
+        return Ok({field: str(config[key]) for field, key in SHARED_KEYS})
+    except module.ConfigError as error:
+        return Err(ConfigInvalid("config_invalid", REPO_CONFIG_SCRIPT, type(error).__name__, str(error)))
 
 
 def _top_epic(bead: Bead, parents: Mapping[str, Bead]) -> str | None:
@@ -384,11 +391,10 @@ def step(bead: Bead, parents: Mapping[str, Bead]) -> Result[Step]:
     container = parents.get(str(metadata.get(SPRINT_BEAD_KEY))) if metadata.get(SPRINT_BEAD_KEY) else None
     branch = metadata.get(BRANCH_KEY) or (container.metadata.get(BRANCH_KEY) if container else None)
     pr_target = metadata.get(PR_TARGET_KEY) or (container.metadata.get(PR_TARGET_KEY) if container else None)
-    worktree = metadata.get(WORKTREE_KEY) or (container.metadata.get(WORKTREE_KEY) if container else None)
     return Ok(Step(
         bead.id, metadata.get(SPRINT_KEY), kind, bool(metadata.get(QUICK_FIX_KEY)), ANCHOR_LABEL in bead.labels,
         bead.status, False, bead.assignee, branch, pr_target,
-        worktree, metadata.get(LAYER_KEY), metadata.get(DIFFICULTY_KEY),
+        metadata.get(LAYER_KEY), metadata.get(DIFFICULTY_KEY),
         short_id(top or bead.id, prefix), top, bead.claimed_at, bead.closed_at, bead.title,
         checked, sprint_bead, qa_round, carry, bead.close_reason, _severity(bead),
         *rows,
@@ -497,6 +503,10 @@ def dispatch_spec(ctx: DispatchContext, templates: Mapping[str, str]) -> Result[
             "supply beads_dir, phase_lead, and close_context from the dev close handoff before dispatching sanity",
         ))
     if current.kind == SANITY_KIND:
+        if not ctx.repo.lint_command:
+            config = Path(ctx.repo.primary_checkout) / REPO_CONFIG_PATH
+            return Err(ConfigInvalid("config_invalid", f"{current.bead_id}: lint_command", "unset",
+                                     f"set lint_command in {config}"))
         values |= {
             keys["primary_checkout"]: ctx.repo.primary_checkout,
             keys["lint_command"]: ctx.repo.lint_command,
@@ -504,7 +514,7 @@ def dispatch_spec(ctx: DispatchContext, templates: Mapping[str, str]) -> Result[
         return Ok(DispatchSpec(template, values))
     # QA vars have one producer, the canonical resolver manual dispatch uses (close-vars.py --qa-assignment): the QA
     # bead's poured fields plus the current PR's head, base and number. The console adds the live URL and layer PRs.
-    resolved = qa_assignment(current, ctx.repo.primary_checkout, pr)
+    resolved = qa_assignment(current, ctx.repo.primary_checkout, pr, ctx.worktree_path)
     if isinstance(resolved, Err):
         return resolved
     qa_vars = dict(resolved.value)
@@ -517,8 +527,9 @@ CLOSE_FIELDS_SCRIPT = "atm-bd-orchestration/scripts/close_fields.py"
 CLOSE_VARS_CONTRACT = "atm-bd-orchestration/templates/task-close-vars.j2"
 
 
-def qa_assignment(current: Step, repo_root: str, pr: PullRequest | None) -> Result[Mapping[str, Any]]:
-    """The canonical QA vars of one QA step, using its current PR and preserving typed refusals."""
+def qa_assignment(current: Step, repo_root: str, pr: PullRequest | None, worktree_path: str) -> Result[Mapping[str, Any]]:
+    """The canonical QA vars of one QA step, using its current PR and the worktree dispatch matched on its branch,
+    preserving typed refusals."""
     if current.qa_row is None or current.checked_row is None:
         return _missing(f"{current.checked_bead} (the checked bead of {current.bead_id}) in the bead read")
     try:
@@ -531,6 +542,7 @@ def qa_assignment(current: Step, repo_root: str, pr: PullRequest | None) -> Resu
         current_pr = None if pr is None else {
             "number": pr.number, "base": pr.base, "head": pr.head, "head_sha": pr.head_sha,
         }
-        return Ok(module.qa_assignment_vars(dict(current.qa_row), dict(current.checked_row), Path(repo_root), current_pr))
+        return Ok(module.qa_assignment_vars(dict(current.qa_row), dict(current.checked_row), Path(repo_root), current_pr,
+                                                  worktree_path=Path(worktree_path)))
     except module.CloseFieldsError as error:
         return Err(ConfigInvalid("config_invalid", f"{current.bead_id}: {error.code}", str(error), error.fix))

@@ -38,11 +38,14 @@ class World:
         self.bd.edge(self.task, self.dev, "blocks")
         self.bd.add(self.dev, status="closed", assignee="test-dev", labels=["phase-test", "stage:dev"],
                     metadata={"commit": self.sha, "sprint": "test-1", "stack": "phase-test", "pr_target": "main",
-                              "branch": "sprint/test", "worktree": str(tmp_path)})
+                              "branch": "sprint/test"})
         self.histories = {self.task: [{"event": "assigned", "assignee": "test-sanity", "message_id": "assign-s", "to_state": "assigned"}],
                           self.dev: [{"event": "assigned", "assignee": "test-dev", "message_id": "assign-d", "to_state": "assigned"}]}
         self.values = {"task_id": self.task, "checked_bead": self.dev, "assignment_id": "assign-s", "commit": self.sha, "base": "b" * 40,
-                       "reviewer": "sanity-selected", "run_id": "run-1", "verdict": "PASS", "findings": []}
+                       "reviewer": "sanity-selected", "run_id": "run-1", "verdict": "PASS", "findings": [],
+                       "worktree_path": str(tmp_path)}
+        # `git worktree list --porcelain`: the dev branch's worktree is the reported path.
+        self.worktrees = f"worktree {tmp_path}\nHEAD {self.sha}\nbranch refs/heads/sprint/test\n"
         self.request = {"schema_version": "1.0.0", "hook": "task.close", "team": "test-team", "phase": "test",
                         "caller": {"identity": "test-sanity"}, "custom": {},
                         "request": {"task_id": self.task, "task_op": {"op": "close", "outcome": "completed"},
@@ -62,7 +65,7 @@ class World:
         if command[0] == "bd":
             return self.bd(command, **kwargs)
         if command[0] == "git":
-            return subprocess.CompletedProcess(command, 0, "", "")
+            return subprocess.CompletedProcess(command, 0, self.worktrees if command[3:5] == ["worktree", "list"] else "", "")
         if command[:3] == ["atm", "task", "events"]:
             output = {"events": self.histories[command[3]]}
         elif command[:2] == ["atm", "send"] or command[:3] == ["atm", "task", "assign"]:
@@ -367,9 +370,27 @@ def test_daemon_close_renders_selected_base(world):
     assert f"Base: {base}" in sc_render.render(hook.TEMPLATES / "sanity-task-close.md.j2", world.values)
 
 
+def test_close_verifies_the_reported_worktree_is_the_dev_branch_worktree(world):
+    assert world.invoke()["result"] == "handled"
+    assert ["git", "-C", str(world.root), "worktree", "list", "--porcelain"] in world.commands
+
+
+@pytest.mark.parametrize("listed, detail", [
+    ("worktree /elsewhere\nbranch refs/heads/sprint/test\n", "is not the worktree of branch sprint/test"),
+    ("worktree /elsewhere\nbranch refs/heads/sprint/other\n", "no worktree for branch sprint/test"),
+])
+def test_close_refuses_a_worktree_not_on_the_dev_branch(world, listed, detail):
+    world.worktrees = listed
+    result = world.invoke()
+    assert result["result"] == "refused"
+    message = json.loads(result["message"])
+    assert message["code"] == "SANITY_CLOSE.WORKTREE" and detail in message["detail"]
+    assert not world.journal()
+
+
 def test_daemon_close_refuses_non_ancestor_base(world):
     def non_ancestor(command, **kwargs):
-        if command[0] == "git":
+        if command[3:4] == ["merge-base"]:
             return subprocess.CompletedProcess(command, 1, "", "")
         return world.run(command, **kwargs)
     reply = world.invoke(runner=non_ancestor)

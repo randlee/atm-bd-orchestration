@@ -1041,7 +1041,7 @@ def test_lead_problem_uses_tool_sender_and_assignment_stays_with_lead(github_run
                                                                      sender, sender_team, delivery_fails):
     store, _, _, _ = github_runtime
     candidate = replace(PHASE.steps[0], status=SprintState.OPEN, ready=True, assignee=None, branch=None,
-                        worktree=None, anchor=False, quick_fix=False)
+                        anchor=False, quick_fix=False)
     phase = replace(PHASE, closed=False, steps=(candidate,), step_errors=())
     monkeypatch.setattr(runner.atm_bd, "phase", lambda *_: Ok(phase))
     monkeypatch.setattr(runner.model, "tick", model_tick)

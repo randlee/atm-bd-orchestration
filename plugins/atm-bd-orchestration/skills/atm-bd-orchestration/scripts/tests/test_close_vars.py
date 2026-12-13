@@ -5,14 +5,17 @@ from __future__ import annotations
 import importlib.machinery
 import importlib.util
 import json
+import atexit
 import os
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from subprocess_helpers import isolated_git_env, run_fixture_git, set_fixture_hooks_path
+from subprocess_helpers import isolated_git_env, repository_with_worktree, run_fixture_git, set_fixture_hooks_path
 
 SCRIPTS = Path(__file__).parents[1]
 sys.path.insert(0, str(SCRIPTS))
@@ -35,12 +38,16 @@ def load(name: str, file: str):
 close_vars_cli = load("close_vars_cli", "close-vars.py")
 backfill = load("close_fields_backfill", "close_fields_backfill.py")
 CONFIG = {"lint_command": "just lint", "policy_path": "policy.md", "max_sanity_rounds": 5}
-REPO = Path("/repo")
+_ROOT = Path(tempfile.mkdtemp(prefix="close-vars-"))
+atexit.register(shutil.rmtree, _ROOT, ignore_errors=True)
+# The worktree of the poured beads' branch is the `git worktree list` entry on it, wherever it sits (D-ORCH-4).
+REPO, _WORKTREES = repository_with_worktree(_ROOT, "fix/d-1-f1")
+WORKTREE = _WORKTREES["fix/d-1-f1"]
 
 
 def poured(bead: str, role: str, **extra) -> dict:
     return {"role": role, "phase": "d", "sprint": "d-1", "sprint_bead": "t-d-1", "stack": "phase-d",
-            "stack_bead": "t-phase-d.stack", "branch": "fix/d-1-f1", "worktree": "wt/fix/d-1-f1", "pr_target": "sprint/d-1",
+            "stack_bead": "t-phase-d.stack", "branch": "fix/d-1-f1", "pr_target": "sprint/d-1",
             "base": "sprint/d-1", "checked_bead": "t-d-1.f1-fix", "checked_title": "d-1: fix f1: broken", "sanity_bead": "t-d-1.f1-sanity",
             "qa_bead": "t-d-1.f1-qa", "phase_feature": "phase-d: the feature", **CONFIG, **extra}
 
@@ -128,18 +135,19 @@ def test_rebased_fixture_layer_updates_qa_vars_and_sanity_close_context(tmp_path
     assert close_context["commit"] == rebased_head
 
 
-def test_relative_worktree_resolves_against_primary_checkout_not_linked_repo(tmp_path: Path, monkeypatch, capsys) -> None:
-    primary, linked = tmp_path / "primary", tmp_path / "wts" / "integrate"
-    linked.mkdir(parents=True)
-    common_dir = subprocess.CompletedProcess([], 0, f"{primary / '.git'}\n", "")
-    monkeypatch.setattr(close_vars_cli.subprocess, "run", lambda argv, **_: common_dir)
+def test_worktree_is_the_branch_entry_listed_from_a_linked_checkout(tmp_path: Path, monkeypatch, capsys) -> None:
+    primary, worktrees = repository_with_worktree(tmp_path, "integrate")
+    linked = worktrees["integrate"]
     monkeypatch.setattr(close_vars_cli, "read", lambda repo, bead, fallback, **_: FIX)
     out = tmp_path / "vars.json"
     assert close_vars_cli.main([FIX["id"], "--out", str(out), "--repo", str(linked)]) == 2
-    assert json.loads(capsys.readouterr().out)["error"]["code"] == "CLOSE_VARS.WORKTREE_MISSING"
-    (primary / "wt/fix/d-1-f1").mkdir(parents=True)
+    error = json.loads(capsys.readouterr().out)["error"]
+    assert error["code"] == "WORKTREE.NOT_FOUND" and "sc-git-worktree" in error["fix"]
+    env, _ = isolated_git_env(tmp_path)
+    elsewhere = (tmp_path / "anywhere" / "on-disk").resolve()
+    run_fixture_git(["git", "-C", str(primary), "worktree", "add", "-q", "-b", "fix/d-1-f1", str(elsewhere)], env=env)
     assert close_vars_cli.main([FIX["id"], "--out", str(out), "--repo", str(linked)]) == 0
-    assert json.loads(out.read_text())["worktree_path"] == str((primary / "wt/fix/d-1-f1").resolve())
+    assert json.loads(out.read_text())["worktree_path"] == str(elsewhere)
 
 
 class CloseVarsTests(unittest.TestCase):
@@ -162,7 +170,7 @@ class CloseVarsTests(unittest.TestCase):
         role, values, remaining = close_fields.close_vars(row("t-d-1.f1-fix", "stage:fix", "fix"), REPO)
         self.assertEqual(role, "fix")
         self.assertEqual(values["sanity_task_id"], "t-d-1.f1-sanity")
-        self.assertEqual(values["worktree_path"], str((REPO / "wt/fix/d-1-f1").resolve()))
+        self.assertEqual(values["worktree_path"], str(WORKTREE))
         self.assertNotIn("sanity_bead", remaining)
 
     def test_a_stamped_finding_closes_as_a_fix_and_an_unstamped_one_names_the_backfill(self):
@@ -171,7 +179,7 @@ class CloseVarsTests(unittest.TestCase):
         self.assertEqual(role, "fix")
         self.assertEqual((values["task_id"], values["sanity_task_id"], values["qa_task_id"]),
                          ("t-d-1.qa1-f1", "t-d-1.f1-sanity", "t-d-1.f1-qa"))
-        self.assertEqual(values["worktree_path"], str((REPO / "wt/fix/d-1-f1").resolve()))
+        self.assertEqual(values["worktree_path"], str(WORKTREE))
         self.assertNotIn("sanity_bead", remaining)
         unstamped = {"id": "t-d-1.qa1-f2", "labels": ["phase-d", "stage:finding"], "metadata": {"severity": "minor"}}
         with self.assertRaises(close_fields.CloseFieldsError) as caught:
@@ -324,7 +332,7 @@ class BackfillTests(unittest.TestCase):
     def group(self, **dev_meta):
         container = {"id": "t-d-1", "status": "open", "labels": ["phase-d"], "title": "d-1: the work", "metadata": {}}
         carried = {"phase": "d", "sprint": "d-1", "sprint_bead": "t-d-1", "stack": "phase-d", "branch": "sprint/d-1-work",
-                   "worktree": "wt/sprint/d-1-work", "pr_target": "integrate/phase-d", "difficulty": "normal"}
+                   "pr_target": "integrate/phase-d", "difficulty": "normal"}
         dev = {"id": "t-d-1.group-dev", "status": "in_progress", "labels": ["phase-d", "stage:dev"], "title": "dev",
                "metadata": {"role": "dev", **carried, **dev_meta}}
         sanity = {"id": "t-d-1.group-sanity", "status": "open", "labels": ["phase-d", "stage:dev-sanity"], "title": "sanity",
@@ -349,7 +357,7 @@ class BackfillTests(unittest.TestCase):
         self.assertEqual(by_bead["t-d-1.group-sanity"]["checked_bead"], "t-d-1.group-dev")
 
     def test_a_dispatched_finding_takes_its_layer_from_its_imported_sanity_and_qa_beads(self):
-        layer = {"branch": "fix/d-1-qa1-f1", "worktree": "wt/fix/d-1-qa1-f1", "pr_target": "sprint/d-1-work"}
+        layer = {"branch": "fix/d-1-qa1-f1", "pr_target": "sprint/d-1-work"}
         finding = {"id": "t-d-1.qa1-f1", "status": "in_progress", "labels": ["phase-d", "stage:finding"], "title": "f1",
                    "metadata": {"phase": "d", "sprint": "d-1", "sprint_bead": "t-d-1", "stack": "phase-d", "severity": "important",
                                 "reviewer": "req-qa", "found_at_commit": "abc123"}}

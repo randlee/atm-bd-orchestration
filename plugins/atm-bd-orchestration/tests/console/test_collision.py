@@ -14,13 +14,18 @@ def phase(snapshot: Snapshot) -> Phase:
 
 
 def active_snapshot(*paths: str | None):
-    steps = tuple(replace(STEP, bead_id=f"{SPRINT.id}.fix-{index}", kind="fix", worktree=path,
-                          branch=f"fix/test-{index}", sprint_bead=SPRINT.id)
+    """One active fix step per path. A step's worktree is the listed entry on its branch, so steps given the same
+    path share a branch; a step given None, "" or "unknown" has a branch git lists nowhere."""
+    listed = {path: f"fix{path}" for path in paths if path and path != "unknown"}
+    steps = tuple(replace(STEP, bead_id=f"{SPRINT.id}.fix-{index}", kind="fix",
+                          branch=listed.get(path or "", f"fix/test-{index}"), sprint_bead=SPRINT.id)
                   for index, path in enumerate(paths))
     tasks = tuple(replace(TASK, id=step.bead_id, agent=f"agent-{index}", state="active")
                   for index, step in enumerate(steps))
+    worktrees = (Worktree("/sprint-worktree", SPRINT.branch, "sha"),
+                 *(Worktree(path, branch, "sha") for path, branch in listed.items()))
     return replace(SNAPSHOT, phase_data=replace(PHASE, sprints=(SPRINT,), steps=steps), task_data=tasks,
-                   task_bead_data=(), worktree_data=(Worktree("/sprint-worktree", SPRINT.branch, "sha"),))
+                   task_bead_data=(), worktree_data=worktrees)
 
 
 def test_same_sprint_separate_worktrees_do_not_collide() -> None:
@@ -65,11 +70,11 @@ def test_task_branch_resolves_its_own_worktree() -> None:
     assert len(collision.collisions(replace(snapshot, worktree_data=worktrees))) == 1
 
 
-def test_task_bead_worktree_or_branch_resolves_without_a_step() -> None:
+def test_task_bead_branch_resolves_without_a_step() -> None:
     snapshot = active_snapshot(None, None)
     beads = tuple(replace(BEAD, id=task.id, parent=SPRINT.id, metadata=metadata)
                   for task, metadata in zip(snapshot.task_data, (
-                      {"worktree": "/fix/shared"}, {"branch": "fix/second"},
+                      {"branch": "fix/second"}, {"branch": "fix/second"},
                   ), strict=True))
     snapshot = replace(snapshot, phase_data=replace(phase(snapshot), steps=()), task_bead_data=beads,
                        worktree_data=(Worktree("/fix/shared", "fix/second", "sha"),))
@@ -78,7 +83,7 @@ def test_task_bead_worktree_or_branch_resolves_without_a_step() -> None:
 
 def test_task_does_not_inherit_ancestor_steps_worktree() -> None:
     snapshot = active_snapshot(None, None)
-    parent = replace(STEP, bead_id=SPRINT.id, worktree="/ancestor", sprint_bead=SPRINT.id)
+    parent = replace(STEP, bead_id=SPRINT.id, sprint_bead=SPRINT.id)
     beads = tuple(replace(BEAD, id=task.id, parent=SPRINT.id, metadata={}) for task in snapshot.task_data)
     snapshot = replace(snapshot, phase_data=replace(phase(snapshot), steps=(parent,)), task_bead_data=beads)
     assert collision.collisions(snapshot) == ()

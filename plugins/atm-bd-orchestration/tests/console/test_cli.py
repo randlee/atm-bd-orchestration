@@ -41,7 +41,7 @@ from atm_bd_console.result import CommandFailed, Err, IoFailed, LockHeld, NotFou
 from atm_bd_console.state import acquire_lock, load_snapshot, load_state
 from atm_bd_console.status_table import markdown, rows
 from atm_bd_console.types import INITIAL_STATE, Due, StepResult
-from conftest import HANG_GUARD_S, run_scenario
+from conftest import HANG_GUARD_S, current_config, run_scenario
 
 PKG = Path(__file__).resolve().parents[2]
 FIXED_NOW = datetime(2026, 10, 15, tzinfo=UTC)
@@ -212,6 +212,7 @@ def test_installed_cron_command_runs_one_headless_tick(tmp_path) -> None:
     shutil.copytree(fixtures / ".claude/skills", repo / ".claude/skills")
     (repo / ".claude/project").mkdir(parents=True)
     shutil.copy2(fixtures / ".atm-bd/atm-bd-orchestration/config.yaml", repo / ".atm-bd/atm-bd-orchestration/config.yaml")
+    current_config(repo)
     (repo / ".atm.toml").write_text('[atm]\ndefault_team = "atm-dev"\n', encoding="utf-8")
     (repo / ".atm-bd/console.toml").write_text('[console]\ngithub = "off"\n', encoding="utf-8")
     (repo / "docs/plans/phase-bh.jsonl").write_text('{"sprint": "bh-1"}\n', encoding="utf-8")
@@ -225,8 +226,8 @@ def test_installed_cron_command_runs_one_headless_tick(tmp_path) -> None:
     fake_bin = tmp_path / "bin"
     fake_bin.mkdir()
     scripts = {
-        "bd": 'case "$1" in show|list) cat beads.json;; ready) printf "[]\\n";; *) exit 97;; esac\n',
-        "atm": 'case "$1:$2" in members:--team) printf \'{"members": []}\\n\';; task:list) printf "[]\\n";; *) exit 97;; esac\n',
+        "bd": 'case "$1" in show|list) cat beads.json;; ready) printf "[]\\n";; config) printf "atm\\n";; *) exit 97;; esac\n',
+        "atm": 'case "$1:$2" in members:--team|members:--json) printf \'{"members": [{"name": "atm-sanity", "agent_type": "sanity"}, {"name": "quality-mgr", "agent_type": "qa"}]}\\n\';; task:list) printf "[]\\n";; *) exit 97;; esac\n',
         "git": 'case "$1:$2" in rev-parse:--show-toplevel) printf "%s\\n" "$PWD";; remote:get-url) printf "https://github.com/example/repo.git\\n";; fetch:*|for-each-ref:*) exit 0;; worktree:*) printf "worktree %s\\nHEAD %s\\nbranch refs/heads/main\\n" "$PWD" "0123456789abcdef";; *) exit 97;; esac\n',
     }
     for name, script in scripts.items():

@@ -76,4 +76,3 @@ class QaState(StrEnum):
 
 
 # The bead keys a dispatch-hold notice tells the lead to set (named here, not in the pure model).
-BRANCH_KEYS = "metadata.branch / metadata.worktree"

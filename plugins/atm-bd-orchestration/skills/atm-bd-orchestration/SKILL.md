@@ -118,7 +118,6 @@ Only the legacy `templates.dev_fix` key is tolerated in addition to those six.
 | `dev_sanity_member` | the `dev-sanity` role (`.claude/skills/atm-bd-orchestration/scripts/resolve-role sanity`); a team member, which may have no `.claude/agents/<name>.md` |
 | `qa_member` | `qa-bead.json.j2` (`qa_member`), a parallel quick fix's QA bead |
 | checked bead `metadata.sprint_bead` | required `sprint_bead` in `qa-bead.json.j2` for finding and quick-fix QA beads |
-| `worktree_base` | sprint bead `worktree` = `<worktree_base>/<branch>` |
 | `test_command` | `dev-template`, `fix-assignment` |
 | `lint_command` | `dev-template`, `fix-assignment`, `dev-sanity-template` |
 | `integration_branch_pattern` | the root's `integration_branch` (`plan-root.json.j2`), then `review-template` and `plan-review-template` (`integration_branch`) |
