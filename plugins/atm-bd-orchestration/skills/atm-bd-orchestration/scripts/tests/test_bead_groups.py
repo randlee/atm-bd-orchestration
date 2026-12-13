@@ -482,3 +482,20 @@ class EmbeddedFindingRecoveryTests(unittest.TestCase):
             (root / "findings.json").write_text(json.dumps(findings))
             capped = run(sys.executable, str(SCRIPTS / "bead-groups"), "--findings", "findings.json", "--json", expected=2)
             self.assertIn("BEAD_GROUPS_ROUND_CAP", capped.stdout)
+
+
+class RelationsTests(unittest.TestCase):
+    def test_invalid_relation_option_is_a_typed_target_error(self):
+        groups = load_groups("bead_groups_relations_invalid")
+        with tempfile.TemporaryDirectory() as tmp:
+            sidecar = Path(tmp) / "f.relations.json"
+            sidecar.write_text(json.dumps({"default": "a", "options": {"a": {"relations": [
+                {"from": "bead:x", "to": "bead:y", "type": "blocks"}]}}}))
+            run = groups.Run.__new__(groups.Run)
+            run.repo = Path(tmp)
+            target = {"id": "t", "formula": "f", "compose": {}, "vars": {}, "option": "zz"}
+            with patch.object(groups.bead_formulas, "relations", return_value=sidecar):
+                with self.assertRaises(groups.TargetError) as caught:
+                    run.relations(target, preview=False)
+        self.assertEqual(caught.exception.code, "BEAD_GROUPS_TARGET_INVALID")
+        self.assertIn("option 'zz' is invalid", str(caught.exception))
