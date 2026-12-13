@@ -35,7 +35,7 @@ proves nothing.
 
 ## When to run it
 
-- **Before import and at plan review:** after `.claude/skills/atm-beads/scripts/validate-plan --file` passes,
+- **Before import and at plan review:** after `.claude/skills/atm-bd-orchestration/scripts/validate-plan --file` passes,
   run `--file`; after import, run `--epic` before the plan-review bead is
   dispatched. This is the only time plan shape changes: the planner fixes the
   plan file before `validate-plan` and `bd import`.

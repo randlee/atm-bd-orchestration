@@ -60,6 +60,7 @@ from atm_bd_console.types import (
     Step,
     StepKind,
 )
+from conftest import current_config
 
 # D2: phase_file and repo_config.
 REPO = Path(__file__).parent / "fixtures" / "beads" / "repo"
@@ -89,7 +90,7 @@ REVIEWERS = (
 def repo(tmp_path: Path) -> Path:
     root = tmp_path / "repo"
     shutil.copytree(REPO, root)
-    return root
+    return current_config(root)
 
 
 def _err(result: object) -> object:
@@ -232,19 +233,22 @@ ROSTER = [{"name": "test-lead", "agent_type": "lead"}, {"name": "atm-sanity", "a
 
 @pytest.fixture
 def roster(fake_bin):
-    """A fake `atm members --json` serving ROSTER, the source of the sanity and qa members."""
-    def serve(members: list[dict[str, str]]) -> None:
+    """A fake `atm members --json` serving ROSTER (the sanity and qa members) and a fake
+    `bd config get issue_prefix` answering "atm" (the bead prefix), the two lookups repo_config.py makes."""
+    def serve(members: list[dict[str, str]], prefix: str = "atm") -> None:
         fake_bin.make("atm", f"cat <<'JSON'\n{json.dumps({'members': members})}\nJSON\n")
+        fake_bin.make("bd", f"echo '{prefix}'\n")
     serve(ROSTER)
     return serve
 
 
-def test_repo_config_on_the_real_file_is_ok_and_primary_checkout_is_repo_root(roster, fake_bin) -> None:
+def test_repo_config_on_the_real_file_is_ok_and_primary_checkout_is_repo_root(repo: Path, roster, fake_bin) -> None:
     # Plan-owner ruling (atm-bh-4): primary_checkout is the repo_root passed in, never read from the yaml.
-    assert repo_config(str(REPO), TEAM) == Ok(RepoConfig(
-        "atm", "atm-sanity", "quality-mgr", str(REPO), "just lint",
+    assert repo_config(str(repo), TEAM) == Ok(RepoConfig(
+        "atm", "atm-sanity", "quality-mgr", str(repo), "just lint",
     ))
-    assert ("atm", "members", "--team", TEAM, "--json") in fake_bin.argv()
+    assert ("atm", "members", "--json") in fake_bin.argv()
+    assert ("bd", "config", "get", "issue_prefix") in fake_bin.argv()
 
 
 def test_repo_config_ignores_a_primary_checkout_key_in_the_file(repo: Path, roster) -> None:
@@ -259,24 +263,28 @@ def test_repo_config_ignores_a_primary_checkout_key_in_the_file(repo: Path, rost
 def test_repo_config_without_a_role_member_names_the_role_to_add(repo: Path, roster, role: str) -> None:
     roster([m for m in ROSTER if m["agent_type"] != role])
     error = _err(repo_config(str(repo), TEAM))
-    assert isinstance(error, NotFound)
-    assert error.what == f"ATM member with role {role} on team {TEAM}"
-    assert f"add a member with role {role}" in error.fix
-    assert "install" not in error.fix
+    assert isinstance(error, ConfigInvalid)
+    assert f"no roster member bound to role `{role}`" in error.fix
+    assert f"--agent-type {role}" in error.fix
+
+
+def test_repo_config_reads_an_aliased_role_member_once_by_name(repo: Path, roster) -> None:
+    roster([{**m, "alias": "atm-quality"} if m["agent_type"] == "qa" else m for m in ROSTER])
+    assert _ok(repo_config(str(repo), TEAM)).qa_member == "quality-mgr"
 
 
 def test_repo_config_with_two_qa_members_is_config_invalid(repo: Path, roster) -> None:
     roster([*ROSTER, {"name": "qa-two", "agent_type": "qa"}])
     error = _err(repo_config(str(repo), TEAM))
     assert isinstance(error, ConfigInvalid)
-    assert error.value == "quality-mgr, qa-two"
+    assert "2 roster members (qa-two, quality-mgr) bound to role `qa`" in error.fix
 
 
 def test_repo_config_without_bead_prefix_names_the_key_to_set(repo: Path, roster) -> None:
-    (repo / ".atm-bd" / "installed.toml").unlink()
+    roster(ROSTER, prefix="")
     error = _err(repo_config(str(repo), TEAM))
-    assert isinstance(error, NotFound)
-    assert error.fix == f"set bead_prefix under [atm-bd] in {repo / '.atm-bd' / 'installed.toml'} to the bd issue prefix"
+    assert isinstance(error, ConfigInvalid)
+    assert "set the beads issue prefix" in error.fix
 
 
 def test_repo_config_without_lint_command_starts_with_it_unset(repo: Path, roster) -> None:
@@ -288,7 +296,7 @@ def test_repo_config_without_lint_command_starts_with_it_unset(repo: Path, roste
 
 
 def test_repo_config_starts_on_a_fresh_install_with_no_keys_set(repo: Path, roster) -> None:
-    (repo / CONFIG).write_text("")
+    shutil.copyfile(Path(__file__).parents[2] / "config/config.yaml", repo / CONFIG)  # the installer's starter
     assert _ok(repo_config(str(repo), TEAM)).lint_command == ""
 
 
@@ -820,11 +828,11 @@ def test_a_live_pr_that_disagrees_with_the_recorded_one_is_refused() -> None:
 
 def test_a_missing_resolver_is_refused_with_the_install_fix(monkeypatch: pytest.MonkeyPatch) -> None:
     def missing(*_args):
-        raise RuntimeError("skill script or required resource is not installed: atm-beads/scripts/close_fields.py")
+        raise RuntimeError("skill script or required resource is not installed: atm-bd-orchestration/scripts/close_fields.py")
 
     monkeypatch.setattr(atm_bd_module, "load_skill", missing)
     result = _qa_spec(SPRINT_QA, DEV, PR)
-    assert _code(result) == "atm-beads/scripts/close_fields.py"
+    assert _code(result) == "atm-bd-orchestration/scripts/close_fields.py"
 
 
 def test_dispatch_spec_uses_named_template_variable_keys(monkeypatch: pytest.MonkeyPatch) -> None:

@@ -15,7 +15,7 @@ from pathlib import Path
 import pytest
 
 PKG = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(PKG / "skills/atm-beads/scripts"))
+sys.path.insert(0, str(PKG / "skills/atm-bd-orchestration/scripts"))
 import sc_render  # noqa: E402
 
 CASES = sorted(

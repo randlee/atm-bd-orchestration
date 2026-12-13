@@ -162,20 +162,20 @@ A phase starts from a design and ends when its plan has passed review and its be
 
 Two files are easy to mix up. The **sprint index**, `<plans_dir>/phase-<x>.jsonl`, is committed: one line per sprint, with what it depends on. The **bead file**, `<scratch>/plan.jsonl`, holds the rendered beads you import; keep it outside the repo and never commit it. Everything else about a sprint lives in its beads.
 
-1. **Create the phase file.** `.claude/skills/atm-beads/scripts/phase-config init --phase <x> --lead <member>` writes `.atm-bd/phase-<x>.toml`. It never overwrites an existing file. Check the paths and the integration branch it wrote.
+1. **Create the phase file.** `.claude/skills/atm-bd-orchestration/scripts/phase-config init --phase <x> --lead <member>` writes `.atm-bd/phase-<x>.toml`. It never overwrites an existing file. Check the paths and the integration branch it wrote.
 2. **Create the integration branch** (the phase file's `integration_branch`) from your base branch and push it.
 3. **Check beads.** Run `bd doctor --json`. Any check with `"status": "error"` stops the plan.
 4. **Write the plan.**
    - Render the phase root (`plan-root.json.j2`), the stack bead (`stack-bead.json.j2`) and one sprint bead per sprint (`sprint-bead.json.j2`) from `.claude/skills/atm-beads/templates/`, each with `sc-compose render --strict`, into `<scratch>/plan.jsonl`. Example vars are in `.claude/skills/atm-beads/examples/`, and `.claude/skills/atm-beads/resources/planning.md` has the exact commands.
    - Write the sprint index `<plans_dir>/phase-<x>.jsonl`.
-5. **Validate it before import.** `.claude/skills/atm-beads/scripts/validate-plan --file <scratch>/plan.jsonl --phase <x> --index <plans_dir>/phase-<x>.jsonl` must pass. Never edit the plan or the script just to make it pass.
+5. **Validate it before import.** `.claude/skills/atm-bd-orchestration/scripts/validate-plan --file <scratch>/plan.jsonl --phase <x> --index <plans_dir>/phase-<x>.jsonl` must pass. Never edit the plan or the script just to make it pass.
 6. **Import and pour.**
    - `bd import --dry-run -i <scratch>/plan.jsonl`, then `bd import -i <scratch>/plan.jsonl`.
    - `.claude/skills/atm-bd-orchestration/scripts/bead-groups --phase <x>` creates the dev, sanity and QA beads for each sprint.
    - Right away, create the plan-review bead and make every sprint wait on it: the commands are step 1 of "Plan Gate" in `.claude/skills/atm-bd-orchestration/SKILL.md`.
    - Then commit the sprint index and the phase file, and push them to the integration branch.
    - `.claude/skills/sprint-review/scripts/sprint-review --root <root>` draws the phase diagram locally.
-   - `.claude/skills/atm-beads/scripts/validate-plan --phase <x>` checks the live beads. It reads the sprint index from the pushed integration branch, so it needs the push.
+   - `.claude/skills/atm-bd-orchestration/scripts/validate-plan --phase <x>` checks the live beads. It reads the sprint index from the pushed integration branch, so it needs the push.
 7. **Switch on the hook and the crons.** Run these from the repo root before dev work starts.
    - Register the sanity close hook, with `<prefix>` your bead id prefix and the `dev_sanity_member` from `.atm-bd/atm-bd-orchestration/config.yaml`:
      `atm hook register task.close --phase <x> --cwd . --module .claude/skills/atm-bd-orchestration/scripts/sanity_task_close_hook.py --custom '{"task_prefix":"<prefix>-<x>-","sanity_agents":["<dev_sanity_member>"]}'`

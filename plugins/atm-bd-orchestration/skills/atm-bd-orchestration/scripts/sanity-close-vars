@@ -14,7 +14,7 @@ import sys
 
 import yaml
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "atm-beads" / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import close_fields  # noqa: E402
 
 

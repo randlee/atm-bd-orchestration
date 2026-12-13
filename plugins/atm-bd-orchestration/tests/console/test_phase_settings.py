@@ -131,9 +131,7 @@ def test_real_assignment_receives_phase_lead_and_configured_path(phase_repo, mon
     set_setting(phase_repo, kind, template)
     set_setting(phase_repo, "lead", "phase-owner")
     (phase_repo / "docs/plans/phase-bh.jsonl").write_text('{"sprint": "bh-6"}\n')
-    monkeypatch.setenv("ATM_IDENTITY", "environment-owner")
-    with (phase_repo / ".atm-bd/atm-bd-orchestration/config.yaml").open("a") as stream:
-        stream.write('\nlead: "repository-owner"\n')
+    monkeypatch.setenv("ATM_IDENTITY", "environment-owner")  # a repository `lead` is refused by repo_config.py
     root = replace(BEAD, id="atm-phase-bh", status=SprintState.OPEN, parent=None, labels=("phase-bh",), metadata={})
     sprint = replace(BEAD, id=SPRINT.id, status=SprintState.OPEN, parent=root.id, labels=("stage:sprint",), metadata={
         "layer": SPRINT.layer, "branch": SPRINT.branch, "pr_target": SPRINT.target, "stack": SPRINT.stack,
@@ -164,7 +162,7 @@ def test_real_assignment_receives_phase_lead_and_configured_path(phase_repo, mon
     monkeypatch.setattr(runner.git_source, "fetch", lambda *_: Ok(None))
     monkeypatch.setattr(runner.git_source, "remote_refs", lambda *_: Ok((REMOTE_REF,)))
     monkeypatch.setattr(runner.git_source, "merge", lambda *_: Ok(replace(MERGE, state=MergeState.CLEAN, files=(), messages=())))
-    fake_bin.make("bd", "exit 97\n")
+    fake_bin.make("bd", '[ "$1 $2 $3" = "config get issue_prefix" ] && { echo atm; exit 0; }\nexit 97\n')
     fake_bin.make("git", '''case "$1:$2" in
 rev-parse:--show-toplevel) printf "%s\\n" "$PWD";;
 remote:get-url) printf "https://github.com/example/repo.git\\n";;
@@ -172,7 +170,7 @@ remote:get-url) printf "https://github.com/example/repo.git\\n";;
 esac
 ''')
     fake_bin.make("atm", '''case "$1:$2" in
-members:--team) printf '{"members": [{"name": "atm-sanity", "agent_type": "sanity"}, {"name": "quality-mgr", "agent_type": "qa"}]}';;
+members:--team|members:--json) printf '{"members": [{"name": "atm-sanity", "agent_type": "sanity"}, {"name": "quality-mgr", "agent_type": "qa"}]}';;
 task:list) printf '[]';;
 task:events) printf '{"events": [], "handoffs": []}';;
 task:assign) exit 0;;

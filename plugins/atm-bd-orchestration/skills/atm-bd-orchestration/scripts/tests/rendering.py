@@ -4,7 +4,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "atm-beads" / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "atm-bd-orchestration" / "scripts"))
 import sc_render  # noqa: E402
 
 

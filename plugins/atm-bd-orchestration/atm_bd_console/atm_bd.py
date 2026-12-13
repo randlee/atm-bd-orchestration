@@ -74,7 +74,8 @@ DISPATCH_KEYS: Mapping[str, str] = {
 REPO_CONFIG_PATH = ".atm-bd/atm-bd-orchestration/config.yaml"
 # RepoConfig field -> key in the repository configuration file; primary_checkout is repo_root (per-machine path).
 # The ATM roster role (agent type) each console role member is looked up by.
-ROLE_MEMBERS = (("sanity_member", "sanity"), ("qa_member", "qa"))
+REPO_CONFIG_SCRIPT = "atm-bd-orchestration/scripts/repo_config.py"
+SHARED_KEYS = (("bead_prefix", "bead_prefix"), ("sanity_member", "dev_sanity_member"), ("qa_member", "qa_member"))
 
 
 def _missing(what: str) -> Err:
@@ -293,35 +294,24 @@ def repo_config(repo_root: str, team: str) -> Result[RepoConfig]:
     lint_command = _yaml_scalars(text.value).get("lint_command")
     fields: dict[str, Any] = {"primary_checkout": repo_root,
                               "lint_command": lint_command if isinstance(lint_command, str) else ""}
-    shared = _atm_bd_shared(repo_root, team)
+    shared = _atm_bd_shared(repo_root)
     if isinstance(shared, Err):
         return shared
     fields.update(shared.value)
     return Ok(RepoConfig(**fields))
 
 
-def _atm_bd_shared(repo_root: str, team: str) -> Result[dict[str, str]]:
-    from atm_bd.cron_collect import members_with_role  # pyright: ignore[reportMissingTypeStubs]
-    from atm_bd.cron_errors import CronFailure  # pyright: ignore[reportMissingTypeStubs]
-    from atm_bd.repo_config import repo_config as atm_bd_repo_config  # pyright: ignore[reportMissingTypeStubs]
-
-    fields: dict[str, str] = {}
+def _atm_bd_shared(repo_root: str) -> Result[dict[str, str]]:
+    """bead_prefix and the sanity and qa members from the installed repo_config.py, the one reader the skills use."""
     try:
-        fields["bead_prefix"] = str(atm_bd_repo_config(Path(repo_root)).bead_prefix)
-    except CronFailure as error:
-        installed = Path(repo_root) / ".atm-bd" / "installed.toml"
-        return Err(NotFound("not_found", f"{installed}: key bead_prefix ({error.message()})",
-                            f"set bead_prefix under [atm-bd] in {installed} to the bd issue prefix"))
-    for field, role in ROLE_MEMBERS:
-        try:
-            names = [str(name) for name in members_with_role(team, role)]
-        except CronFailure as error:
-            return Err(NotFound("not_found", f"ATM member with role {role} on team {team}", error.message()))
-        if len(names) != 1:
-            return Err(ConfigInvalid("config_invalid", f"role {role}", ", ".join(names),
-                                     f"keep exactly one ATM member with role {role} on team {team}"))
-        fields[field] = names[0]
-    return Ok(fields)
+        module, _ = load_skill(repo_root, REPO_CONFIG_SCRIPT)
+    except RuntimeError as error:
+        return Err(NotFound("not_found", REPO_CONFIG_SCRIPT, f"{error}; install atm-bd-orchestration into this repository"))
+    try:
+        config = module.load(Path(repo_root))
+        return Ok({field: str(config[key]) for field, key in SHARED_KEYS})
+    except module.ConfigError as error:
+        return Err(ConfigInvalid("config_invalid", REPO_CONFIG_SCRIPT, type(error).__name__, str(error)))
 
 
 def _top_epic(bead: Bead, parents: Mapping[str, Bead]) -> str | None:
@@ -533,7 +523,7 @@ def dispatch_spec(ctx: DispatchContext, templates: Mapping[str, str]) -> Result[
     return Ok(DispatchSpec(template, qa_vars))
 
 
-CLOSE_FIELDS_SCRIPT = "atm-beads/scripts/close_fields.py"
+CLOSE_FIELDS_SCRIPT = "atm-bd-orchestration/scripts/close_fields.py"
 CLOSE_VARS_CONTRACT = "atm-bd-orchestration/templates/task-close-vars.j2"
 
 

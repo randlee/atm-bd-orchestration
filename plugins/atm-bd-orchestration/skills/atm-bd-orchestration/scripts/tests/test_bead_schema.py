@@ -7,10 +7,12 @@ import subprocess
 import sys
 from pathlib import Path
 
+import atm_bd
+
 import pytest
 from pydantic import ValidationError
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 bead_schema = importlib.import_module("bead_schema")
 
 
@@ -27,7 +29,7 @@ def close(role):
             "max_sanity_rounds": 5}
 
 
-SCHEMA_CLI = Path(__file__).resolve().parents[1] / "scripts" / "bead_schema.py"
+SCHEMA_CLI = Path(__file__).resolve().parents[2] / "scripts" / "bead_schema.py"
 
 
 @pytest.mark.parametrize("missing_branch, bd_exit, expected_code", [
@@ -192,7 +194,7 @@ def test_quick_fix_qa_alone_may_omit_sanity_bead_and_dispatched_findings_carry_c
 def test_plan_hardening_step_and_finding_beads_validate():
     """plan-hardening's own beads, rendered from the shipped templates, are phase beads validate-plan accepts."""
     sc_render = importlib.import_module("sc_render")
-    templates = Path(__file__).resolve().parents[2] / "plan-hardening"
+    templates = Path(atm_bd.__path__[0]) / "skills/plan-hardening"  # the atm-bd kit
     step = json.loads(sc_render.render(templates / "plan-hardening-step-bead.json.j2", {
         "id": "atm-phase-bi-ph-s1-c1", "root": "atm-phase-bi", "phase": "bi", "step": 1, "cycle": 1,
         "route_to": "plan-scope-reviewer"}))

@@ -7,7 +7,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
-SKILL = Path(__file__).resolve().parents[1]
+SKILL = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(SKILL / "scripts"))
 import sc_render  # noqa: E402
 

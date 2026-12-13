@@ -10,9 +10,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import atm_bd
+
 from phase_fixtures import phase_data, phase_toml, run_subprocess, write_phase
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "validate-plan"
 PLAN = [{"sprint": "t-1"}, {"sprint": "t-2", "depends_on": ["t-1"]}]
 TOML = phase_toml(phase_data())
@@ -264,8 +266,25 @@ class ValidatePlan(Repo):
             run_subprocess([sys.executable, str(ROOT / "scripts" / "bead_schema.py"), "export", d], check=True)
             for exported in sorted(Path(d).iterdir()):
                 with self.subTest(schema=exported.name):
-                    self.assertEqual((ROOT / "schemas" / exported.name).read_text(), exported.read_text(),
-                                     "run: scripts/bead_schema.py export schemas")
+                    shipped = ROOT / "schemas" / exported.name
+                    if shipped.is_file():
+                        self.assertEqual(shipped.read_text(), exported.read_text(),
+                                         "run: scripts/bead_schema.py export schemas")
+                        continue
+                    # The stage schemas ship in the atm-bd kit's atm-beads. The kit still requires `worktree`, which
+                    # this repo no longer pours; atm-bd 0.25.16 drops it (arch-ai, #1078). Until then they match without it.
+                    kit = Path(atm_bd.__path__[0]) / "skills/atm-beads/schemas" / exported.name
+                    self.assertEqual(without_worktree(json.loads(kit.read_text())),
+                                     json.loads(exported.read_text()), "run: scripts/bead_schema.py export schemas")
+
+
+def without_worktree(node):
+    """A JSON schema with the `worktree` property and its `required` entry removed, at every level."""
+    if isinstance(node, list):
+        return [without_worktree(item) for item in node if item != "worktree"]
+    if isinstance(node, dict):
+        return {key: without_worktree(value) for key, value in node.items() if key != "worktree"}
+    return node
 
 
 class CiCheck(Repo):

@@ -19,7 +19,7 @@ from subprocess_helpers import isolated_git_env, repository_with_worktree, run_f
 
 SCRIPTS = Path(__file__).parents[1]
 sys.path.insert(0, str(SCRIPTS))
-sys.path.insert(0, str(SCRIPTS.parents[1] / "atm-beads" / "scripts"))
+sys.path.insert(0, str(SCRIPTS.parents[1] / "atm-bd-orchestration" / "scripts"))
 sys.path.insert(0, str(SCRIPTS / "tests"))
 import close_fields  # noqa: E402
 from rendering import render  # noqa: E402

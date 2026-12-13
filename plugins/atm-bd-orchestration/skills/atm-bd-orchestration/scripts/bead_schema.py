@@ -106,7 +106,7 @@ class SprintMetadata(BaseModel):
 
 
 class SprintBead(Bead):
-    """A stage:sprint container: the plan fields; its dev, sanity and qa beads are poured under it."""
+    """A stage:sprint container: the plan fields; its execution graph is supplied by the profile."""
     description: Annotated[str, Field(pattern=DELIVERABLES)]
     acceptance_criteria: NonEmpty
     metadata: SprintMetadata
