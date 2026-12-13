@@ -38,7 +38,7 @@ import tempfile
 import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "atm-beads" / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bd_cache  # noqa: E402
 import close_fields  # noqa: E402
 import sprint_index_common  # noqa: E402

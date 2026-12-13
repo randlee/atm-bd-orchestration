@@ -120,7 +120,7 @@ class TemplateContractTests(unittest.TestCase):
         text = (ROOT / "templates/finding-bead.json.j2").read_text()
         self.assertIn("- difficulty", text)
         import json, sys
-        sys.path.insert(0, str(ROOT.parents[1] / "atm-beads" / "scripts"))
+        sys.path.insert(0, str(ROOT.parents[1] / "atm-bd-orchestration" / "scripts"))
         from plan_contract import SEVERITY_PRIORITY
         self.assertIn(json.dumps(SEVERITY_PRIORITY).replace(", ", ", "), text)  # the literal mirrors plan_contract; Jinja cannot import it
         self.assertIn('"difficulty"', text)
@@ -283,6 +283,8 @@ class TemplateContractTests(unittest.TestCase):
             fixture_name = template_path.name.removesuffix(".j2").rsplit(".", 1)[0] + "-vars.json"
             if template_path.name in ("task-close-vars.j2", "rebase-required.xml.j2"):
                 fixture_name = "task-close-vars-sanity.json"
+            if template_path.name == "dev-sanity-bead.json.j2":
+                fixture_name = "dev-sanity-bead-vars-d-4.json"
             variables = examples / fixture_name
             with self.subTest(template=template_path.name):
                 self.assertTrue(variables.is_file(), f"missing strict-render fixture: {fixture_name}")
@@ -809,7 +811,7 @@ class ConfigVariableTests(unittest.TestCase):
 
     def test_undispatched_qa_omits_empty_layer_and_commit(self):
         import sys
-        sys.path.insert(0, str(ROOT.parent / "atm-beads" / "scripts"))
+        sys.path.insert(0, str(ROOT.parent / "atm-bd-orchestration" / "scripts"))
         import bead_schema
 
         result = _render("qa-bead.json.j2", {**_example("qa-bead-vars.json"), "layer": "", "commit": ""})
@@ -848,7 +850,7 @@ class ConfigVariableTests(unittest.TestCase):
 
     def test_qa_bead_render_matches_stage_qa_schema_and_rejects_empty_branch(self):
         import sys
-        sys.path.insert(0, str(ROOT.parent / "atm-beads" / "scripts"))
+        sys.path.insert(0, str(ROOT.parent / "atm-bd-orchestration" / "scripts"))
         import bead_schema
 
         values = _example("qa-bead-vars.json")

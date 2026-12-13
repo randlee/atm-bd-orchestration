@@ -19,7 +19,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 from types import ModuleType
 from typing import Literal, Mapping, NotRequired, TypedDict
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "atm-beads" / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "atm-bd-orchestration" / "scripts"))
 from operation_models import matches_typeddict
 
 MODEL = "jev-1.13.0"

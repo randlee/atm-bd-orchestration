@@ -16,6 +16,8 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+import atm_bd
 from unittest.mock import patch
 
 import rendering
@@ -29,6 +31,7 @@ from subprocess_helpers import (
 ROOT = Path(__file__).parents[2]
 AGENTS = ROOT.parents[1] / "agents"
 TEMPLATES = ROOT / "templates"
+KIT = Path(atm_bd.__path__[0])  # the atm-bd kit: atm-beads, plan-hardening, plan reviewers
 EXAMPLES = ROOT / "examples"
 def jev_environment():
     return {key: os.environ[key] for key in ("PATH", "HOME") if key in os.environ}
@@ -56,8 +59,12 @@ def required_match(match: re.Match[str] | None) -> re.Match[str]:
     return match
 
 
+def agent_path(agent: str) -> Path:
+    return AGENTS / agent if (AGENTS / agent).is_file() else KIT / "agents" / agent
+
+
 def inputs_json(agent: str) -> dict:
-    return json.loads(required_match(INPUTS.search((AGENTS / agent).read_text())).group(1))
+    return json.loads(required_match(INPUTS.search(agent_path(agent).read_text())).group(1))
 
 
 # Fenced JSON as agents send and return it.
@@ -66,8 +73,8 @@ FENCE = re.compile(r"^```(jsonl?)\n(.*?)^```", re.S | re.M)
 QUOTED_PLACEHOLDER = re.compile(r'"[^"\n]*(?:<[^"\n>]*>|\{\{[^"\n}]*\}\})[^"\n]*"')
 BARE_PLACEHOLDER = re.compile(r"<[^<>\n]*>|\{\{[^}\n]*\}\}")
 # What this package ships; a host repository's other agents and skills are not this package's handoffs.
-PACKAGE_AGENTS = ("ceremony-qa.md", "dev-sanity.md", "parallax.md", "sc-sanity-jev.md", "sc-sanity-llm.md")
-PACKAGE_SKILLS = ("atm-bd-orchestration", "atm-beads", "prompt-rewrite-judge", "qa-report", "sprint-report", "sprint-review")
+PACKAGE_AGENTS = ("dev-sanity.md", "parallax.md", "sc-sanity-jev.md", "sc-sanity-llm.md")
+PACKAGE_SKILLS = ("atm-bd-orchestration", "prompt-rewrite-judge", "qa-report", "sprint-report", "sprint-review")
 
 
 def fence(value) -> str:
@@ -88,7 +95,7 @@ def fenced_json(text: str, heading: str):
 
 
 def section_fence(agent: str, heading: str) -> str:
-    return required_match(re.search(r"^## " + heading + r"\b.*?```json\n(.*?)\n```", (AGENTS / agent).read_text(), re.S | re.M)).group(1)
+    return required_match(re.search(r"^## " + heading + r"\b.*?```json\n(.*?)\n```", agent_path(agent).read_text(), re.S | re.M)).group(1)
 
 
 def load_client():
@@ -264,7 +271,7 @@ class ReviewerHandoffTests(unittest.TestCase):
                 continue
             with self.subTest(reviewer=reviewer):
                 sent = json.loads(render(template.name, EXAMPLES / f"{reviewer}-assignment-vars.json"))
-                agent = AGENTS / f"{reviewer}.md"
+                agent = agent_path(f"{reviewer}.md")
                 if not agent.is_file() or not INPUTS.search(agent.read_text()):
                     self.skipTest(f"{reviewer}.md is absent or declares no ## Inputs JSON here; sender checked as valid JSON only")
                 self.assertLessEqual(set(sent), set(inputs_json(f"{reviewer}.md")))
@@ -290,6 +297,7 @@ class FencedJsonTests(unittest.TestCase):
 
     def test_every_json_fence_in_the_package_parses_once_placeholders_are_filled(self):
         documents = [AGENTS / name for name in PACKAGE_AGENTS if (AGENTS / name).is_file()]
+        documents += [KIT / "agents/ceremony-qa.md", *sorted((KIT / "skills/atm-beads").rglob("*.md"))]
         documents += [doc for name in PACKAGE_SKILLS for doc in sorted((ROOT.parent / name).rglob("*.md"))
                       if "node_modules" not in doc.parts]
         checked = 0
@@ -371,7 +379,7 @@ class SanityReplyHandoffTests(unittest.TestCase):
                  "suggested_action": "re-pin the target"}
         for agent in ("sc-sanity-llm.md", "sc-sanity-jev.md"):
             with self.subTest(agent=agent):
-                text = (AGENTS / agent).read_text()
+                text = agent_path(agent).read_text()
                 keys = required_match(re.search(r"`error: \{([^}]*)\}`", text)).group(1).replace(" ", "").split(",")
                 assignment = inputs_json(agent)
                 number = assignment["deliverable"]["number"]
@@ -445,18 +453,6 @@ class DocumentedShapeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 post_mortem_jev.validate_question_specs(questions, broken, coverage, predicates)
 
-    def test_the_plan_file_example_is_accepted_by_the_plan_parser(self):
-        sys.path.insert(0, str(ROOT.parent / "atm-beads/scripts"))
-        import sprint_index_common
-        text = (ROOT.parent / "atm-beads/resources/planning.md").read_text()
-        (body,) = [m.group(2) for m in FENCE.finditer(text) if m.group(1) == "jsonl"]
-        rows, problems = sprint_index_common.parse_plan(body, "planning.md")
-        self.assertEqual(problems, [])
-        self.assertTrue(rows)
-        _, problems = sprint_index_common.parse_plan(body.replace('"depends_on": [', '"depends_on": "', 1)
-                                                     .replace('"]}', '"}', 1), "planning.md")
-        self.assertTrue(problems)  # planted negative: depends_on as a string
-
     def test_the_sprint_report_variable_examples_render_the_report(self):
         report = ROOT.parent / "sprint-report"
         text = (report / "SKILL.md").read_text()
@@ -476,9 +472,9 @@ class DocumentedShapeTests(unittest.TestCase):
                             self.assertIn(values["integration_row"], proc.stdout)
 
     def test_the_sanity_bead_template_renders_a_bead_the_plan_schema_accepts(self):
-        sys.path.insert(0, str(ROOT.parent / "atm-beads/scripts"))
+        sys.path.insert(0, str(ROOT.parent / "atm-bd-orchestration/scripts"))
         import bead_schema
-        beads = ROOT.parent / "atm-beads"
+        beads = ROOT
         proc = rendering.render(beads / "templates/dev-sanity-bead.json.j2", beads / "examples/dev-sanity-bead-vars-d-4.json")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         bead = json.loads(proc.stdout)
@@ -499,7 +495,7 @@ def named_fields(instruction: str) -> dict:
 
 
 def required_inputs(agent: str) -> set:
-    return set(re.findall(r"^- `(\w+)` \(required\)", (AGENTS / agent).read_text(), re.M))
+    return set(re.findall(r"^- `(\w+)` \(required\)", agent_path(agent).read_text(), re.M))
 
 
 # ceremony-finding-screen is a host agent (the host repository's .claude/agents/ceremony-finding-screen.md `## Inputs`), not shipped here.

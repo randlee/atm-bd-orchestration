@@ -111,7 +111,7 @@ the code repository. That checkout, or the repository root when it is absent,
 must be a git toplevel whose `origin` is a GitHub URL; this is checked even
 with `--github off`.
 
-`.claude/skills/atm-beads/scripts/phase-config init --phase <x> --lead <lead>`
+`.claude/skills/atm-bd-orchestration/scripts/phase-config init --phase <x> --lead <lead>`
 creates the phase file with the six standard template paths. It needs the
 config.yaml that `atm-bd install atm-bd-orchestration` copies and refuses to overwrite an existing file. It
 does not create the plan JSONL or `.atm.toml`.

@@ -10,9 +10,11 @@ import tempfile
 import unittest
 from pathlib import Path
 
+import atm_bd
+
 from phase_fixtures import phase_data, phase_toml, run_subprocess, write_phase
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "validate-plan"
 PLAN = [{"sprint": "t-1"}, {"sprint": "t-2", "depends_on": ["t-1"]}]
 TOML = phase_toml(phase_data())
@@ -265,7 +267,11 @@ class ValidatePlan(Repo):
             run_subprocess([sys.executable, str(ROOT / "scripts" / "bead_schema.py"), "export", d], check=True)
             for exported in sorted(Path(d).iterdir()):
                 with self.subTest(schema=exported.name):
-                    self.assertEqual((ROOT / "schemas" / exported.name).read_text(), exported.read_text(),
+                    shipped = ROOT / "schemas" / exported.name
+                    if not shipped.is_file():  # the stage schemas ship in the atm-bd kit's atm-beads
+                        kit = Path(atm_bd.__path__[0])
+                        shipped = kit / "skills/atm-beads/schemas" / exported.name
+                    self.assertEqual(shipped.read_text(), exported.read_text(),
                                      "run: scripts/bead_schema.py export schemas")
 
 
