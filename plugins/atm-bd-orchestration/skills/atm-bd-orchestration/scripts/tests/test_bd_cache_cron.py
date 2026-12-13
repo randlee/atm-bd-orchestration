@@ -133,6 +133,30 @@ def test_tick_budget_defers_drain_entries(setup):
     assert cache.db.execute("SELECT state FROM journal").fetchone()["state"] == "pending"
 
 
+def test_lite_phase_without_phase_lead_does_not_stop_the_tick(setup):
+    root, bd, cache, sender = setup
+    (root / ".atm-bd" / "phase-l.toml").write_text('phase = "l"\nteam = "team-l"\n[plugin]\nprofile = "atm-bd-lite"\nroot = "root-l"\n')
+    bd.add("root-l", labels=["phase-l"])
+    assert run(setup) == {"result": "pass-through"}
+    synced = [c[c.index("-l") + 1] for c in bd.calls if c[1] == "list" and "-l" in c]
+    assert synced == ["phase-x"]
+
+
+@pytest.mark.parametrize("plugin", ['plugin = "oops"\n', '[plugin]\nroot = "root-m"\n'])
+def test_malformed_phase_profile_is_refused(setup, plugin):
+    root, _bd, cache, sender = setup
+    (root / ".atm-bd" / "phase-m.toml").write_text('phase = "m"\nphase-lead = "lead-m"\nteam = "team-m"\n' + plugin)
+    assert cron.tick(root, {}, cache=cache, send_fn=sender)["result"] == "refused"
+
+
+def test_unselected_phase_is_not_read(setup):
+    root, bd, cache, sender = setup
+    (root / ".atm-bd" / "phase-x.toml").write_text('phase = "x"\nteam = "team-x"\n[plugin]\nprofile = "atm-bd-orchestration"\nroot = "root-x"\n')
+    (root / ".atm-bd" / "phase-z.toml").write_text('phase = "z"\nphase-lead = "lead-z"\nteam = "team-z"\n[plugin]\nprofile = "atm-bd-orchestration"\nroot = "root-z"\n')
+    bd.add("root-z", labels=["phase-z"])
+    assert run(setup, phases=["z"]) == {"result": "pass-through"}
+
+
 def test_custom_phases_limits_sync_and_stop(setup):
     root, bd, cache, sender = setup
     (root / ".atm-bd" / "phase-z.toml").write_text('phase = "z"\nphase-lead = "lead-z"\nteam = "team-z"\n[plugin]\nprofile = "atm-bd-orchestration"\nroot = "root-z"\n')
