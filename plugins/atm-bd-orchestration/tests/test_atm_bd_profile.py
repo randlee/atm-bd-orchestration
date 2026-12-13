@@ -113,3 +113,16 @@ def test_queues_groups_the_console_queue_rows(tmp_path, monkeypatch):
     assert (result.ready, result.in_flight, result.blocked) == (["p-2", "p-4"], ["p-1"], ["p-3"])
     assert result.next_actions == [["Sanity PASS -> needs QA dispatch", "lead -> quality-mgr", "p-2"],
                                    ["All children closed -> close it", "lead", "p-4"]]
+
+
+@pytest.mark.parametrize("order", (("atm-bd-lite", "atm-bd-orchestration"), ("atm-bd-orchestration", "atm-bd-lite")))
+def test_lite_and_orchestration_install_together_in_either_order(tmp_path, capsys, order):
+    """Neither profile overwrites the other's installed files: the orchestration doctor passes afterwards."""
+    for skill in ("sc-gh-stack", "sc-gh-stack-view"):  # lite's prerequisite skills, installed from synaptic-canvas
+        (tmp_path / ".claude/skills" / skill).mkdir(parents=True)
+        (tmp_path / ".claude/skills" / skill / "SKILL.md").write_text(f"# {skill}\n", encoding="utf-8")
+    for profile in order:
+        rc = cli.main(["install", profile, "--repo", str(tmp_path)])
+        assert rc == 0, (profile, capsys.readouterr())
+    done = run_doctor(tmp_path)
+    assert (done.returncode, done.stdout.splitlines()[-1]) == (0, "PASS"), done.stdout + done.stderr
