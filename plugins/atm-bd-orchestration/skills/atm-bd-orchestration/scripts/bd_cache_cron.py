@@ -23,6 +23,7 @@ import os
 import subprocess
 import sys
 import time
+import tomllib
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -36,14 +37,27 @@ TICK_BUDGET_S = 25.0
 ATM = "atm"
 
 
+PROFILE = "atm-bd-orchestration"
+
+
+def phase_profile(path):
+    """The phase file's `[plugin] profile`; an unreadable file is left to phase_settings to refuse."""
+    try:
+        return tomllib.loads(path.read_text(encoding="utf-8")).get("plugin", {}).get("profile")
+    except (OSError, UnicodeError, tomllib.TOMLDecodeError):
+        return PROFILE
+
+
 def phases(root, only=None):
     """Phase roots, recipients and sender identity from phase/repository config."""
     found = {}
     for path in sorted((root / ".atm-bd").glob("phase-*.toml")):
         name = path.stem[len("phase-"):]
+        if (only is not None and name not in only) or phase_profile(path) != PROFILE:
+            continue  # another profile's phase (e.g. atm-bd-lite) is not this cron's to read
         settings = phase_settings.phase_settings(root, name)  # PhaseSettingsError names an unreadable phase file
         data = sprint_index_common.read_phase_file(path)
-        if data.get("root") and (only is None or name in only):
+        if data.get("root"):
             found[name] = {"root": data["root"], "lead": settings.lead,
                            "team": settings.team, "tool_identity": settings.tool_identity}
     return found
