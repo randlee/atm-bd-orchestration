@@ -142,6 +142,13 @@ def test_lite_phase_without_phase_lead_does_not_stop_the_tick(setup):
     assert synced == ["phase-x"]
 
 
+@pytest.mark.parametrize("plugin", ['plugin = "oops"\n', '[plugin]\nroot = "root-m"\n'])
+def test_malformed_phase_profile_is_refused(setup, plugin):
+    root, _bd, cache, sender = setup
+    (root / ".atm-bd" / "phase-m.toml").write_text('phase = "m"\nphase-lead = "lead-m"\nteam = "team-m"\n' + plugin)
+    assert cron.tick(root, {}, cache=cache, send_fn=sender)["result"] == "refused"
+
+
 def test_unselected_phase_is_not_read(setup):
     root, bd, cache, sender = setup
     (root / ".atm-bd" / "phase-x.toml").write_text('phase = "x"\nteam = "team-x"\n[plugin]\nprofile = "atm-bd-orchestration"\nroot = "root-x"\n')

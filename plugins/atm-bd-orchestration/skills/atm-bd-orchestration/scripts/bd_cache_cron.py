@@ -41,11 +41,13 @@ PROFILE = "atm-bd-orchestration"
 
 
 def phase_profile(path):
-    """The phase file's `[plugin] profile`; an unreadable file is left to phase_settings to refuse."""
+    """An explicit `[plugin] profile` string; anything else is left to phase_settings to refuse."""
     try:
-        return tomllib.loads(path.read_text(encoding="utf-8")).get("plugin", {}).get("profile")
+        plugin = tomllib.loads(path.read_text(encoding="utf-8")).get("plugin")
     except (OSError, UnicodeError, tomllib.TOMLDecodeError):
         return PROFILE
+    profile = plugin.get("profile") if isinstance(plugin, dict) else None
+    return profile if isinstance(profile, str) else PROFILE
 
 
 def phases(root, only=None):
