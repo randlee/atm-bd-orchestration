@@ -258,9 +258,8 @@ def validate_phase_config(repo: Path, phase: str, raw_data: object) -> PhaseConf
     return result
 
 
-# atm-bd's PhaseConfig field -> the flat key the scripts use; [plugin] settings carry plan, root and templates.
-PHASE_SHARED = (("phase_lead", "lead"), ("team", "team"), ("integration_branch", "integration_branch"),
-                ("external_repo", "code_checkout"))
+# The flat key the scripts use -> the shared phase-file key (atm-bd's PhaseConfig field is it with "_" for "-");
+# [plugin] settings carry plan, root and templates.
 SHARED_TOML_KEYS = {"lead": "phase-lead", "team": "team", "integration_branch": "integration_branch",
                     "code_checkout": "external_repo"}
 
@@ -274,8 +273,8 @@ def read_phase_file(path: Path) -> dict[str, Any]:
     if isinstance(config, atm_bd.Refusal):
         raise ValueError(config.message())
     flat: dict[str, Any] = {key: value for key, value in config.plugin.settings.items() if key != "profile"}
-    for attr, name in PHASE_SHARED:
-        value = getattr(config, attr)
+    for name, key in SHARED_TOML_KEYS.items():
+        value = getattr(config, key.replace("-", "_"))
         if value is not None:
             flat[name] = value
     return flat
@@ -306,6 +305,18 @@ def render_phase_file(phase: str, flat: dict[str, object]) -> str:
     if is_object_mapping(templates):
         text += "\n[plugin.templates]\n" + "".join(line(str(key), value) for key, value in templates.items())
     return text
+
+
+def load_published_phase_config(repo: Path, phase: str) -> PhaseConfig:
+    """Fetch plan/phase-<phase> and validate the phase file published on it (refs/remotes/origin/plan/phase-<phase>)."""
+    branch = f"plan/phase-{phase}"
+    ref, phase_file = f"refs/remotes/origin/{branch}", f".atm-bd/phase-{phase}.toml"
+    for args in (("check-ref-format", "--branch", branch), ("fetch", "-q", "--no-tags", "origin", f"refs/heads/{branch}:{ref}"),
+                 ("show", f"{ref}:{phase_file}")):
+        proc = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True)
+        if proc.returncode:
+            raise RuntimeError(f"git {args[0]} failed: {proc.stderr.strip()}")
+    return validate_phase_config(repo, phase, read_phase_text(f"{ref}:{phase_file}", phase, proc.stdout))
 
 
 def load_phase_config(repo: Path, phase: str) -> PhaseConfig:
