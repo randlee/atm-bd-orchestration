@@ -149,3 +149,16 @@ def test_every_installed_path_this_package_names_exists(tmp_path, capsys):
             if not (doc.parent / ref).exists():
                 missing.append(f"{doc.relative_to(tmp_path)}: ({ref})")
     assert missing == []
+
+
+@pytest.mark.parametrize("order", (("atm-bd-lite", "atm-bd-orchestration"), ("atm-bd-orchestration", "atm-bd-lite")))
+def test_lite_and_orchestration_install_together_in_either_order(tmp_path, capsys, order):
+    """Neither profile overwrites the other's installed files: the orchestration doctor passes afterwards."""
+    for skill in ("sc-gh-stack", "sc-gh-stack-view"):  # lite's prerequisite skills, installed from synaptic-canvas
+        (tmp_path / ".claude/skills" / skill).mkdir(parents=True)
+        (tmp_path / ".claude/skills" / skill / "SKILL.md").write_text(f"# {skill}\n", encoding="utf-8")
+    for profile in order:
+        rc = cli.main(["install", profile, "--repo", str(tmp_path)])
+        assert rc == 0, (profile, capsys.readouterr())
+    done = run_doctor(tmp_path)
+    assert (done.returncode, done.stdout.splitlines()[-1]) == (0, "PASS"), done.stdout + done.stderr
