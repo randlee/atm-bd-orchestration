@@ -24,10 +24,10 @@ ready: `bd ready` answers it, from the dependency edges written at plan time
 and at runtime. Agents never decide phase, cursor or done-ness.
 
 The plan is written with the `atm-beads` skill
-(`.atm-bd/atm-beads/resources/planning.md`,
-`.atm-bd/atm-beads/resources/atm-beads-plan-guidelines.md`).
+(`.claude/skills/atm-beads/resources/planning.md`,
+`.claude/skills/atm-beads/resources/atm-beads-plan-guidelines.md`).
 The flow and the dependency edges are in
-`.atm-bd/atm-bd-orchestration/references/orchestrating.md`; this skill is
+`.claude/skills/atm-bd-orchestration/references/orchestrating.md`; this skill is
 the lead's loop and the full set of assignment, close and bead templates.
 
 Never block on bureaucracy. Dev waits only on its prerequisites'
@@ -45,7 +45,7 @@ gh stack --version   # the gh-stack extension
 ```
 
 If anything is missing or too old, **read
-`.atm-bd/atm-beads/references/installation-and-troubleshooting.md`
+`.claude/skills/atm-beads/references/installation-and-troubleshooting.md`
 before proceeding.**
 
 ## Lead Role
@@ -62,7 +62,7 @@ The lead (or its work-orchestrator) is the only stack writer, one at a time (`gh
 files those from a phase-end review.
 
 The lead keeps BV, the read-only graph analysis it runs at plan review, wave
-boundaries, stalls and phase end: `.atm-bd/atm-bd-orchestration/references/bv.md`.
+boundaries, stalls and phase end: `.claude/skills/atm-bd-orchestration/references/bv.md`.
 
 Before treating a finding or unresolved decision as a development stop, read
 [`blocking-findings-guidelines.md`](blocking-findings-guidelines.md). Scope the
@@ -317,7 +317,7 @@ Requirements and ADRs are the tight part of the gate. Every dev bead lists
 its governing ids in `metadata.requirements` and `metadata.adrs`, or exactly
 `["NONE"]`. quality-mgr rejects the plan as blocking when a list is missing,
 names an id that does not exist (except as
-New Ids (`.atm-bd/atm-beads/resources/planning.md`) allows), names an id that does not govern the work,
+New Ids (`.claude/skills/atm-beads/resources/planning.md`) allows), names an id that does not govern the work,
 or omits one the work touches. The dev reads them before coding, and QA
 checks the change against them.
 
@@ -413,7 +413,7 @@ run `bd sync`.
 ### Phase-End Review
 
 Quality-mgr runs the required JEV screening and investigated post-mortem.
-Read `.atm-bd/atm-bd-orchestration/references/post-mortem.md`. The phase-end
+Read `.claude/skills/atm-bd-orchestration/references/post-mortem.md`. The phase-end
 review includes a reconciliation of every finding bead, including closed
 ones, against the final integration source. Assign `branch` = the root's
 `integration_branch` and `commit` = its fetched, pinned head; reviewing a
@@ -580,7 +580,7 @@ one of these defaults; close and package-internal data templates retain their pa
 
 Bead templates render with `sc-compose render --strict --file <t> --var-file <v>
 --strict`, then `jq -c .` into a JSONL file for `bd import`. Examples of every
-template's vars are in `.atm-bd/atm-bd-orchestration/examples/`.
+template's vars are in `.claude/skills/atm-bd-orchestration/examples/`.
 
 ## Priority
 
