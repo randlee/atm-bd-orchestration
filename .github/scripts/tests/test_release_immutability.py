@@ -10,6 +10,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from release_immutability import ImmutabilityError, api, check
+from test_install import INSTALL
 
 
 def query_for(releases=None):
@@ -84,10 +85,28 @@ def test_api_transport_is_bounded_read_only_and_does_not_echo_failure_body():
             api("repos/o/r/immutable-releases")
 
 
+def test_shared_workflow_admission_and_finalization_order():
+    root = INSTALL.PACKAGE_ROOT / ".github/workflows"
+    release = yaml.safe_load((root / "release.yml").read_text())
+    gate = release["jobs"]["gate-and-tag"]["steps"]
+    check_index = next(i for i, step in enumerate(gate) if "release_immutability.py" in step.get("run", ""))
+    tag_index = next(i for i, step in enumerate(gate) if step.get("id") == "release-ref")
+    assert check_index < tag_index
+    steps = release["jobs"]["release"]["steps"]
+    assert "--finalized" in steps[-1]["run"]
+    assert steps[-1].get("continue-on-error", False) is False
+    preflight = yaml.safe_load((root / "release-preflight.yml").read_text())["jobs"]["preflight"]["steps"]
+    prerequisite = next(s for s in preflight if s.get("id") == "immutable_releases")
+    assert prerequisite["env"]["GH_TOKEN"] == "${{ github.token }}"
+    summary = preflight[-1]
+    assert summary["env"]["IMMUTABLE_RELEASES"] == "${{ steps.immutable_releases.outcome }}"
+    assert 'record immutable-releases "${IMMUTABLE_RELEASES}"' in summary["run"]
+
+
 def test_missing_or_failed_prerequisite_blocks_every_channel():
     from release_manifest import _channel_preflight_result
-    channel: dict[str, object] = {"name": "example", "agent": "publisher"}
-    base: dict[str, object] = {"ownership": "success", "release_metadata": "success"}
+    channel = {"name": "example", "agent": "publisher"}
+    base = {"ownership": "success", "release_metadata": "success"}
     assert _channel_preflight_result(channel, base, "v1.2.3")["status"] == "blocked"
     assert _channel_preflight_result(channel, {**base, "immutable_releases": "failure"}, "v1.2.3")["status"] == "failed"
     assert _channel_preflight_result(channel, {**base, "immutable_releases": "success"}, "v1.2.3")["status"] == "passed"

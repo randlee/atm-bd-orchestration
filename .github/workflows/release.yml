@@ -48,7 +48,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v6
         with:
-          python-version: "3.11"   # the floor; the package supports 3.11 or newer
+          python-version: "3.x"
 
       - name: Normalize version input
         id: meta
@@ -107,56 +107,11 @@ jobs:
             --manifest "${RELEASE_ARTIFACT_MANIFEST}" \
             --workspace-toml '${{ steps.build_plan.outputs.workspace_toml }}'
 
-      - id: candidate
-        if: ${{ inputs.target == 'testpypi' }}
-        name: Reuse or create release-candidate tag from main
-        shell: bash
-        run: |
-          set -euo pipefail
-          raw='${{ github.event.inputs.version }}'
-          release_tag="$raw"
-          [[ "$release_tag" == v* ]] || release_tag="v${release_tag}"
-          [[ "$release_tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] \
-            || { echo "Invalid version: '$raw' (expected X.Y.Z or vX.Y.Z)" >&2; exit 1; }
-          candidate_tag="release-candidate-${release_tag}"
-
-          git fetch origin main --prune --tags
-          main_sha="$(git rev-parse origin/main)"
-          if git rev-parse --verify "refs/tags/${candidate_tag}" >/dev/null 2>&1; then
-            candidate_sha="$(git rev-parse "${candidate_tag}^{commit}")"
-            git merge-base --is-ancestor "${candidate_tag}" origin/main \
-              || { echo "${candidate_tag} is not an ancestor of origin/main" >&2; exit 1; }
-            echo "Reusing ${candidate_tag} at ${candidate_sha}; origin/main is ${main_sha}."
-          else
-            git -c user.name="github-actions[bot]" \
-              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-              tag -a "${candidate_tag}" origin/main -m "Release candidate ${release_tag}"
-            git push origin "refs/tags/${candidate_tag}"
-            candidate_sha="${main_sha}"
-            echo "Created ${candidate_tag} at origin/main (${candidate_sha})."
-          fi
-          {
-            echo "tag=${candidate_tag}"
-            echo "sha=${candidate_sha}"
-          } >> "$GITHUB_OUTPUT"
-
       - name: Run release gate
         id: release_gate
         env:
           ALREADY_PUBLISHED_CHANNELS: ${{ inputs.already_published_channels }}
-          RELEASE_TARGET: ${{ inputs.target }}
-          DISPATCH_SHA: ${{ github.sha }}
-        run: |
-          mode=final
-          release_ref=origin/main
-          if [[ "$RELEASE_TARGET" == "testpypi" ]]; then
-            mode=readiness
-            release_ref="$DISPATCH_SHA"
-          fi
-          .github/scripts/release_gate.sh "$mode" "$release_ref" "release-candidate-${{ steps.meta.outputs.release_tag }}" '${{ steps.meta.outputs.release_version }}' "${RELEASE_ARTIFACT_MANIFEST}" '${{ steps.build_plan.outputs.workspace_toml }}' "${ALREADY_PUBLISHED_CHANNELS}"
-          if [[ "$RELEASE_TARGET" == "testpypi" ]]; then
-            echo "release_sha=$DISPATCH_SHA" >> "$GITHUB_OUTPUT"
-          fi
+        run: .github/scripts/release_gate.sh final origin/main "release-candidate-${{ steps.meta.outputs.release_tag }}" '${{ steps.meta.outputs.release_version }}' "${RELEASE_ARTIFACT_MANIFEST}" '${{ steps.build_plan.outputs.workspace_toml }}' "${ALREADY_PUBLISHED_CHANNELS}"
 
       - name: Verify npm source at resolved release commit
         env:
@@ -195,6 +150,181 @@ jobs:
             echo "Rehearsal mode: validating release tag ${tag} locally only; not pushing any tag to origin"
           fi
           echo "build_ref=$main_sha" >> "$GITHUB_OUTPUT"
+
+  build:
+    if: ${{ needs.release-plan.outputs.has_release_binaries == 'true' }}
+    needs: [gate-and-tag, release-plan]
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.release-plan.outputs.release_target_matrix) }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.gate-and-tag.outputs.build_ref }}
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ needs.release-plan.outputs.rust_toolchain }}
+          targets: ${{ matrix.target }}
+
+      - name: Ensure cross-compilation target
+        run: rustup target add ${{ matrix.target }}
+
+      - name: Install Linux native build deps
+        uses: ./.github/actions/install-linux-native-deps
+
+      - name: Cache cargo
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: ${{ matrix.target }}-cargo-release-${{ hashFiles('**/Cargo.lock') }}
+
+      - name: Build release binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          bin_args="$(python3 .github/scripts/release_artifacts.py cargo-build-bin-args --manifest "${RELEASE_ARTIFACT_MANIFEST}")"
+          cargo build --release --target ${{ matrix.target }} ${bin_args}
+
+      - name: Package manifest-declared release archive
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import shutil
+          import subprocess
+          import tarfile
+          import zipfile
+
+          target_name = "${{ matrix.target }}"
+          version = "${{ needs.gate-and-tag.outputs.release_version }}"
+          config = json.loads(
+              subprocess.check_output(
+                  [
+                      "python3",
+                      ".github/scripts/release_artifacts.py",
+                      "release-package-config",
+                      "--manifest",
+                      os.environ["RELEASE_ARTIFACT_MANIFEST"],
+                      "--target",
+                      target_name,
+                  ],
+                  text=True,
+              )
+          )
+          project = config["project"]
+          target = config["target"]
+          stage = Path(f"{project['archive_prefix']}_{version}_{target_name}")
+          if stage.exists():
+              shutil.rmtree(stage)
+          (stage / "bin").mkdir(parents=True)
+          for binary in config["binaries"]:
+              filename = binary["name"] + (".exe" if "windows" in target_name else "")
+              shutil.copy2(Path("target") / target_name / "release" / filename, stage / "bin" / filename)
+              for bundled_path in binary.get("bundled_paths", []):
+                  source = Path(bundled_path["source"])
+                  destination = stage / bundled_path["destination"]
+                  destination.parent.mkdir(parents=True, exist_ok=True)
+                  shutil.copytree(source, destination, dirs_exist_ok=True)
+          archive = Path(f"{stage}.{target['archive']}")
+          if target["archive"] == "tar.gz":
+              with tarfile.open(archive, "w:gz") as output:
+                  output.add(stage, arcname=stage.name)
+          elif target["archive"] == "zip":
+              with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as output:
+                  for item in stage.rglob("*"):
+                      if item.is_file():
+                          output.write(item, item.relative_to(stage.parent))
+          else:
+              raise SystemExit(f"unsupported archive type: {target['archive']}")
+          with Path(os.environ["GITHUB_ENV"]).open("a", encoding="utf-8") as env:
+              env.write(f"ARCHIVE={archive}\n")
+          PY
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: ${{ matrix.target }}
+          path: ${{ env.ARCHIVE }}
+
+  publish:
+    if: ${{ needs.gate-and-tag.outputs.release_target == 'production' && needs.release-plan.outputs.has_crates == 'true' }}
+    needs: [gate-and-tag, release-plan]
+    runs-on: ubuntu-latest
+    environment: crates-io
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.gate-and-tag.outputs.build_ref }}
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@master
+        with:
+          toolchain: ${{ needs.release-plan.outputs.rust_toolchain }}
+
+      - name: Install Linux native build deps
+        uses: ./.github/actions/install-linux-native-deps
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.x"
+
+      - name: Publish crates in order (idempotent)
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          version='${{ needs.gate-and-tag.outputs.release_version }}'
+          contracts="$(dirname "${RELEASE_ARTIFACT_MANIFEST}")/publish-channel-contracts.toml"
+
+          # Exact, contract-derived already-published lookup (200/404 state
+          # machine); fuzzy registry text search is index-lagged and ranked.
+          crate_exists() {
+            local crate="$1"
+            local version="$2"
+            local url status
+            url="$(python3 .github/scripts/release_artifacts.py public-registry-inquiry-plan \
+              --contracts "${contracts}" --channel crates_io --name "${crate}" --version "${version}" \
+              | jq -r '.checks[0].version_lookup_url')"
+            state="$(python3 .github/scripts/release_artifacts.py registry-status --url "${url}")"
+            case "${state}" in
+              published) return 0 ;;
+              absent) return 1 ;;
+              *)
+                echo "crates.io state for ${crate}@${version} is indeterminate (state ${state})" >&2
+                exit 1
+                ;;
+            esac
+          }
+
+          publish_if_missing() {
+            local crate="$1"
+            local wait_seconds="${2:-0}"
+            local cargo_manifest="$3"
+            if crate_exists "$crate" "$version"; then
+              echo "${crate} ${version} already published; skipping"
+              return 0
+            fi
+            cargo publish --manifest-path "$cargo_manifest" --locked
+            if [[ "$wait_seconds" != "0" ]]; then
+              sleep "$wait_seconds"
+            fi
+          }
+
+          while IFS='|' read -r package wait_secs cargo_manifest; do
+            publish_if_missing "$package" "${wait_secs:-0}" "$cargo_manifest"
+          done < <(python3 .github/scripts/release_artifacts.py list-publish-plan --include-manifest --manifest "${RELEASE_ARTIFACT_MANIFEST}")
+
   release-plan:
     needs: gate-and-tag
     runs-on: ubuntu-latest
@@ -231,6 +361,7 @@ jobs:
             echo "rust_toolchain=$(jq -r '.rust_toolchain' <<<"${plan}")"
             echo "workspace_toml=$(jq -r '.workspace_toml' <<<"${plan}")"
           } >> "$GITHUB_OUTPUT"
+
   build-python-wheels:
     if: ${{ needs.release-plan.outputs.has_python_wheels == 'true' }}
     needs: [gate-and-tag, release-plan]
@@ -242,7 +373,6 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: ${{ needs.gate-and-tag.outputs.build_ref }}
-          fetch-depth: 0
       - uses: ./.github/actions/setup-python-release-build
         with:
           release_ref: ${{ needs.gate-and-tag.outputs.build_ref }}
@@ -291,6 +421,7 @@ jobs:
         with:
           name: python-wheel-${{ matrix.artifact }}-${{ matrix.id || matrix.os }}
           path: dist/*.whl
+
   build-python-sdists:
     if: ${{ needs.release-plan.outputs.has_python_sdists == 'true' }}
     needs: [gate-and-tag, release-plan]
@@ -302,7 +433,6 @@ jobs:
       - uses: actions/checkout@v5
         with:
           ref: ${{ needs.gate-and-tag.outputs.build_ref }}
-          fetch-depth: 0
       - uses: ./.github/actions/setup-python-release-build
         with:
           release_ref: ${{ needs.gate-and-tag.outputs.build_ref }}
@@ -323,6 +453,29 @@ jobs:
         with:
           name: python-sdist-${{ matrix.artifact }}
           path: dist/*.tar.gz
+
+  build-npm:
+    needs: gate-and-tag
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ needs.gate-and-tag.outputs.build_ref }}
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Build manifest-declared npm archives
+        env:
+          RELEASE_TAG: ${{ needs.gate-and-tag.outputs.release_tag }}
+        run: python3 .github/scripts/npm_release.py build --tag "$RELEASE_TAG"
+      - uses: actions/upload-artifact@v6
+        with:
+          name: npm-packages
+          path: npm-dist/*.tgz
+          if-no-files-found: ignore
+
   publish-testpypi:
     # TestPyPI remains part of the non-production rehearsal. Production PyPI
     # publication is deliberately handled by pypi-publish.yml after the
@@ -378,6 +531,7 @@ jobs:
           TWINE_USERNAME: __token__
           TWINE_PASSWORD: ${{ secrets.TEST_PYPI_API_TOKEN }}
         run: python -m twine upload --repository testpypi --skip-existing dist/*.whl dist/*.tar.gz
+
   release:
     # Runs whenever every needed job succeeded or was legitimately skipped
     # (crates or Python legs may be absent for this consumer). The GitHub
@@ -387,8 +541,8 @@ jobs:
     if: >-
       ${{ !failure() && !cancelled() &&
           needs.gate-and-tag.outputs.release_target == 'production' &&
-          (needs.build-python-wheels.result == 'success' && needs.build-python-sdists.result == 'success') }}
-    needs: [gate-and-tag, build-python-wheels, build-python-sdists]
+          (needs.build.result == 'success' || needs.build.result == 'skipped') }}
+    needs: [gate-and-tag, build, build-python-wheels, build-python-sdists, build-npm]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
