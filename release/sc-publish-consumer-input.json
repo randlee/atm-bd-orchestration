@@ -1,0 +1,54 @@
+{
+ "schema_version": 1,
+ "project": {
+  "name": "atm-bd-orchestration",
+  "archive_prefix": "atm-bd-orchestration",
+  "description": "atm-bd profile for bead-driven phase orchestration, with its console",
+  "homepage": "https://github.com/randlee/atm-bd-orchestration",
+  "license": "MIT",
+  "workspace_toml": "release-version.toml"
+ },
+ "release_targets": [
+  {
+   "target": "x86_64-unknown-linux-gnu",
+   "os": "ubuntu-latest",
+   "archive": "tar.gz"
+  }
+ ],
+ "python_packages": [
+  {
+   "artifact": "atm-bd-orchestration",
+   "package": "atm-bd-orchestration",
+   "manifest": "plugins/atm-bd-orchestration/pyproject.toml",
+   "module": "atm_bd_orchestration",
+   "publish": "pypi"
+  }
+ ],
+ "python_distributions": [
+  {
+   "name": "atm-bd-orchestration",
+   "source": "plugins/atm-bd-orchestration",
+   "build_system": "setuptools",
+   "module_path": "plugins/atm-bd-orchestration",
+   "sdist": true,
+   "wheels": [
+    "ubuntu-latest"
+   ]
+  }
+ ],
+ "channels": {
+  "pypi": {
+   "workflow": "pypi-publish.yml",
+   "dispatch_inputs": {
+    "target": "production"
+   },
+   "credential_rehearsal_inputs": {
+    "target": "testpypi"
+   },
+   "test_repository": "testpypi",
+   "production_repository": "pypi"
+  }
+ },
+ "crates": [],
+ "release_binaries": []
+}
