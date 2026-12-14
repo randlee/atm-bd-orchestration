@@ -101,7 +101,7 @@ review = ".atm-bd/atm-bd-orchestration/templates/review-template.xml.j2"
 ```
 
 All six purposes are required. Each value must name an existing file under
-`.claude/skills/atm-bd-orchestration/templates`, relative to the repository
+`.atm-bd/atm-bd-orchestration/templates`, relative to the repository
 root. A leftover `dev_fix` key is ignored; any other unknown key is rejected.
 
 `root` must end in `-phase-<phase>`. `plan` must name an existing file of

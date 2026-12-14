@@ -406,7 +406,7 @@ class ShippedFlow(unittest.TestCase):
         (bin_dir / "bd").chmod(0o755)
         self.env = dict(os.environ, PATH=str(bin_dir) + os.pathsep + os.environ["PATH"])
         self.primary = self.root / "primary"  # where the console command runs: .claude/skills/... resolves
-        shutil.copytree(asset_dir("templates"), self.primary / ".claude/skills/atm-bd-orchestration/templates")
+        shutil.copytree(asset_dir("templates"), self.primary / ".atm-bd/atm-bd-orchestration/templates")
         bead = SPLIT_TESTS.bead()
         self.bead, self.task = bead[0]["id"], "t-1-sanity"
         (self.root / "bead.json").write_text(json.dumps(bead))

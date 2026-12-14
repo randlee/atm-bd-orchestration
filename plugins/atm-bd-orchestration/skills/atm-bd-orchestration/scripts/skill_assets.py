@@ -1,6 +1,6 @@
 """Where this skill's templates, formulas, references, schemas and examples are.
 
-atm-bd 0.25.21 installs them once, under `<repo>/.atm-bd/atm-bd-orchestration/<kind>/`, outside the harness
+atm-bd 0.25.21 and later install them once, under `<repo>/.atm-bd/atm-bd-orchestration/<kind>/`, outside the harness
 folders (ANC-025, ANC-146). In this package's source tree they sit beside `scripts/`.
 """
 from __future__ import annotations

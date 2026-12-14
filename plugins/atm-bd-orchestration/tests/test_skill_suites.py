@@ -52,8 +52,9 @@ def installed(tmp_path_factory):
     repo = tmp_path_factory.mktemp("suites") / "my-repo"
     run_command(["git", "init", "-q", str(repo)], check=True)
     run_command(["git", "-C", str(repo), "remote", "add", "origin", "git@github.com:owner/my-repo.git"], check=True)
-    atm_bd.repo_config._prefix = lambda repo: "myp"  # atm-bd reads the bead prefix at install; no Beads here
-    assert cli.main(["install", "atm-bd-orchestration", "--repo", str(repo)]) == 0
+    with pytest.MonkeyPatch.context() as patch:  # atm-bd reads the bead prefix at install; no Beads here
+        patch.setattr(atm_bd.repo_config, "_prefix", lambda repo: "myp")
+        assert cli.main(["install", "atm-bd-orchestration", "--repo", str(repo)]) == 0
     for suite in SUITES:  # atm-bd does not install tests; place each suite where it runs
         shutil.copytree(PKG / "skills" / Path(suite).relative_to(".claude/skills"), repo / suite, ignore=UNSHIPPED)
     (repo / ".atm-bd/atm-bd-orchestration/config.yaml").write_text(CONFIG, encoding="utf-8")
