@@ -139,7 +139,7 @@ CLAUDE_PATH = re.compile(
 # atm-bd 0.25.21 installs these folders, and a skill's top-level *.j2 as templates, once under
 # .atm-bd/<profile>/ for every skill of the profile (ANC-025, ANC-146).
 LINK = re.compile(r"\]\(([^)#\s]+)")
-MOVED_KINDS = frozenset({"templates", "formulas", "references", "resources", "steps", "examples", "schemas"})
+MOVED_KINDS = frozenset({"templates", "formulas"})  # G7: the prose kinds and roles/ stay in the skill folder
 
 
 def installed(rel: str) -> Path:

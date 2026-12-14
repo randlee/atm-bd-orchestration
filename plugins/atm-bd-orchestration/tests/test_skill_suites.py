@@ -99,11 +99,12 @@ def test_dev_bead_ids_take_the_installed_prefix(installed):
 def test_sprint_bead_template_renders_a_valid_sprint_bead(installed, example):
     """A strict render of the sprint-bead template is a valid SprintBead: a stage:sprint container with a numbered
     Deliverables list and its metadata (difficulty)."""
-    skill = installed / ".atm-bd/atm-beads"  # the kit's templates and examples (ANC-025, ANC-146)
+    templates = installed / ".atm-bd/atm-beads/templates"  # the kit's templates: .atm-bd (G7; ANC-025, ANC-146)
+    examples = installed / ".claude/skills/atm-beads/examples"  # its examples: the harness skill folder
     sys.path.insert(0, str(installed / ".claude/skills/atm-bd-orchestration/scripts"))
     import sc_render
-    bead = json.loads(sc_render.render(skill / "templates/sprint-bead.json.j2",
-                                       json.loads((skill / "examples" / example).read_text())))
+    bead = json.loads(sc_render.render(templates / "sprint-bead.json.j2",
+                                       json.loads((examples / example).read_text())))
     import bead_schema
     assert bead_schema.problems(bead, bead_schema.SprintBead) == []
     assert "stage:sprint" in bead["labels"]
