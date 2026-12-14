@@ -44,7 +44,7 @@ def _notification_startup_error(config: Config) -> Error | None:
 
 
 def _startup_checks(config: Config, invocation: str, *, notification: bool) -> tuple[bool, Error | None]:
-    check = atm_bd.repo_config(config.repo_root)
+    check = atm_bd.repo_config(config.repo_root, config.team)
     if isinstance(check, Err):
         print(f"{invocation}: {error_message(asdict(check.error))}")
         return False, None

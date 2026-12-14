@@ -5,6 +5,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
 
+import atm_bd
 import pytest
 import sc_compose
 
@@ -171,8 +172,7 @@ def test_build_classifies_each_queue_from_fixed_json_and_uses_four_batched_reads
     ("closed", False, "active"),
 ])
 def test_rendered_stack_ledger_never_appears_in_work_queues(status, ready, task_state):
-    template = (Path(__file__).resolve().parents[4] / "plugins/atm-bd-orchestration/skills/atm-beads"
-                / "templates/stack-bead.json.j2")
+    template = Path(atm_bd.__path__[0]) / "skills/atm-beads/templates/stack-bead.json.j2"
     request = sc_compose.ComposeRequest(str(template.parent), sc_compose.ComposeMode.file(str(template)),
                                        vars_input={"id": ROOT, "phase": "bj", "integration_branch": "integrate/phase-bj"},
                                        policy=sc_compose.ComposePolicy(strict_undeclared_variables=True))

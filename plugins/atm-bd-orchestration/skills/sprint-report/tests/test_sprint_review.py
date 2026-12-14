@@ -11,7 +11,7 @@ from unittest.mock import Mock, patch
 from operation_models import BeadRecord
 
 SKILLS = Path(__file__).resolve().parents[2]
-sys.path[:0] = [str(SKILLS / 'sprint-report/scripts'), str(SKILLS / 'atm-beads/scripts')]
+sys.path[:0] = [str(SKILLS / 'sprint-report/scripts'), str(SKILLS / 'atm-bd-orchestration/scripts')]
 import sprint_dag as dag
 
 
@@ -25,7 +25,7 @@ def load_script(name, path):
 
 
 review = load_script('sprint_review', SKILLS / 'sprint-review/scripts/sprint-review')
-artifact_check = load_script('artifact_check', SKILLS / 'atm-beads/scripts/check-phase-artifact')
+artifact_check = load_script('artifact_check', SKILLS / 'atm-bd-orchestration/scripts/check-phase-artifact')
 
 
 class ViewTests(unittest.TestCase):
@@ -183,7 +183,7 @@ class PlanCheckTests(unittest.TestCase):
             config = repo / '.atm-bd/atm-bd-orchestration/config.yaml'
             config.parent.mkdir(parents=True)
             config.write_text('plans_dir: work/plans\n')
-            sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'atm-beads/tests'))
+            sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'atm-bd-orchestration/scripts/tests'))
             from phase_fixtures import write_phase
             write_phase(repo, 'test', 'tp', 'work/plans')
             plan = repo / 'work/plans/phase-test.jsonl'

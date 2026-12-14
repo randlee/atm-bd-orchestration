@@ -29,7 +29,6 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-sys.path.insert(0, str(HERE.parents[1] / "atm-beads" / "scripts"))
 import bd_cache  # noqa: E402
 import bead_schema  # noqa: E402
 import close_fields  # noqa: E402
@@ -37,7 +36,7 @@ import repo_config  # noqa: E402
 import sprint_index_common  # noqa: E402
 from stack_top import stack_bead_id  # noqa: E402
 
-CARRIED = ("phase", "sprint", "sprint_bead", "stack", "branch", "worktree", "pr_target")
+CARRIED = ("phase", "sprint", "sprint_bead", "stack", "branch", "pr_target")
 STAGE = close_fields.ROLE_BY_STAGE
 
 
@@ -134,7 +133,7 @@ def plan(rows: list[dict], *, phase_feature: str, stack_bead: str, config: dict)
         if "stage:finding" in (work.get("labels") or []):
             for related_id in (derived["sanity_bead"], derived["qa_bead"]):
                 related = (by_id.get(related_id or "") or {}).get("metadata") or {}
-                for name in ("branch", "worktree", "pr_target", "base"):
+                for name in ("branch", "pr_target", "base"):
                     value = related.get(name)
                     if not value:
                         continue

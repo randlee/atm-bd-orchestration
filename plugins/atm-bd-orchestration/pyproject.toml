@@ -5,11 +5,11 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "atm-bd-orchestration"
-version = "0.22.0"
+version = "0.22.1"
 description = "atm-bd profile that installs atm-bd-orchestration, with its console"
 readme = "README.md"
 requires-python = ">=3.11"
-dependencies = ["atm-bd>=0.25.2", "pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0", "rich>=15.0.0,<16",
+dependencies = ["atm-bd>=0.25.25", "pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0", "rich>=15.0.0,<16",
                 "textual>=8.2.8,<9", "sc-observability>=1.5.0,<2", "sc-sha>=1.7.0,<2"]
 license = {text = "MIT"}
 
@@ -25,7 +25,7 @@ packages = ["atm_bd_orchestration", "atm_bd_console"]
 package-dir = {atm_bd_orchestration = ".", atm_bd_console = "atm_bd_console"}
 
 [tool.setuptools.package-data]
-atm_bd_orchestration = ["manifest.yaml", "CHANGELOG.md", ".claude-plugin/*", "assets/*", "assets/roles/*", "assets/agents/*", "assets/formulas/*", "assets/skills/**/*", "assets/skills/**/.*", "config/*", "agents/*", "skills/**/*", "skills/**/.*"]
+atm_bd_orchestration = ["README.md", "manifest.yaml", "CHANGELOG.md", ".claude-plugin/*", "assets/*", "assets/roles/*", "assets/agents/*", "assets/formulas/*", "assets/skills/**/*", "assets/skills/**/.*", "config/*", "agents/*", "skills/**/*", "skills/**/.*"]
 atm_bd_console = ["*.md"]
 
 [dependency-groups]
@@ -42,3 +42,4 @@ line-length = 120
 # The package root is the plugin directory, whose hyphenated name N999 reads as a module name.
 "atm_bd_console/__init__.py" = ["N999"]
 "atm_bd_console/__main__.py" = ["N999"]
+

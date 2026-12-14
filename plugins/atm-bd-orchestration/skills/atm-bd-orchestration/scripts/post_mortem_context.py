@@ -20,7 +20,7 @@ import subprocess
 import sys
 from typing import TypeGuard, TypedDict
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "atm-beads/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from operation_models import is_object_list, matches_typeddict  # noqa: E402
 
 PREPARATION_REFERENCE = ".claude/skills/atm-bd-orchestration/references/post-mortem-context-preparation.md"

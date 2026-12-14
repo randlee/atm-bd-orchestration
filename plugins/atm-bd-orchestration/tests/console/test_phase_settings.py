@@ -54,7 +54,7 @@ def test_invalid_phase_setting_fails_launch_before_effects(phase_repo, monkeypat
     "missing_file", "absolute", "outside", "traversal", "directory", "symlink", "trailing_slash", "trailing_dot",
 ))
 def test_template_paths_must_name_existing_installed_files(phase_repo, tmp_path, monkeypatch, capsys, purpose, damage):
-    directory = Path(".claude/skills/atm-bd-orchestration/templates")
+    directory = Path(".atm-bd/atm-bd-orchestration/templates")
     outside = tmp_path / "outside.xml.j2"
     outside.write_text("outside")
     link = phase_repo / directory / "escape.xml.j2"
@@ -112,7 +112,7 @@ def test_retired_dev_fix_template_purpose_is_optional(phase_repo):
 
 
 def test_stale_dev_fix_template_purpose_is_ignored(phase_repo):
-    removed_template = ".claude/skills/atm-bd-orchestration/templates/dev-fix.xml.j2"
+    removed_template = ".atm-bd/atm-bd-orchestration/templates/dev-fix.xml.j2"
     (phase_repo / removed_template).unlink()
     assert not (phase_repo / removed_template).exists()
     set_setting(phase_repo, "dev_fix", removed_template)
@@ -126,14 +126,12 @@ def test_stale_dev_fix_template_purpose_is_ignored(phase_repo):
 
 @pytest.mark.parametrize("kind", ("sanity", "qa"))
 def test_real_assignment_receives_phase_lead_and_configured_path(phase_repo, monkeypatch, fake_bin, capsys, kind):
-    template = f".claude/skills/atm-bd-orchestration/templates/custom-{kind}.xml.j2"
+    template = f".atm-bd/atm-bd-orchestration/templates/custom-{kind}.xml.j2"
     (phase_repo / template).write_text("custom assignment")
     set_setting(phase_repo, kind, template)
     set_setting(phase_repo, "lead", "phase-owner")
     (phase_repo / "docs/plans/phase-bh.jsonl").write_text('{"sprint": "bh-6"}\n')
-    monkeypatch.setenv("ATM_IDENTITY", "environment-owner")
-    with (phase_repo / ".atm-bd/atm-bd-orchestration/config.yaml").open("a") as stream:
-        stream.write('\nlead: "repository-owner"\n')
+    monkeypatch.setenv("ATM_IDENTITY", "environment-owner")  # a repository `lead` is refused by repo_config.py
     root = replace(BEAD, id="atm-phase-bh", status=SprintState.OPEN, parent=None, labels=("phase-bh",), metadata={})
     sprint = replace(BEAD, id=SPRINT.id, status=SprintState.OPEN, parent=root.id, labels=("stage:sprint",), metadata={
         "layer": SPRINT.layer, "branch": SPRINT.branch, "pr_target": SPRINT.target, "stack": SPRINT.stack,
@@ -164,7 +162,7 @@ def test_real_assignment_receives_phase_lead_and_configured_path(phase_repo, mon
     monkeypatch.setattr(runner.git_source, "fetch", lambda *_: Ok(None))
     monkeypatch.setattr(runner.git_source, "remote_refs", lambda *_: Ok((REMOTE_REF,)))
     monkeypatch.setattr(runner.git_source, "merge", lambda *_: Ok(replace(MERGE, state=MergeState.CLEAN, files=(), messages=())))
-    fake_bin.make("bd", "exit 97\n")
+    fake_bin.make("bd", '[ "$1 $2 $3" = "config get issue_prefix" ] && { echo atm; exit 0; }\nexit 97\n')
     fake_bin.make("git", '''case "$1:$2" in
 rev-parse:--show-toplevel) printf "%s\\n" "$PWD";;
 remote:get-url) printf "https://github.com/example/repo.git\\n";;
@@ -172,7 +170,7 @@ remote:get-url) printf "https://github.com/example/repo.git\\n";;
 esac
 ''')
     fake_bin.make("atm", '''case "$1:$2" in
-members:--team) printf '{"members": []}';;
+members:--team|members:--json) printf '{"members": [{"name": "atm-sanity", "agent_type": "sanity"}, {"name": "quality-mgr", "agent_type": "qa"}]}';;
 task:list) printf '[]';;
 task:events) printf '{"events": [], "handoffs": []}';;
 task:assign) exit 0;;
@@ -202,7 +200,7 @@ esac
     loaded = config.load_config(phase_repo, "bh", github="off")
     assert isinstance(loaded, Ok) and loaded.value.lead == "phase-owner"
     set_setting(phase_repo, "lead", "updated-phase-owner")
-    updated_template = f".claude/skills/atm-bd-orchestration/templates/updated-{kind}.xml.j2"
+    updated_template = f".atm-bd/atm-bd-orchestration/templates/updated-{kind}.xml.j2"
     (phase_repo / updated_template).write_text("updated assignment")
     set_setting(phase_repo, kind, updated_template)
     acquired = acquire_lock(phase_repo, root.id)

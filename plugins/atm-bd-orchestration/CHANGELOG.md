@@ -1,5 +1,30 @@
 # Changelog
 
+## [0.22.1] - 2026-12-11
+
+Requires atm-bd >= 0.25.25. 0.22.0 was published to TestPyPI only; 0.22.1 is the first PyPI release.
+
+### Migration
+- atm-bd 0.25.25 (G7) installs a profile's templates and formulas once under `.atm-bd/atm-bd-orchestration/`,
+  outside the harness folders, and moves a skill's top-level `*.j2` into that `templates/` folder; references,
+  resources, schemas, examples and roles stay in each harness skill folder (ANC-025, ANC-146, ANC-140; #1088). Phase files must name templates as
+  `.atm-bd/atm-bd-orchestration/templates/<name>`; an old `.claude/skills/atm-bd-orchestration/templates/...`
+  path is `config_invalid`, and the message names the fix (#1086).
+
+### Changed
+- The skills, console and hook doctor read the installed templates and formulas from `.atm-bd/atm-bd-orchestration/`;
+  the hook doctor checks them for modified, missing and extra files (#1086, #1088).
+- `assets/profile.toml` declares 0.22.1, the version atm-bd records in `installed.toml` (#1088).
+- atm-beads, plan-hardening and the plan reviewer agents come from the atm-bd kit; this package's copies are removed,
+  and the orchestration-only scripts moved under `skills/atm-bd-orchestration/` (#1083).
+- A step's worktree is the `git worktree list` entry on the bead's branch; `worktree_base` and the bead
+  `worktree` field are gone, and the console reads the bead prefix and members from atm-bd (#1078).
+- `rebase_check_command` is removed (#1080).
+- The package README is the profile page (an extension of atm-bd-lite that adds the sanity agent, the optional
+  parallax agent and the console) and ships inside the wheel.
+- Phase files are read through atm-bd's `load_phase_config`; the skills' own `phase_toml.py` is removed. A phase
+  file without `team` is refused; the `.atm.toml` `default_team` fallback is gone.
+
 ## [0.22.0] - 2026-12-11
 
 Requires atm-bd >= 0.25.0. Install with `uv tool install atm-bd --with atm-bd-orchestration`, then
@@ -60,9 +85,6 @@ Requires atm-bd >= 0.25.0. Install with `uv tool install atm-bd --with atm-bd-or
 ### Fixed
 - Plan-hardening templates escape their CDATA payloads again (`reviewer_findings_json`, `previous_step_json`). Finding text containing `]]>` closed the CDATA block early, producing malformed XML or a truncated payload, and installing 0.19.16 had overwritten consumers' hand-escaped copies. Every CDATA interpolation in the package now uses `cdata_escape`, and a test fails on any that does not (#975).
 - `sprint-report` / `sprint-review` no longer counts a closed historical re-sanity bead (for example `group-sanity-r1`) as a second current gate. It failed with `expected one live sanity gate, found 2`; a second open gate is still reported (#974).
-
-### Added
-- Optional repository key `rebase_check_command` (registry, `--set`, `.claude/project/atm-bd-orchestration.yaml`; default `""`) for `dev-template` 3.18.0 and `fix-assignment` 3.19.0: the check a dev or fixer re-runs after the stack-top rebase. Empty, the step still names `cargo fmt --all --check` and per-crate `cargo clippy`, so Rust repositories see no change. Sanity-FAIL re-assignments (`close_fields.reassignment`) carry it too.
 
 ## [0.19.18] - 2026-11-11
 

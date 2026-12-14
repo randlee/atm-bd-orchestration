@@ -16,6 +16,7 @@ from unittest.mock import Mock, patch
 SCRIPTS = Path(__file__).parents[1]
 sys.path.insert(0, str(SCRIPTS))
 from qa_reviewers import qa_capable_reviewers
+from skill_assets import asset_dir  # noqa: E402
 
 
 class FindingGroupTests(unittest.TestCase):
@@ -28,7 +29,7 @@ class FindingGroupTests(unittest.TestCase):
         loader.exec_module(groups)
         runner = object.__new__(groups.Run)
         runner.option = None
-        runner.config = {"worktree_base": "/worktrees", "lint_command": "just lint", "policy_path": "policy.md", "max_sanity_rounds": 5}
+        runner.config = {"lint_command": "just lint", "policy_path": "policy.md", "max_sanity_rounds": 5}
         runner.bd = Mock()
         runner.bd.show.return_value = None
         stack = {"id": "t-phase-d.stack", "metadata": {"trunk": "integrate/phase-d", "stack_number": None, "layers": []}}
@@ -36,7 +37,7 @@ class FindingGroupTests(unittest.TestCase):
                                                      "layer": 4, "requirements": ["REQ-1"], "adrs": ["NONE"]}}
         runner.show = lambda bead: stack if bead == "t-phase-d.stack" else container
         runner.sidecar = lambda _: {"default_option": "C", "options": {"C": {}}, "ref": "{vars[finding_ref]}-r{vars[round]}"}
-        formula = SCRIPTS.parent / "formulas/finding-group.formula.toml.j2"
+        formula = asset_dir("formulas") / "finding-group.formula.toml.j2"
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             runner.repo = root
@@ -61,8 +62,9 @@ class FindingGroupTests(unittest.TestCase):
                 self.assertEqual(output.returncode, 0, output.stdout + output.stderr)
                 steps = tomllib.loads((root / "rendered.formula.toml").read_text())["steps"]
                 assert steps[2]["metadata"]["reviewers_round1"] == ["flaky-test-qa"]
-                assert "code-worktrees/fix/d-1-qa1-f1" in target["compose"]["worktree"]
-                assert all(step["metadata"]["worktree"] == target["compose"]["worktree"] for step in steps)
+                # The worktree is the `git worktree list` entry on the branch, never poured (D-ORCH-4).
+                assert "worktree" not in target["compose"]
+                assert all("worktree" not in step["metadata"] and step["metadata"]["branch"] == "fix/d-1-qa1-f1" for step in steps)
                 metadata = steps[0]["metadata"]
                 if provenance is None:
                     self.assertNotIn("found_on_layer", metadata)
@@ -78,7 +80,7 @@ class FoundOnLayerGuardTests(unittest.TestCase):
         loader.exec_module(groups)
         runner = object.__new__(groups.Run)
         runner.option = None
-        runner.config = {"worktree_base": "/worktrees", "lint_command": "just lint", "policy_path": "policy.md", "max_sanity_rounds": 5}
+        runner.config = {"lint_command": "just lint", "policy_path": "policy.md", "max_sanity_rounds": 5}
         runner.bd = Mock()
         runner.bd.show.return_value = None
         stack = {"id": "t-phase-d.stack", "metadata": {"trunk": "integrate/phase-d", "stack_number": None, "layers": []}}
@@ -126,7 +128,7 @@ class PhaseEndFindingTests(unittest.TestCase):
         loader.exec_module(groups)
         runner = object.__new__(groups.Run)
         runner.option = None
-        runner.config = {"worktree_base": "/worktrees", "lint_command": "just lint", "policy_path": "policy.md", "max_sanity_rounds": 5}
+        runner.config = {"lint_command": "just lint", "policy_path": "policy.md", "max_sanity_rounds": 5}
         runner.bd = Mock()
         runner.bd.show.return_value = None
         stack = {"id": "t-phase-d.stack", "metadata": {"trunk": "integrate/phase-d", "stack_number": None, "layers": []}}
@@ -161,14 +163,15 @@ class PhaseEndFindingTests(unittest.TestCase):
         self.assertNotIsInstance(result[0], groups.TargetError)
         self.assertEqual(result[0]["compose"]["pr_target"], "first")
 
-    def test_code_checkout_controls_fix_worktree(self):
+    def test_the_cut_names_the_branch_and_no_worktree(self):
         groups, result = self.targets(code_checkout="../code", difficulty="hard")
         self.assertNotIsInstance(result[0], groups.TargetError)
-        self.assertIn("code-worktrees/fix/t-phase-d-pe-f1", result[0]["compose"]["worktree"])
+        self.assertEqual(result[0]["compose"]["branch"], "fix/t-phase-d-pe-f1")
+        self.assertNotIn("worktree", result[0]["compose"])
 
     @unittest.skipUnless(shutil.which("sc-compose") and os.environ.get("ATM_TEST_BD"),
                          "sc-compose and the CI-pinned embedded bd are required")
-    def test_code_checkout_pour_persists_worktrees_for_all_three_beads(self):
+    def test_code_checkout_pour_persists_the_branch_and_no_worktree_for_all_three_beads(self):
         groups = load_groups("bead_groups_code_checkout_pour")
         with tempfile.TemporaryDirectory() as directory:
             base = Path(directory).resolve()
@@ -189,7 +192,7 @@ class PhaseEndFindingTests(unittest.TestCase):
 
             phase_dir = root / ".atm-bd"
             phase_dir.mkdir(exist_ok=True)
-            template_path = ".claude/skills/atm-bd-orchestration/templates/fixture.j2"
+            template_path = ".atm-bd/atm-bd-orchestration/templates/fixture.j2"
             template = root / template_path
             template.parent.mkdir(parents=True)
             template.write_text("fixture")
@@ -202,7 +205,7 @@ class PhaseEndFindingTests(unittest.TestCase):
             formula_dir = phase_dir / "formula"
             formula_dir.mkdir()
             for suffix in ("formula.toml.j2", "relations.json"):
-                shutil.copy2(SCRIPTS.parent / "formulas" / f"finding-group.{suffix}",
+                shutil.copy2(asset_dir("formulas") / f"finding-group.{suffix}",
                              formula_dir / f"finding-group.{suffix}")
             findings = root / "findings.json"
             findings.write_text(json.dumps({"sprint": "t-phase-d", "round": 1, "filed_by": "t-phase-d-review",
@@ -211,7 +214,7 @@ class PhaseEndFindingTests(unittest.TestCase):
                 "requirements": ["REQ-1"], "adrs": ["NONE"]}]}))
             runner = object.__new__(groups.Run)
             runner.repo, runner.option, runner.sidecars = root, None, {}
-            runner.config = {"worktree_base": "/worktrees", "lint_command": "just lint",
+            runner.config = {"lint_command": "just lint",
                              "policy_path": "policy.md", "max_sanity_rounds": 5}
             runner.bd = Mock()
             runner.bd.show.return_value = None
@@ -222,14 +225,13 @@ class PhaseEndFindingTests(unittest.TestCase):
                 target = runner.finding_targets(findings)[0]
                 self.assertNotIsInstance(target, groups.TargetError)
                 receipt = runner.pour(target, preview=False)
-            expected = Path(str(checkout) + "-worktrees") / "fix/t-phase-d-pe-f1"
             self.assertEqual(set(receipt["ids"]), {"fix", "sanity", "qa"})
             for role, bead in receipt["ids"].items():
                 result = subprocess.run([str(bd_path), "show", bead, "--json"], cwd=root, env=env,
                                         capture_output=True, text=True, timeout=60)
                 self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
                 record = json.loads(result.stdout)[0]
-                self.assertEqual(record["metadata"]["worktree"], str(expected), role)
+                self.assertNotIn("worktree", record["metadata"], role)
                 self.assertEqual(record["metadata"]["branch"], "fix/t-phase-d-pe-f1", role)
 
     def test_non_qa_reviewers_are_refused_before_pour(self):
@@ -241,7 +243,7 @@ class PhaseEndFindingTests(unittest.TestCase):
             self.assertIn("--reviewer <agent>", str(result[0]))
 
     def test_every_supported_qa_reviewer_can_file_a_finding(self):
-        for reviewer in qa_capable_reviewers(SCRIPTS.parent / "templates"):
+        for reviewer in qa_capable_reviewers(asset_dir("templates")):
             with self.subTest(reviewer=reviewer):
                 groups, result = self.targets(difficulty="hard", reviewer=reviewer)
                 self.assertNotIsInstance(result[0], groups.TargetError)
@@ -348,11 +350,11 @@ class SprintGroupReviewersTests(unittest.TestCase):
         reviewers = ["req-qa", "arch-qa", "ruthless-boundary-qa"]
         runner = object.__new__(groups.Run)
         runner.option = None
-        runner.config = {"worktree_base": "/worktrees", "lint_command": "just lint", "policy_path": "policy.md",
+        runner.config = {"lint_command": "just lint", "policy_path": "policy.md",
                          "max_sanity_rounds": 5, "reviewers_round1": reviewers}
         container = {"status": "open", "title": "d-1: the work", "priority": 2,
                      "metadata": {"phase": "d", "sprint": "d-1", "stack": "stack", "layer": 1, "difficulty": "normal",
-                                  "branch": "sprint/d-1-work", "worktree": "/worktrees/sprint/d-1-work", "pr_target": "integrate/phase-d"}}
+                                  "branch": "sprint/d-1-work", "pr_target": "integrate/phase-d"}}
         root = {"id": "t-phase-d", "title": "phase d"}
         runner.show = lambda bead: root if bead == "t-phase-d" else container
         runner.plan = lambda _: {"d-1": ("t-d-1", "t-d-1.group-sanity", [])}
@@ -360,7 +362,7 @@ class SprintGroupReviewersTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
             runner.repo = work
-            shutil.copyfile(SCRIPTS.parent / "formulas/sprint-group.formula.toml.j2", work / "formula.toml.j2")
+            shutil.copyfile(asset_dir("formulas") / "sprint-group.formula.toml.j2", work / "formula.toml.j2")
             with patch.object(groups.sprint_index_common, "load_phase_config", return_value={"root": "t-phase-d"}):
                 target = runner.sprint_target("t-d-1")
             self.assertEqual(target["compose"]["reviewers_round1"], reviewers)
@@ -405,11 +407,11 @@ class EmbeddedFindingRecoveryTests(unittest.TestCase):
             run(str(bd), "init", "--prefix", "t", "--non-interactive", "--quiet")
             cfg = root / ".atm-bd/atm-bd-orchestration/config.yaml"
             cfg.parent.mkdir(parents=True)
-            cfg.write_text('worktree_base: /tmp/worktrees\nlint_command: just lint\npolicy_path: policy.md\n'
+            cfg.write_text('lint_command: just lint\npolicy_path: policy.md\n'
                            'max_sanity_rounds: 5\nreviewers_round1: [req-qa]\n')
             phase_dir = root / ".atm-bd"
             phase_dir.mkdir(exist_ok=True)
-            template_path = ".claude/skills/atm-bd-orchestration/templates/fixture.j2"
+            template_path = ".atm-bd/atm-bd-orchestration/templates/fixture.j2"
             template = root / template_path
             template.parent.mkdir(parents=True)
             template.write_text("fixture")
@@ -420,7 +422,7 @@ class EmbeddedFindingRecoveryTests(unittest.TestCase):
             formula_dir = phase_dir / "formula"
             formula_dir.mkdir()
             for suffix in ("formula.toml.j2", "relations.json"):
-                shutil.copy2(SCRIPTS.parent / "formulas" / f"finding-group.{suffix}", formula_dir / f"finding-group.{suffix}")
+                shutil.copy2(asset_dir("formulas") / f"finding-group.{suffix}", formula_dir / f"finding-group.{suffix}")
             values = {**_example("qa-bead-vars.json"), "id": "t-d-1.manual-qa", "parent": "t-d-1",
                       "checked_bead": "t-d-1", "sprint_bead": "t-d-1", "layer": "", "commit": ""}
             rendered = _render("qa-bead.json.j2", values)
@@ -436,7 +438,7 @@ class EmbeddedFindingRecoveryTests(unittest.TestCase):
                 {"id": "t-d-1", "title": "d-1: sprint", "issue_type": "task", "labels": ["phase-d", "stage:sprint"],
                  "description": "## Deliverables\n1. Work", "acceptance_criteria": "done",
                  "metadata": {"phase": "d", "sprint": "d-1", "stack": "phase-d", "requirements": ["NONE"],
-                              "adrs": ["NONE"], "worktree": "/tmp/worktree", "branch": "sprint/d-1",
+                              "adrs": ["NONE"], "branch": "sprint/d-1",
                               "pr_target": "integrate/phase-d", "difficulty": "normal"}},
                 {"id": "t-d-1.f1-r1-fix", "title": "fix", "status": "closed", "issue_type": "task",
                  "labels": ["phase-d", "stage:fix"], "metadata": {"finding_ref": "qa1-f1", "sprint_bead": "t-d-1"}},
@@ -481,3 +483,20 @@ class EmbeddedFindingRecoveryTests(unittest.TestCase):
             (root / "findings.json").write_text(json.dumps(findings))
             capped = run(sys.executable, str(SCRIPTS / "bead-groups"), "--findings", "findings.json", "--json", expected=2)
             self.assertIn("BEAD_GROUPS_ROUND_CAP", capped.stdout)
+
+
+class RelationsTests(unittest.TestCase):
+    def test_invalid_relation_option_is_a_typed_target_error(self):
+        groups = load_groups("bead_groups_relations_invalid")
+        with tempfile.TemporaryDirectory() as tmp:
+            sidecar = Path(tmp) / "f.relations.json"
+            sidecar.write_text(json.dumps({"default": "a", "options": {"a": {"relations": [
+                {"from": "bead:x", "to": "bead:y", "type": "blocks"}]}}}))
+            run = groups.Run.__new__(groups.Run)
+            run.repo = Path(tmp)
+            target = {"id": "t", "formula": "f", "compose": {}, "vars": {}, "option": "zz"}
+            with patch.object(groups.bead_formulas, "relations", return_value=sidecar):
+                with self.assertRaises(groups.TargetError) as caught:
+                    run.relations(target, preview=False)
+        self.assertEqual(caught.exception.code, "BEAD_GROUPS_TARGET_INVALID")
+        self.assertIn("option 'zz' is invalid", str(caught.exception))

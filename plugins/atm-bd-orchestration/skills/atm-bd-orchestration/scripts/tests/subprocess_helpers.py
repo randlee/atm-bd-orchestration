@@ -81,3 +81,23 @@ def set_fixture_hooks_path(repository, *, env):
         ["git", "-C", str(repository), "config", "--local", "core.hooksPath", env["ATM_TEST_GIT_HOOKS_PATH"]],
         env=env,
     )
+
+
+def repository_with_worktree(root, *branches):
+    """A primary checkout at <root>/repo with one commit and a linked worktree per branch at <root>/worktrees/<branch>.
+
+    Returns (primary, {branch: worktree path}); `git worktree list` in either lists them all."""
+    root = Path(root)
+    primary = root / "repo"
+    primary.mkdir(parents=True)
+    env, _ = isolated_git_env(root)
+    git = lambda *args: run_fixture_git(["git", "-C", str(primary), *args], env=env)  # noqa: E731
+    git("init", "-q", "-b", "main")
+    set_fixture_hooks_path(primary, env=env)
+    git("-c", "user.name=ATM Test", "-c", "user.email=atm-test@example.invalid", "-c", "commit.gpgsign=false",
+        "commit", "-q", "--allow-empty", "-m", "base")
+    worktrees = {}
+    for branch in branches:
+        worktrees[branch] = (root / "worktrees" / branch).resolve()
+        git("worktree", "add", "-q", "-b", branch, str(worktrees[branch]))
+    return primary.resolve(), worktrees

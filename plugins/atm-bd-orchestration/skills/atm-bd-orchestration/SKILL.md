@@ -1,6 +1,6 @@
 ---
 name: atm-bd-orchestration
-version: 0.22.0
+version: 0.22.1
 description: Bead-driven phase orchestration for the lead. Use when running a phase whose plan is in beads, dispatching from `bd ready` with ATM tasks, and landing it as one gh stack.
 requires:
   cli:
@@ -24,10 +24,10 @@ ready: `bd ready` answers it, from the dependency edges written at plan time
 and at runtime. Agents never decide phase, cursor or done-ness.
 
 The plan is written with the `atm-beads` skill
-([`planning.md`](../atm-beads/resources/planning.md),
-[`atm-beads-plan-guidelines.md`](../atm-beads/resources/atm-beads-plan-guidelines.md)).
+(`.claude/skills/atm-beads/resources/planning.md`,
+`.claude/skills/atm-beads/resources/atm-beads-plan-guidelines.md`).
 The flow and the dependency edges are in
-[`orchestrating.md`](../atm-beads/resources/orchestrating.md); this skill is
+`.claude/skills/atm-bd-orchestration/references/orchestrating.md`; this skill is
 the lead's loop and the full set of assignment, close and bead templates.
 
 Never block on bureaucracy. Dev waits only on its prerequisites'
@@ -45,7 +45,7 @@ gh stack --version   # the gh-stack extension
 ```
 
 If anything is missing or too old, **read
-[`../atm-beads/references/installation-and-troubleshooting.md`](../atm-beads/references/installation-and-troubleshooting.md)
+`.claude/skills/atm-beads/references/installation-and-troubleshooting.md`
 before proceeding.**
 
 ## Lead Role
@@ -62,7 +62,7 @@ The lead (or its work-orchestrator) is the only stack writer, one at a time (`gh
 files those from a phase-end review.
 
 The lead keeps BV, the read-only graph analysis it runs at plan review, wave
-boundaries, stalls and phase end: [`references/bv.md`](references/bv.md).
+boundaries, stalls and phase end: `.claude/skills/atm-bd-orchestration/references/bv.md`.
 
 Before treating a finding or unresolved decision as a development stop, read
 [`blocking-findings-guidelines.md`](blocking-findings-guidelines.md). Scope the
@@ -92,10 +92,10 @@ the installer renders from the consuming repository, plus values shared by every
 atm-bd profile in `.atm-bd/shared.yaml` when it exists; a key belongs in one
 file only. Scripts read it at
 run time through
-[`.claude/skills/atm-beads/scripts/repo_config.py`](../atm-beads/scripts/repo_config.py);
+[`.claude/skills/atm-bd-orchestration/scripts/repo_config.py`](../atm-bd-orchestration/scripts/repo_config.py);
 a missing file or key is a named error, never a default. Dispatch templates
 declare these values as required variables with no defaults, so the lead fills
-them from that file (start each vars file from `.claude/skills/atm-beads/scripts/repo_config.py json`); a missing
+them from that file (start each vars file from `.claude/skills/atm-bd-orchestration/scripts/repo_config.py json`); a missing
 one fails the render. Phase-specific variables come from
 `sprint_index_common.load_phase_config(repo, phase)`: supply `lead` from that
 phase's `lead`, and use its `templates` entry for the assignment purpose.
@@ -108,20 +108,18 @@ The shared phase reader requires `plan`, `root`, `integration_branch`, `lead`,
 and the `templates` table, and rejects unknown top-level keys. `code_checkout`
 is optional. An optional `team` names the ATM team that owns the phase's tasks; without it `atm-bd queues` and the console use `.atm.toml` `[atm] default_team`, never the caller's `ATM_TEAM`. The table requires `dev`, `fix`, `sanity`, `qa`,
 `plan_review` and `review`; each points to an existing repository-relative
-file inside `.claude/skills/atm-bd-orchestration/templates/`. The phase lead
+file inside `.atm-bd/atm-bd-orchestration/templates/`. The phase lead
 has no repository YAML, registry-role, CLI identity or environment fallback.
 Only the legacy `templates.dev_fix` key is tolerated in addition to those six.
 
 | Key | Consumed by |
 | --- | --- |
 | `bead_prefix` | `sprint_index_common.py` when no root id is given (a root id `<prefix>-phase-<x>` wins) |
-| `dev_sanity_member` | the `dev-sanity` role (`.claude/skills/atm-beads/scripts/resolve-role sanity`); a team member, which may have no `.claude/agents/<name>.md` |
+| `dev_sanity_member` | the `dev-sanity` role (`.claude/skills/atm-bd-orchestration/scripts/resolve-role sanity`); a team member, which may have no `.claude/agents/<name>.md` |
 | `qa_member` | `qa-bead.json.j2` (`qa_member`), a parallel quick fix's QA bead |
 | checked bead `metadata.sprint_bead` | required `sprint_bead` in `qa-bead.json.j2` for finding and quick-fix QA beads |
-| `worktree_base` | sprint bead `worktree` = `<worktree_base>/<branch>` |
 | `test_command` | `dev-template`, `fix-assignment` |
 | `lint_command` | `dev-template`, `fix-assignment`, `dev-sanity-template` |
-| `rebase_check_command` (optional, default `""`) | `dev-template`, `fix-assignment`: the cheap check re-run after the stack-top rebase (not a full lint); empty keeps `cargo fmt --all --check` and per-crate `cargo clippy` |
 | `integration_branch_pattern` | the root's `integration_branch` (`plan-root.json.j2`), then `review-template` and `plan-review-template` (`integration_branch`) |
 | `plans_dir` | `sprint_index_common.py` (`phase_path`), `sprint-report`, `sprint-review`, `plan-review-template` |
 | `code_checkout` (optional) | console Git and GitHub reads; relative to the beads repository root |
@@ -145,7 +143,7 @@ The phase file names the lead. For the other roles, the one ATM roster member
 whose agent type is the role (`atm teams update-member <name> --agent-type <role>`)
 fills it, and that member's `[startup.<member>]` prompt in `.atm.toml` names the
 directive it runs. Resolve the member with
-`.claude/skills/atm-beads/scripts/resolve-role <role>` (sanity, qa, architect, ...);
+`.claude/skills/atm-bd-orchestration/scripts/resolve-role <role>` (sanity, qa, architect, ...);
 it exits 2 unless exactly one member has that agent type.
 
 A long-running agent takes its role at session start, or whenever it is
@@ -167,7 +165,8 @@ or ATM; teammates and the lead write beads as the work happens.
 Every sprint container declares `metadata.pr_target` (the branch of its
 nearest `must_follow` prerequisite, or the trunk), which its
 poured dev bead takes; it is a lower bound: the PR's actual base (the layer
-below it) is `pr_target` or a descendant of it. A fix bead's target is the top of its stack, set at
+below it) is `pr_target` or a descendant of it. A `blocks` edge from `<parent>-sanity` into a dev bead is that
+bead's `must_follow` edge. A fix bead's target is the top of its stack, set at
 dispatch. Every PR lands on the top of its stack; there are no forks. A dev or fix branch
 is cut from the top of its stack; before dev-complete or fix-complete the dev rebases onto the
 stack's current top and opens the PR against it. The PR
@@ -296,11 +295,12 @@ No dev bead is dispatched until the plan passes review.
 2. Generate the initial phase diagram before review:
    `.claude/skills/sprint-review/scripts/sprint-review --root <root>`
    writes `<plans_dir>/phase-<x>/phase-<x>-dag.html`; the script never commits
-   or pushes. The phase plan branch `plan/phase-<x>` must contain the plan file
+   or pushes. The phase plan branch `plan/phase-<x>`, cut from the trunk, must contain the plan file
    `<plans_dir>/phase-<x>.jsonl`, the phase file `.atm-bd/phase-<x>.toml` and
-   that DAG, committed together and pushed by the planner. Do not open the
+   that DAG, committed together and pushed by the planner, who opens its PR to the trunk. After a plan
+   change, re-run `sprint-review` and commit the DAG with the plan file change, which updates the plan PR. Do not open the
    diagram unless `--view` was requested and Wyvern is available.
-   Then run `.claude/skills/atm-beads/scripts/validate-plan --phase <x>`
+   Then run `.claude/skills/atm-bd-orchestration/scripts/validate-plan --phase <x>`
    from the repository root; its header lists what it checks. Exit 0 or stop.
 
 3. Dispatch it with
@@ -317,7 +317,7 @@ Requirements and ADRs are the tight part of the gate. Every dev bead lists
 its governing ids in `metadata.requirements` and `metadata.adrs`, or exactly
 `["NONE"]`. quality-mgr rejects the plan as blocking when a list is missing,
 names an id that does not exist (except as
-[New Ids](../atm-beads/resources/planning.md#new-ids) allows), names an id that does not govern the work,
+New Ids (`.claude/skills/atm-beads/resources/planning.md`) allows), names an id that does not govern the work,
 or omits one the work touches. The dev reads them before coding, and QA
 checks the change against them.
 
@@ -352,11 +352,11 @@ this skill; use the configured path when the phase overrides a default.
 | --- | --- | --- |
 | plan review (`stage:plan-review`) | `templates.plan_review` | quality-mgr |
 | dev (`stage:dev`) | `templates.dev` | the member the lead picks for its `difficulty` |
-| sanity check (`stage:dev-sanity`) | `templates.sanity` | `.claude/skills/atm-beads/scripts/resolve-role sanity` |
+| sanity check (`stage:dev-sanity`) | `templates.sanity` | `.claude/skills/atm-bd-orchestration/scripts/resolve-role sanity` |
 | QA (`stage:qa`) | `templates.qa`, vars from `scripts/close-vars.py <qa bead> --qa-assignment --out <vars>` (its PR, commit and branch are the checked bead's recorded close); run the `next` command it prints | quality-mgr |
 | fix (`stage:fix`) | `templates.fix` | the member the lead picks for its `difficulty` |
 | finding from a quick-fix QA (its `discovered-from` QA bead has `metadata.quick_fix` true) | `templates.fix`, no sanity bead; once every finding from that failed QA has closed, one more quick-fix QA bead (Parallel Quick Fix step 4) | an idle dev picked for its `difficulty`, by priority |
-| important or minor finding (`stage:finding`, no `metadata.sanity_finding`, not from a quick-fix QA) | `templates.fix`, in the same step as one `bd import` of its sanity bead (`atm-beads` [`dev-sanity-bead.json.j2`](../atm-beads/templates/dev-sanity-bead.json.j2), `dev_bead` = the finding) and its QA bead ([`qa-bead.json.j2`](templates/qa-bead.json.j2), `checked_bead` = the finding, `sprint_bead` = the finding's `metadata.sprint_bead`, `blocked_by` = the sanity bead), each with `parent` = the finding's parent and the cut layer's `branch`, `worktree`, `pr_target`, and `difficulty`; a minor finding left in the backlog gets neither until it is assigned. On dispatch run `bd update <finding> --status in_progress --assignee <dev>`, then `bd update <finding> --metadata <full JSON plus branch, worktree, pr_target and base = pr_target>`, `close_fields_backfill.py --phase <x> --apply`, and `uv run --script .claude/skills/atm-bd-orchestration/scripts/bd_cache.py --root . drain` before rendering close vars | an idle dev, by priority |
+| important or minor finding (`stage:finding`, no `metadata.sanity_finding`, not from a quick-fix QA) | `templates.fix`, in the same step as one `bd import` of its sanity bead (`atm-beads` `.atm-bd/atm-bd-orchestration/templates/dev-sanity-bead.json.j2`, `dev_bead` = the finding) and its QA bead (`.atm-bd/atm-bd-orchestration/templates/qa-bead.json.j2`, `checked_bead` = the finding, `sprint_bead` = the finding's `metadata.sprint_bead`, `blocked_by` = the sanity bead), each with `parent` = the finding's parent and the cut layer's `branch`, `worktree`, `pr_target`, and `difficulty`; a minor finding left in the backlog gets neither until it is assigned. On dispatch run `bd update <finding> --status in_progress --assignee <dev>`, then `bd update <finding> --metadata <full JSON plus branch, worktree, pr_target and base = pr_target>`, `close_fields_backfill.py --phase <x> --apply`, and `uv run --script .claude/skills/atm-bd-orchestration/scripts/bd_cache.py --root . drain` before rendering close vars | an idle dev, by priority |
 | review (`stage:review`) | `templates.review` | the phase-end reviewer |
 
 `difficulty` is a minimum. Pick a dev at that tier, or one tier up when none is idle (fast to terra/sonnet); never far
@@ -380,7 +380,7 @@ Then, on each task close:
 | fix-complete (`not_reproducible`) | no commit, no sanity check; the finding is closed. For a poured fix bead or an important or minor finding bead, close its group's sanity bead, then its QA bead, each with `bd close <bead> --reason "not_reproducible: <fix bead>"`. For a quick-fix finding, as for `fixed` |
 | assignee stopped on an active task (it acts as if pair-programming: states what it will do next and waits for a user who does not exist; a turn ending on a promise of future work, status-only replies to reminders, `lead_notified` mail, or an atm-bd `task_stalled` row) | the lead gets it running again on the first sign, never waiting for the reminder budget: `atm send <assignee>` "Create a checklist for all deliverables for this task, outside the worktree's tracked tree (an untracked file in the worktree fails the dev-sanity clean-worktree check). Go through the checklist one item at a time and complete the task, marking the task complete AFTER you verify that the task is done and tests pass. Follow the task complete process, closing bd and notifying the task assigner when all deliverables are complete." |
 | assignee silent past the re-nudge | announce it as in Lead Role, then `bd update <bead> --status open --assignee <new agent>` and re-assign the same task id with the same template and vars: `atm task assign <new agent> --task-id <same id> --template <same> --vars <same>` |
-| not-ready or blocker refusal | the task is closed `refused` and the bead is open. Fix the cause it names (usually a blocker still open; a blocker that is not a bead, such as an unfiled fix, gets one first: [`finding-bead.json.j2`](templates/finding-bead.json.j2)) and add the dependency it recommends (`bd dep add <bead> --blocked-by <blocker>`, or the right one, sprint beads included; never a replan) so `bd ready` holds the bead until the blocker closes. When bd refuses that edge (it keeps one edge type per bead pair, so a QA bead that already `validates` its checked bead takes no other, and it refuses a parent-child edge), add the edge to an open bead the blocker's work goes through instead (`bd dep add <bead> --blocked-by <it>`, unless it already blocks the bead): for a QA bead whose checked bead changes after its sanity PASS, the change is a new fix bead with its own sanity bead (a passed sanity is frozen, never reopened), and that sanity bead holds the QA bead; never remove an edge; re-assign the same bead (same task id, template and vars) only once `bd ready` lists it. A blocker refusal is never answered with "wait". If the work is no longer wanted, close the bead with a reason instead |
+| not-ready or blocker refusal | the task is closed `refused` and the bead is open. Fix the cause it names (usually a blocker still open; a blocker that is not a bead, such as an unfiled fix, gets one first: `.atm-bd/atm-bd-orchestration/templates/finding-bead.json.j2`) and add the dependency it recommends (`bd dep add <bead> --blocked-by <blocker>`, or the right one, sprint beads included; never a replan) so `bd ready` holds the bead until the blocker closes. When bd refuses that edge (it keeps one edge type per bead pair, so a QA bead that already `validates` its checked bead takes no other, and it refuses a parent-child edge), add the edge to an open bead the blocker's work goes through instead (`bd dep add <bead> --blocked-by <it>`, unless it already blocks the bead): for a QA bead whose checked bead changes after its sanity PASS, the change is a new fix bead with its own sanity bead (a passed sanity is frozen, never reopened), and that sanity bead holds the QA bead; never remove an edge; re-assign the same bead (same task id, template and vars) only once `bd ready` lists it. A blocker refusal is never answered with "wait". If the work is no longer wanted, close the bead with a reason instead |
 
 Re-run `bd ready` after every close. Never cache the ready list. The open
 phase root also appears in it; it is never dispatched.
@@ -390,7 +390,7 @@ Close a sprint container when every child is closed (`bd children <sprint>
 --json | jq -e 'all(.[]; .status == "closed")'`): `bd close <sprint> --reason
 "<n> fix groups closed; QA PASS"`. bd refuses the close while a child is open.
 
-After every bead write, run `.claude/skills/atm-beads/scripts/validate-plan --phase <x>`. On any problem,
+After every bead write, run `.claude/skills/atm-bd-orchestration/scripts/validate-plan --phase <x>`. On any problem,
 stop dispatching and report it to the user; never repair the graph
 (`bd dep`, `--parent`) beyond adding a dependency discovered in motion. A DAG problem is fixed by replanning: edit
 the plan file on `plan/phase-<x>`; after plan review passes, merge its PR into the trunk, then merge the trunk into the integration branch before dispatch. While a phase is in motion its sprint set is frozen; the lead only adds
@@ -413,7 +413,7 @@ run `bd sync`.
 ### Phase-End Review
 
 Quality-mgr runs the required JEV screening and investigated post-mortem.
-Read [references/post-mortem.md](references/post-mortem.md). The phase-end
+Read `.claude/skills/atm-bd-orchestration/references/post-mortem.md`. The phase-end
 review includes a reconciliation of every finding bead, including closed
 ones, against the final integration source. Assign `branch` = the root's
 `integration_branch` and `commit` = its fetched, pinned head; reviewing a
@@ -504,7 +504,7 @@ atm task assign <agent> --task-id <bead> \
   origin/<top>`.
 - Set the bead's assignee to the recipient first:
   `bd update <bead> --assignee <agent>`. For a role, the recipient is
-  `.claude/skills/atm-beads/scripts/resolve-role <role>`. A claim fails when the bead is
+  `.claude/skills/atm-bd-orchestration/scripts/resolve-role <role>`. A claim fails when the bead is
   assigned to anyone else.
 - Build vars from the template's `required_variables`, with `task_id` = the
   bead id; the bead supplies most of the rest
@@ -580,7 +580,7 @@ one of these defaults; close and package-internal data templates retain their pa
 
 Bead templates render with `sc-compose render --strict --file <t> --var-file <v>
 --strict`, then `jq -c .` into a JSONL file for `bd import`. Examples of every
-template's vars are in [`examples/`](examples/).
+template's vars are in `.claude/skills/atm-bd-orchestration/examples/`.
 
 ## Priority
 

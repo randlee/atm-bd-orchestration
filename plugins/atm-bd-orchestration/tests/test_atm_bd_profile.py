@@ -5,12 +5,28 @@ skipped, and says so, without them.
 """
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 import pytest
+import yaml
 
 cli = pytest.importorskip("atm_bd.cli", reason="the atm-bd framework is not installed; profile not verified")
 CONFIG = Path(".atm-bd/atm-bd-orchestration/config.yaml")
+
+
+@pytest.fixture(autouse=True)
+def bead_prefix(monkeypatch):
+    """atm-bd records the repository's bead prefix at install (`bd config get issue_prefix`); no Beads here."""
+    monkeypatch.setattr("atm_bd.repo_config._prefix", lambda repo: "myp")
+
+
+@pytest.fixture(autouse=True)
+def quality_policy(tmp_path):
+    """Without a quality policy atm-bd warns on a profile with a quality-mgr role (ANC-128); write one so installs are clean."""
+    policy = tmp_path / ".claude/project/quality-policy.md"
+    policy.parent.mkdir(parents=True)
+    policy.write_text("# Quality Policy\n", encoding="utf-8")
 
 
 def run_atm_bd(repo: Path, capsys) -> tuple[int, str]:
@@ -39,7 +55,10 @@ def test_install_places_the_skills_and_the_starter_config_and_names_the_keys_to_
 
     rc, out = run_atm_bd(tmp_path, capsys)
     assert rc == 0, out
-    assert (tmp_path / ".claude/skills/atm-beads/SKILL.md").is_file()
+    kit = Path(cli.__file__).parent / "skills"
+    for skill in ("atm-beads", "plan-hardening"):  # from the atm-bd kit; this package ships no copy
+        assert (tmp_path / ".claude/skills" / skill / "SKILL.md").read_bytes() == (kit / skill / "SKILL.md").read_bytes()
+        assert not (Path(atm_bd_orchestration.__file__).parent / "assets/skills" / skill).exists()
     starter = Path(atm_bd_orchestration.__file__).parent / "config" / "config.yaml"
     assert (tmp_path / CONFIG).read_bytes() == starter.read_bytes()
     assert f"wrote {CONFIG}; set test_command, lint_command, policy_path, reviewers_round1 there" in out
@@ -73,11 +92,11 @@ def test_the_doctor_passes_on_a_fresh_install(tmp_path, capsys):
 
 def test_the_doctor_fails_on_a_tampered_file(tmp_path, capsys):
     assert run_atm_bd(tmp_path, capsys)[0] == 0
-    skill = tmp_path / ".claude/skills/atm-beads/SKILL.md"
+    skill = tmp_path / ".claude/skills/atm-bd-orchestration/SKILL.md"
     skill.write_text(skill.read_text(encoding="utf-8") + "tampered\n", encoding="utf-8")
     done = run_doctor(tmp_path)
     assert done.returncode == 1, done.stdout + done.stderr
-    assert "modified .claude/skills/atm-beads/SKILL.md" in done.stdout.splitlines()
+    assert "modified .claude/skills/atm-bd-orchestration/SKILL.md" in done.stdout.splitlines()
     assert done.stdout.splitlines()[-1] == "FAIL"
 
 
@@ -113,3 +132,55 @@ def test_queues_groups_the_console_queue_rows(tmp_path, monkeypatch):
     assert (result.ready, result.in_flight, result.blocked) == (["p-2", "p-4"], ["p-1"], ["p-3"])
     assert result.next_actions == [["Sanity PASS -> needs QA dispatch", "lead -> quality-mgr", "p-2"],
                                    ["All children closed -> close it", "lead", "p-4"]]
+
+
+CLAUDE_PATH = re.compile(
+    r"(?:\.claude/skills|\.atm-bd)/(?:atm-bd-orchestration|atm-beads|plan-hardening)/[A-Za-z0-9_./-]+[A-Za-z0-9_]")
+# atm-bd 0.25.21 installs these folders, and a skill's top-level *.j2 as templates, once under
+# .atm-bd/<profile>/ for every skill of the profile (ANC-025, ANC-146).
+LINK = re.compile(r"\]\(([^)#\s]+)")
+MOVED_KINDS = frozenset({"templates", "formulas"})  # G7: the prose kinds and roles/ stay in the skill folder
+
+
+def installed(rel: str) -> Path:
+    """Where atm-bd installs a package file named by its manifest path, relative to the repository."""
+    parts = Path(rel).parts
+    if parts[0] == "skills" and len(parts) > 3 and parts[2] in MOVED_KINDS:
+        return Path(".atm-bd/atm-bd-orchestration", *parts[2:])
+    if parts[0] == "skills" and len(parts) == 3 and parts[2].endswith(".j2"):
+        return Path(".atm-bd/atm-bd-orchestration/templates", parts[2])
+    return Path(".claude", rel)
+
+
+def test_every_installed_path_this_package_names_exists(tmp_path, capsys):
+    """A `.claude/...` path or relative link in this package's installed docs and templates names a file the install
+    (with the atm-bd kit) places: moved files are found where they now live."""
+    assert run_atm_bd(tmp_path, capsys)[0] == 0
+    manifest = yaml.safe_load((Path(__file__).resolve().parents[1] / "manifest.yaml").read_text(encoding="utf-8"))
+    owned = [tmp_path / installed(rel) for group in manifest["artifacts"].values() for rel in group
+             if rel.endswith((".md", ".j2"))]
+    missing = []
+    for doc in owned:
+        text = doc.read_text(encoding="utf-8")
+        for ref in CLAUDE_PATH.findall(text):
+            if not (tmp_path / ref).exists() and not re.search(r"[<{*]", ref):
+                missing.append(f"{doc.relative_to(tmp_path)}: {ref}")
+        for ref in LINK.findall(text):
+            if "://" in ref or re.search(r"[<{*]", ref):
+                continue
+            if not (doc.parent / ref).exists():
+                missing.append(f"{doc.relative_to(tmp_path)}: ({ref})")
+    assert missing == []
+
+
+@pytest.mark.parametrize("order", (("atm-bd-lite", "atm-bd-orchestration"), ("atm-bd-orchestration", "atm-bd-lite")))
+def test_lite_and_orchestration_install_together_in_either_order(tmp_path, capsys, order):
+    """Neither profile overwrites the other's installed files: the orchestration doctor passes afterwards."""
+    for skill in ("sc-gh-stack", "sc-gh-stack-view"):  # lite's prerequisite skills, installed from synaptic-canvas
+        (tmp_path / ".claude/skills" / skill).mkdir(parents=True)
+        (tmp_path / ".claude/skills" / skill / "SKILL.md").write_text(f"# {skill}\n", encoding="utf-8")
+    for profile in order:
+        rc = cli.main(["install", profile, "--repo", str(tmp_path)])
+        assert rc == 0, (profile, capsys.readouterr())
+    done = run_doctor(tmp_path)
+    assert (done.returncode, done.stdout.splitlines()[-1]) == (0, "PASS"), done.stdout + done.stderr

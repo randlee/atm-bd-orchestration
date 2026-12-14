@@ -25,7 +25,7 @@ from atm_bd_console.types import (
 )
 
 NOW = datetime(2026, 10, 14, 12, 0, tzinfo=UTC)
-REPO = RepoConfig("atm", "dev-sanity", "quality-mgr", "/repo", "/worktrees", "just lint", "/policy", (), "/plans")
+REPO = RepoConfig("atm", "dev-sanity", "quality-mgr", "/repo", "just lint")
 ROSTER = frozenset({"dev-sanity", "quality-mgr", "solar"})
 SPRINT = Sprint("atm-bh-6", "tick rules", 6, "sprint/bh-6", "sprint/bh-1", "phase-bh", (), False, 0)
 
@@ -34,7 +34,7 @@ def step(**changes) -> Step:
     value = Step(
         bead_id="atm-bh-6.group-qa", sprint="atm-bh-6", kind="qa", quick_fix=False, anchor=False,
         status=SprintState.OPEN, ready=True, assignee=None, branch="sprint/bh-6", target="sprint/bh-1",
-        worktree="/worktrees/bh-6", layer=6, difficulty="hard", tag="bh-6", top_epic="atm-phase-bh",
+        layer=6, difficulty="hard", tag="bh-6", top_epic="atm-phase-bh",
         claimed_at=None, closed_at=None, title="QA", checked_bead="atm-bh-6.group-dev",
         sprint_bead="atm-bh-6", qa_round=1, carry_forward=None,
     )
@@ -54,20 +54,21 @@ def run(value: Step, *, remotes=None, worktrees=None, merges=None, prs=(), spec=
     return dispatch(phase(value), (), worktree_values, remote_values, merges, prs, REPO, "fenix", NOW, renderer, roster=ROSTER, closed=frozenset())
 
 
-def test_a_relative_bead_worktree_is_found_where_git_lists_it() -> None:
-    # bk-15 F2: the bead's worktree is relative to the primary checkout; git lists it absolute (#557).
-    listed = (Worktree("/worktrees/fix/bk-15-qa1-f2", "sprint/bh-6", "abc123"),)
+def test_the_worktree_is_the_listed_entry_on_the_branch_wherever_it_sits() -> None:
+    # Rand 17:50 (D-ORCH-4): the branch is the key; the path is wherever git lists that branch.
+    listed = (Worktree("/elsewhere/fix/bk-15-qa1-f2", "sprint/bh-6", "abc123"),)
     seen: list[DispatchContext] = []
-    outcome = run(step(worktree="../worktrees/fix/bk-15-qa1-f2"), worktrees=listed,
+    outcome = run(step(), worktrees=listed,
                   spec=lambda context: seen.append(context) or Ok(DispatchSpec("qa", {})))
     assert outcome.held == () and len(outcome.actions) == 1
-    assert seen[0].worktree_path == "/worktrees/fix/bk-15-qa1-f2"
+    assert seen[0].worktree_path == "/elsewhere/fix/bk-15-qa1-f2"
 
 
-def test_a_relative_bead_worktree_git_does_not_list_is_held_naming_the_resolved_path() -> None:
-    outcome = run(step(worktree="../worktrees/fix/absent"))
+def test_no_worktree_on_the_branch_is_held_naming_the_branch() -> None:
+    outcome = run(step(), worktrees=(Worktree("/worktrees/other", "sprint/other", "abc123"),))
     assert outcome.actions == ()
-    assert any("no worktree for sprint/bh-6 at /worktrees/fix/absent" in row.reason for row in outcome.held)
+    assert any(row.reason == "no worktree for branch sprint/bh-6; create it with the sc-git-worktree skill"
+               for row in outcome.held)
 
 
 def test_unavailable_merge_holds_until_current_pair_is_verified() -> None:
@@ -228,10 +229,10 @@ def test_missing_sprint_is_an_error_not_a_silent_drop() -> None:
 def _context() -> DispatchContext:
     step = Step(
         "atm-bh-6.qa", "bh-6", "qa", False, False, SprintState.OPEN, True, None, "sprint/bh-6-tick", "integrate/phase-bh",
-        "/worktrees/bh-6", 6, "normal", "bh-6", "atm-bh-6", None, None, "QA bh-6", "atm-bh-6.dev", "atm-bh-6", 1, None,
+        6, "normal", "bh-6", "atm-bh-6", None, None, "QA bh-6", "atm-bh-6.dev", "atm-bh-6", 1, None,
     )
     sprint = Sprint("atm-bh-6", "tick rules", 6, "sprint/bh-6-tick", "integrate/phase-bh", "phase-bh", (), False, 0)
-    repo = RepoConfig("atm", "dev-sanity", "quality-mgr", "/repo", "/worktrees", "just lint", "/policy", ("req-qa",), "/plans")
+    repo = RepoConfig("atm", "dev-sanity", "quality-mgr", "/repo", "just lint")
     pr = PullRequest(12, "https://example.invalid/pull/12", "sprint/bh-6-tick", "integrate/phase-bh", "abc123", CiState.PASS, ())
     return DispatchContext(step, sprint, "bh", "console", "fenix", "abc123", "integrate/phase-bh", "/worktrees/bh-6", pr, (pr,), repo)
 

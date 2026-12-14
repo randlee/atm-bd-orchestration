@@ -39,7 +39,7 @@ Report each item as present, missing or wrong, quoting the evidence:
   - `.claude/skills/atm-bd-orchestration/`
   - `.atm-bd/atm-bd-orchestration/config.yaml`
   - the install record `.atm-bd/installed.toml`
-  - `.atm-bd/phase-*.toml`. The current format needs nonempty `plan`, `root`, `integration_branch` and `lead`, and a `[templates]` table with dev, fix, sanity, qa, plan_review and review, each an existing file under `.claude/skills/atm-bd-orchestration/templates/`. A legacy `dev_fix` entry is tolerated; any other key is an error. `code_checkout` is optional.
+  - `.atm-bd/phase-*.toml`. The current format needs nonempty `plan`, `root`, `integration_branch` and `lead`, and a `[templates]` table with dev, fix, sanity, qa, plan_review and review, each an existing file under `.atm-bd/atm-bd-orchestration/templates/`. A legacy `dev_fix` entry is tolerated; any other key is an error. `code_checkout` is optional.
 - `.gitignore` has these three lines: `.atm-bd/sanity-close/`, `.atm-bd/*.bd-cache.sqlite3*`, `.atm-bd/*.bd-cache.drain.*`.
 - The team's members: `atm members --team <default_team>`, with each member's alias from its `[[rmux.windows.panes]]` entry in `.atm.toml`, if any.
 
@@ -60,7 +60,7 @@ Step 4: install (only after I approve)
 7. If a phase file already existed, this is an upgrade: follow the upgrade paragraph in "One-time repo setup". Ask me before the step 7 hook and crons for each active phase (see step 5 below). Run `.claude/skills/atm-bd-orchestration/scripts/close_fields_backfill.py --phase <x>` once for each active phase and show me the plan it prints; add `--apply --actor <identity>` only after I approve.
 
 Step 5: set up the first phase (only if I've given you a phase id and a lead)
-1. Run `.claude/skills/atm-beads/scripts/phase-config init --phase <x> --lead <member>`.
+1. Run `.claude/skills/atm-bd-orchestration/scripts/phase-config init --phase <x> --lead <member>`.
 2. If I gave you a design document, follow steps 2 to 6 of "Starting a phase", in order: the integration branch, `bd doctor --json`, the plan written as `.claude/skills/atm-beads/resources/planning.md` says, `validate-plan` before import, then import, `bead-groups`, the plan-review bead, the commit and push, and `validate-plan --phase <x>` on the live beads. Never edit the plan or the script just to make validation pass.
 3. If I didn't give you a design, stop after `phase-config init` and tell me what the plan needs.
 4. Ask me before switching on the sanity close hook, the bd-cache cron and the `atm-bd cron --phase <x>` schedule. Run them exactly as step 7 of "Starting a phase" gives them (https://github.com/randlee/atm-bd-orchestration/blob/main/docs/getting-started.md#starting-a-phase). They change local ATM daemon state, or add a schedule, but commit nothing and dispatch nothing.

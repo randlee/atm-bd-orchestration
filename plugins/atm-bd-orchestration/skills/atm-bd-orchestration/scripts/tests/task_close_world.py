@@ -8,13 +8,14 @@ import io
 import json
 from pathlib import Path
 import subprocess
+from skill_assets import asset_dir  # noqa: E402
 
 SCRIPTS = Path(__file__).parents[1]
 SPEC = importlib.util.spec_from_file_location("task_close", SCRIPTS / "atm-task-close.py")
 assert SPEC is not None and SPEC.loader is not None
 hook = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(hook)
-EXAMPLES = SCRIPTS.parent / "examples"
+EXAMPLES = asset_dir("examples")
 # Completion values the hook derives from git and the PR, so the lead file never carries them.
 DERIVED = ("commit", "generated_at", "pr_number", "pr_url", "rebased_onto")
 BD_SCHEMA = (SCRIPTS / "tests/fixtures/bd-1.3.1/bd-schema.json").read_text()
@@ -59,7 +60,7 @@ class World:
         (root / ".beads/metadata.json").write_text(json.dumps({"dolt_database": "testdb", "project_id": "p-1"}))
         self.stamps = 0
         (root / ".atm-bd/phase-bj.toml").write_text('phase = "bj"\nteam = "phase-team"\nphase-lead = "phase-lead"\n[plugin]\nprofile = "atm-bd-orchestration"\nroot = "atm-phase-bj"\n[plugin.templates]\ndev = "templates/dev-template.xml.j2"\nfix = "templates/fix-assignment.xml.j2"\n')
-        (root / "templates").symlink_to(SCRIPTS.parent / "templates", target_is_directory=True)
+        (root / "templates").symlink_to(asset_dir("templates"), target_is_directory=True)
         (root / ".atm.toml").write_text('[atm]\ndefault_team = "test-team"\n')
         config = root / hook.repo_config.RELATIVE_PATH
         config.parent.mkdir(parents=True)
@@ -73,14 +74,14 @@ class World:
         self.beads[self.values["checked_bead"]]["metadata"]["sanity_bead"] = self.values["sanity_bead"]
         self.beads[self.values["checked_bead"]]["metadata"].update(
             pr_number=self.pr_number, pr_url=self.values["pr_url"], branch=self.values["branch"],
-            pr_base="fix/recorded-parent", worktree=str(root), sprint=self.values["sprint"], stack=self.values["stack"], pr_target=self.values["pr_target"])
+            pr_base="fix/recorded-parent", sprint=self.values["sprint"], stack=self.values["stack"], pr_target=self.values["pr_target"])
         self.beads[self.values["sanity_bead"]]["metadata"]["dev_bead"] = self.values["checked_bead"]
         self.beads[self.values["qa_bead"]]["metadata"]["reviewers_round1"] = list(self.values["reviewers_round1"])
         self.beads[self.values["qa_bead"]]["metadata"]["round"] = 1
         qa = self.beads[self.values["qa_bead"]]
         qa["labels"] = ["stage:qa"]
         qa["metadata"].update({name: self.values[name] for name in hook.close_fields.POURED if name in self.values})
-        qa["metadata"].update(role="qa", worktree=str(root), sprint_bead="atm-bj-1", layer=1)
+        qa["metadata"].update(role="qa", sprint_bead="atm-bj-1", layer=1)
         self.beads["atm-phase-bj.stack"] = json.loads((SCRIPTS / "tests/fixtures/stack-bead.json").read_text())
         self.tasks = {self.values[name]: [] for name in ("dev_task_id", "sanity_task_id", "qa_task_id")}
         self.tasks[self.values["dev_task_id"]].append(self.assignment(1))
@@ -93,6 +94,7 @@ class World:
         self.concurrent_metadata = None
         self.reassign_after_write = None
         self.overrides = {}
+        self.worktrees = None  # `git worktree list --porcelain`; None lists root on the checked bead's branch
         self.hooks = []   # `atm hook list --phase <x> --json` rows
         monkeypatch.setenv("ATM_IDENTITY", "caller")
         monkeypatch.delenv("BEADS_DIR", raising=False)
@@ -225,6 +227,10 @@ class World:
                     output = self.values.get("commit", self.head)
             elif argv[1:4] == ["branch", "--show-current"]:
                 output = self.actual_branch
+            elif argv[1:3] == ["worktree", "list"]:
+                checked = (self.beads.get(self.values.get("checked_bead", "")) or {}).get("metadata") or {}
+                output = self.worktrees if self.worktrees is not None else (
+                    f"worktree {self.root}\nHEAD {self.head}\nbranch refs/heads/{checked.get('branch')}\n")
             elif argv[1] == "ls-remote":
                 output = self.values.get("commit", self.head) + "\trefs/heads/branch"
             elif argv[1:4] == ["remote", "get-url", "origin"]:

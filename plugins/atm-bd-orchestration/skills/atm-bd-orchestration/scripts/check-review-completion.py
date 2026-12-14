@@ -10,7 +10,7 @@ from pathlib import Path
 import re
 import sys
 from typing import NotRequired, TypedDict
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "atm-beads" / "scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from operation_models import matches_typeddict
 

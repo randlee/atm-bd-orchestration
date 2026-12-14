@@ -8,7 +8,7 @@ import unittest
 from unittest import mock
 
 SKILL = Path(__file__).resolve().parents[1]
-sys.path[:0] = [str(SKILL / 'scripts'), str(SKILL.parent / 'atm-beads/scripts')]
+sys.path[:0] = [str(SKILL / 'scripts'), str(SKILL.parent / 'atm-bd-orchestration/scripts')]
 import phase_beads as pb
 import sprint_dag as dag
 from sprint_dag import Graph

@@ -24,6 +24,7 @@ from subprocess_helpers import (
     run_command,
     run_fixture_git,
 )
+from skill_assets import asset_dir
 
 SCRIPTS = Path(__file__).parents[1]
 SCRIPT = SCRIPTS / "sanity-split"
@@ -419,7 +420,7 @@ class SanitySplit(unittest.TestCase):
                                                          "files_outside_owned_paths", "worktree_path", "branch",
                                                          "commit", "base_sha")},
                      "context": context}
-        rendered = render(SCRIPTS.parent / "templates/dev-sanity-assignment.json.j2", variables)
+        rendered = render(asset_dir("templates") / "dev-sanity-assignment.json.j2", variables)
         self.assertEqual(rendered.returncode, 0, rendered.stderr)
         self.assertEqual(json.loads(rerun.stdout), json.loads(rendered.stdout))
         self.assertEqual(json.loads(rerun.stdout)["context"], context)

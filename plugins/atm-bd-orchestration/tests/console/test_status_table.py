@@ -2,7 +2,20 @@ from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from inspect import getdoc
 
-from contract_samples import BEAD, CONFIG, GH_STATUS, INPUTS, MEMBER, PHASE, PR_ROW, SNAPSHOT, SPRINT, STEP, TASK
+from contract_samples import (
+    BEAD,
+    CONFIG,
+    GH_STATUS,
+    INPUTS,
+    MEMBER,
+    PHASE,
+    PR_ROW,
+    SNAPSHOT,
+    SPRINT,
+    STEP,
+    TASK,
+    WORKTREE,
+)
 from type_helpers import rich_text_of
 
 from atm_bd_console import runner, status_table
@@ -340,7 +353,7 @@ def test_collision_is_sent_once_per_cycle_not_once_per_tick(monkeypatch):
         state = _durable_state(state, proposed, actions, reported)
     assert len(sent) == 2
     assert all(call[0] == f"{inputs.lead}@{CONFIG.team}" and call[2:] == ("atm-bd", "tool") for call in sent)
-    assert all(SPRINT.id in call[1] and STEP.worktree in call[1] and "arch-ctm" in call[1] and "other" in call[1]
+    assert all(SPRINT.id in call[1] and WORKTREE.path in call[1] and "arch-ctm" in call[1] and "other" in call[1]
                for call in sent)
     assert "third" in sent[1][1]
 

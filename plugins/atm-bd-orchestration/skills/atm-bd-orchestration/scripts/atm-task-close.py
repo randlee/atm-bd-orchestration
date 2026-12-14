@@ -25,8 +25,9 @@ from datetime import datetime, timezone
 
 import yaml
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "atm-beads/scripts"))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from skill_assets import asset_dir  # noqa: E402
 import bd_cache
 import close_fields
 import phase_settings
@@ -39,7 +40,7 @@ from task_close_validation import (ASSIGNMENT_EVENTS, CloseError, assignment_det
                                    sanity_close_mode, bd_value, read_vars, merge_result, validate_outcome,
                                    read_config)
 
-TEMPLATES = Path(__file__).resolve().parents[1] / "templates"
+TEMPLATES = asset_dir("templates")
 ROLES = ("dev", "fix", "sanity", "qa")
 COMMAND_TIMEOUT = import_timeout()
 TERMINAL_STATES = frozenset(("complete",))
@@ -771,21 +772,21 @@ class Hook:
         self.require_completion_identity(("commit",))
         self.key = [self.task, self.values.get("verdict", ""), head]
 
+    def branch_worktree(self, branch):
+        """The reported worktree_path, verified as the `git worktree list` entry on `branch` (D-ORCH-4)."""
+        listed = self.run(["git", "worktree", "list", "--porcelain"], git=True).stdout
+        try:
+            return close_fields.branch_worktree(listed, branch, str(self.worktree))
+        except close_fields.CloseFieldsError as error:
+            raise CloseError("CHECKOUT.MISMATCH", f"{self.values['checked_bead']}: {error}", error.fix) from error
+
     def validate_not_reproducible_checkout(self, metadata):
         """Pin a not-reproducible handoff to the checked bead's selected checkout."""
         branch = metadata.get("branch")
-        worktree = metadata.get("worktree")
-        if not branch or not worktree:
-            raise CloseError("BEAD.INVALID", f"{self.values['checked_bead']}: metadata lacks branch or worktree",
-                             f"Run `bd update {self.values['checked_bead']} --metadata '<full metadata JSON with branch and worktree>'`, then retry.")
-        recorded_worktree = Path(worktree)
-        if not recorded_worktree.is_absolute():
-            recorded_worktree = self.root / recorded_worktree
-        recorded_worktree = recorded_worktree.resolve()
-        if recorded_worktree != self.worktree:
-            raise CloseError("CHECKOUT.MISMATCH",
-                             f"{self.values['checked_bead']} records worktree {recorded_worktree}, but the selected worktree is {self.worktree}",
-                             f"Select the checked bead's worktree or repair its metadata with `bd update {self.values['checked_bead']} --metadata '<full metadata JSON with the correct worktree>'`, then retry.")
+        if not branch:
+            raise CloseError("BEAD.INVALID", f"{self.values['checked_bead']}: metadata lacks branch",
+                             f"Run `bd update {self.values['checked_bead']} --metadata '<full metadata JSON with branch>'`, then retry.")
+        self.branch_worktree(branch)
         actual_branch = self.run(["git", "branch", "--show-current"], git=True).stdout.strip()
         actual_head = self.run(["git", "rev-parse", "HEAD"], git=True).stdout.strip()
         expected_head = metadata.get("commit")
@@ -930,7 +931,8 @@ class Hook:
         if verdict == "PASS":
             checked = self.bead(values["checked_bead"])
             current_pr = self.current_pr_for_qa(checked)
-            qa_values = close_fields.qa_assignment_vars(self.bead(values["qa_bead"]), checked, self.root, current_pr)
+            qa_values = close_fields.qa_assignment_vars(self.bead(values["qa_bead"]), checked, self.root, current_pr,
+                                                        worktree_path=self.branch_worktree((checked.get("metadata") or {}).get("branch") or ""))
             if qa_values["checked_bead"] != checked["id"]:
                 raise CloseError("ASSIGN_VARS.CONFLICT", f"{values['qa_bead']} points to {qa_values['checked_bead']}, but sanity checked {checked['id']}",
                                  f"Correct metadata.checked_bead on {values['qa_bead']} to {checked['id']} and retry.")
@@ -967,7 +969,8 @@ class Hook:
             self.close_task(bead, "dev-sanity-complete.md.j2")
             return "SANITY.ROUND_CAP"
         checked = self.bead(values["checked_bead"])
-        template, dispatch = close_fields.reassignment(self.root, values["phase"], checked, self.config)
+        template, dispatch = close_fields.reassignment(self.root, values["phase"], checked, self.config,
+                                                       self.branch_worktree((checked.get("metadata") or {}).get("branch") or ""))
         sc_render.render(template, dispatch)
         notes = f"sanity FAIL round {count} at {values['commit']}:\n" + "\n".join(
             f"{item['number']}. {item['reason']}" for item in values["undone"])
