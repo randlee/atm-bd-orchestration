@@ -2,9 +2,23 @@
 
 ## [0.22.1] - 2026-12-11
 
-Requires atm-bd >= 0.25.2. 0.22.0 was published to TestPyPI only; 0.22.1 is the first PyPI release.
+Requires atm-bd >= 0.25.22. 0.22.0 was published to TestPyPI only; 0.22.1 is the first PyPI release.
+
+### Migration
+- atm-bd 0.25.21 installs a profile's templates, formulas, references, resources, schemas, steps and examples once
+  under `.atm-bd/atm-bd-orchestration/`, outside the harness folders, and moves a skill's top-level `*.j2` into that
+  `templates/` folder (ANC-025, ANC-146). Phase files must name templates as
+  `.atm-bd/atm-bd-orchestration/templates/<name>`; an old `.claude/skills/atm-bd-orchestration/templates/...`
+  path is `config_invalid`, and the message names the fix (#1086).
 
 ### Changed
+- The skills, console and hook doctor read the installed templates and formulas from `.atm-bd/atm-bd-orchestration/`;
+  the hook doctor checks them for modified, missing and extra files (#1086).
+- atm-beads, plan-hardening and the plan reviewer agents come from the atm-bd kit; this package's copies are removed,
+  and the orchestration-only scripts moved under `skills/atm-bd-orchestration/` (#1083).
+- A step's worktree is the `git worktree list` entry on the bead's branch; `worktree_base` and the bead
+  `worktree` field are gone, and the console reads the bead prefix and members from atm-bd (#1078).
+- `rebase_check_command` is removed (#1080).
 - The package README is the profile page (an extension of atm-bd-lite that adds the sanity agent, the optional
   parallax agent and the console) and ships inside the wheel.
 - Phase files are read through atm-bd's `load_phase_config`; the skills' own `phase_toml.py` is removed. A phase
