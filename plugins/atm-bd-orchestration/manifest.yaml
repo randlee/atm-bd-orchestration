@@ -114,6 +114,7 @@ artifacts:
     - skills/atm-bd-orchestration/scripts/sanity_shared.py
     - skills/atm-bd-orchestration/scripts/sanity_task_close_hook.py
     - skills/atm-bd-orchestration/scripts/sc_render.py
+    - skills/atm-bd-orchestration/scripts/skill_assets.py
     - skills/atm-bd-orchestration/scripts/sprint_index_common.py
     - skills/atm-bd-orchestration/scripts/stack_top.py
     - skills/atm-bd-orchestration/scripts/task.close.py

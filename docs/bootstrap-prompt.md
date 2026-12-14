@@ -39,7 +39,7 @@ Report each item as present, missing or wrong, quoting the evidence:
   - `.claude/skills/atm-bd-orchestration/`
   - `.atm-bd/atm-bd-orchestration/config.yaml`
   - the install record `.atm-bd/installed.toml`
-  - `.atm-bd/phase-*.toml`. The current format needs nonempty `plan`, `root`, `integration_branch` and `lead`, and a `[templates]` table with dev, fix, sanity, qa, plan_review and review, each an existing file under `.claude/skills/atm-bd-orchestration/templates/`. A legacy `dev_fix` entry is tolerated; any other key is an error. `code_checkout` is optional.
+  - `.atm-bd/phase-*.toml`. The current format needs nonempty `plan`, `root`, `integration_branch` and `lead`, and a `[templates]` table with dev, fix, sanity, qa, plan_review and review, each an existing file under `.atm-bd/atm-bd-orchestration/templates/`. A legacy `dev_fix` entry is tolerated; any other key is an error. `code_checkout` is optional.
 - `.gitignore` has these three lines: `.atm-bd/sanity-close/`, `.atm-bd/*.bd-cache.sqlite3*`, `.atm-bd/*.bd-cache.drain.*`.
 - The team's members: `atm members --team <default_team>`, with each member's alias from its `[[rmux.windows.panes]]` entry in `.atm.toml`, if any.
 

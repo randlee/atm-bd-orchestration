@@ -31,7 +31,7 @@ identity nor repository YAML supplies a fallback lead.
 
 `PhaseFile.templates` maps exactly `dev`, `dev_fix`, `fix`, `sanity`, `qa`,
 `plan_review`, and `review` to existing repository-relative files within
-`.claude/skills/atm-bd-orchestration/templates/`. Missing or invalid lead and
+`.atm-bd/atm-bd-orchestration/templates/`. Missing or invalid lead and
 template values return `Err(ConfigInvalid)` naming `lead` or
 `templates.<purpose>` before launch effects.
 

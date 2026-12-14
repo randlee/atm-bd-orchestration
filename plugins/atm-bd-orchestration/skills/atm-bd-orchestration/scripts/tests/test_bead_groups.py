@@ -16,6 +16,7 @@ from unittest.mock import Mock, patch
 SCRIPTS = Path(__file__).parents[1]
 sys.path.insert(0, str(SCRIPTS))
 from qa_reviewers import qa_capable_reviewers
+from skill_assets import asset_dir  # noqa: E402
 
 
 class FindingGroupTests(unittest.TestCase):
@@ -36,7 +37,7 @@ class FindingGroupTests(unittest.TestCase):
                                                      "layer": 4, "requirements": ["REQ-1"], "adrs": ["NONE"]}}
         runner.show = lambda bead: stack if bead == "t-phase-d.stack" else container
         runner.sidecar = lambda _: {"default_option": "C", "options": {"C": {}}, "ref": "{vars[finding_ref]}-r{vars[round]}"}
-        formula = SCRIPTS.parent / "formulas/finding-group.formula.toml.j2"
+        formula = asset_dir("formulas") / "finding-group.formula.toml.j2"
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             runner.repo = root
@@ -191,7 +192,7 @@ class PhaseEndFindingTests(unittest.TestCase):
 
             phase_dir = root / ".atm-bd"
             phase_dir.mkdir(exist_ok=True)
-            template_path = ".claude/skills/atm-bd-orchestration/templates/fixture.j2"
+            template_path = ".atm-bd/atm-bd-orchestration/templates/fixture.j2"
             template = root / template_path
             template.parent.mkdir(parents=True)
             template.write_text("fixture")
@@ -204,7 +205,7 @@ class PhaseEndFindingTests(unittest.TestCase):
             formula_dir = phase_dir / "formula"
             formula_dir.mkdir()
             for suffix in ("formula.toml.j2", "relations.json"):
-                shutil.copy2(SCRIPTS.parent / "formulas" / f"finding-group.{suffix}",
+                shutil.copy2(asset_dir("formulas") / f"finding-group.{suffix}",
                              formula_dir / f"finding-group.{suffix}")
             findings = root / "findings.json"
             findings.write_text(json.dumps({"sprint": "t-phase-d", "round": 1, "filed_by": "t-phase-d-review",
@@ -242,7 +243,7 @@ class PhaseEndFindingTests(unittest.TestCase):
             self.assertIn("--reviewer <agent>", str(result[0]))
 
     def test_every_supported_qa_reviewer_can_file_a_finding(self):
-        for reviewer in qa_capable_reviewers(SCRIPTS.parent / "templates"):
+        for reviewer in qa_capable_reviewers(asset_dir("templates")):
             with self.subTest(reviewer=reviewer):
                 groups, result = self.targets(difficulty="hard", reviewer=reviewer)
                 self.assertNotIsInstance(result[0], groups.TargetError)
@@ -361,7 +362,7 @@ class SprintGroupReviewersTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             work = Path(directory)
             runner.repo = work
-            shutil.copyfile(SCRIPTS.parent / "formulas/sprint-group.formula.toml.j2", work / "formula.toml.j2")
+            shutil.copyfile(asset_dir("formulas") / "sprint-group.formula.toml.j2", work / "formula.toml.j2")
             with patch.object(groups.sprint_index_common, "load_phase_config", return_value={"root": "t-phase-d"}):
                 target = runner.sprint_target("t-d-1")
             self.assertEqual(target["compose"]["reviewers_round1"], reviewers)
@@ -410,7 +411,7 @@ class EmbeddedFindingRecoveryTests(unittest.TestCase):
                            'max_sanity_rounds: 5\nreviewers_round1: [req-qa]\n')
             phase_dir = root / ".atm-bd"
             phase_dir.mkdir(exist_ok=True)
-            template_path = ".claude/skills/atm-bd-orchestration/templates/fixture.j2"
+            template_path = ".atm-bd/atm-bd-orchestration/templates/fixture.j2"
             template = root / template_path
             template.parent.mkdir(parents=True)
             template.write_text("fixture")
@@ -421,7 +422,7 @@ class EmbeddedFindingRecoveryTests(unittest.TestCase):
             formula_dir = phase_dir / "formula"
             formula_dir.mkdir()
             for suffix in ("formula.toml.j2", "relations.json"):
-                shutil.copy2(SCRIPTS.parent / "formulas" / f"finding-group.{suffix}", formula_dir / f"finding-group.{suffix}")
+                shutil.copy2(asset_dir("formulas") / f"finding-group.{suffix}", formula_dir / f"finding-group.{suffix}")
             values = {**_example("qa-bead-vars.json"), "id": "t-d-1.manual-qa", "parent": "t-d-1",
                       "checked_bead": "t-d-1", "sprint_bead": "t-d-1", "layer": "", "commit": ""}
             rendered = _render("qa-bead.json.j2", values)

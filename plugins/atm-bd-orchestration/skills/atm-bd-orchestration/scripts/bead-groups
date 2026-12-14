@@ -78,6 +78,7 @@ from typing_extensions import NotRequired, TypedDict  # noqa: UP035
 
 SCRIPTS = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPTS))
+from skill_assets import asset_dir  # noqa: E402
 import bead_formulas  # noqa: E402
 import repo_config  # noqa: E402
 import sprint_index_common  # noqa: E402
@@ -576,7 +577,7 @@ class Run:
                     lacking.append("difficulty (a phase-end finding has no sprint to take it from)")
                 if lacking:
                     raise TargetError("BEAD_GROUPS_FINDINGS_INVALID", f"finding {ref} lacks {', '.join(lacking)}")
-                templates_dir = Path(__file__).resolve().parent.parent / "templates"
+                templates_dir = asset_dir("templates")
                 if not qa_capable_reviewer(finding["reviewer"], templates_dir):
                     raise TargetError("BEAD_GROUPS_REVIEWER_INVALID", f"finding {ref}: reviewer {finding['reviewer']} is not QA-capable; "
                                       f"choose --reviewer <agent> from {', '.join(qa_capable_reviewers(templates_dir))}")

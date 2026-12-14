@@ -25,6 +25,8 @@ SKILL_FILES = {
     ".claude/skills/atm-bd-orchestration/scripts/tool.py": "print('tool')\n",
     ".claude/skills/atm-beads/SKILL.md": "# beads\n",
     ".claude/agents/dev-sanity.md": "---\nname: dev-sanity\n---\n",
+    ".atm-bd/atm-bd-orchestration/templates/dev-template.xml.j2": "<task/>\n",
+    ".atm-bd/atm-bd-orchestration/formulas/README.md": "# formulas\n",
 }
 
 
@@ -47,7 +49,7 @@ def install(tmp_path: Path) -> Path:
         (repo / rel).write_text(text, encoding="utf-8")
     doctor = repo / ".claude/skills/atm-bd-orchestration/scripts/atm-hook-doctor.py"
     shutil.copy2(SCRIPT, doctor)
-    (repo / ".atm-bd").mkdir()
+    (repo / ".atm-bd").mkdir(exist_ok=True)  # the installed templates and formulas live under it
     (repo / ".atm-bd/installed.toml").write_text(_record(repo, [*SKILL_FILES, doctor.relative_to(repo).as_posix()]),
                                                  encoding="utf-8")
     # Byte-compiled caches are not shipped files and never count as extra.
@@ -92,6 +94,24 @@ def test_planted_modified_missing_and_extra_paths_fail(install: Path) -> None:
         "missing .claude/skills/atm-beads/SKILL.md",
     ]
     assert not any("not-scanned" in line for line in lines)
+
+
+def test_planted_changes_to_the_installed_templates_and_formulas_fail(install: Path) -> None:
+    """atm-bd installs them under .atm-bd/atm-bd-orchestration/ (ANC-025, ANC-146); the doctor checks them there."""
+    assets = install.parent / ".atm-bd/atm-bd-orchestration"
+    (assets / "templates/dev-template.xml.j2").write_text("<tampered/>\n", encoding="utf-8")
+    (assets / "formulas/README.md").unlink()
+    (assets / "templates/planted.xml.j2").write_text("<planted/>\n", encoding="utf-8")
+    (assets / "config.yaml").write_text("repo config, not an installed asset\n", encoding="utf-8")
+
+    done = doctor_cli(PY, install)
+
+    assert done.returncode == 1, done.stderr
+    assert [line for line in done.stdout.splitlines()[:-1] if not line.startswith("ok ")] == [
+        "missing .atm-bd/atm-bd-orchestration/formulas/README.md",
+        "modified .atm-bd/atm-bd-orchestration/templates/dev-template.xml.j2",
+        "extra .atm-bd/atm-bd-orchestration/templates/planted.xml.j2",
+    ]
 
 
 def test_no_install_record_fails_closed(install: Path) -> None:

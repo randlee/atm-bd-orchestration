@@ -24,6 +24,7 @@ sys.path.insert(0, str(SCRIPTS / "tests"))
 import close_fields  # noqa: E402
 from rendering import render  # noqa: E402
 from task_close_world import World as CloseHookWorld  # noqa: E402
+from skill_assets import asset_dir  # noqa: E402
 
 
 def load(name: str, file: str):
@@ -242,7 +243,7 @@ class QaAssignmentTests(unittest.TestCase):
         self.assertEqual(values["carry_forward"], FIX["id"])
 
     def test_the_built_vars_render_the_qa_template_with_its_pr(self):
-        result = render(SCRIPTS.parent / "templates/qa-template.xml.j2",
+        result = render(asset_dir("templates") / "qa-template.xml.j2",
                         close_fields.qa_assignment_vars(QA, FIX, REPO, CURRENT_PR))
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("<pr-number><![CDATA[2214]]></pr-number>", result.stdout)

@@ -118,7 +118,7 @@ phase, follow the phase lead's rollout notice and use the daemon flow.
 
 
 Run atm task close <sanity-task-id> completed --template
-<primary-checkout>/.claude/skills/atm-bd-orchestration/templates/sanity-task-close.md.j2
+<primary-checkout>/.atm-bd/atm-bd-orchestration/templates/sanity-task-close.md.j2
 --vars <selected-vars.json>. Keep the selected result unchanged; never edit generated vars.
 The daemon's sanity-only hook resolves context from beads and task history.
 Do not invoke the standalone atm-task-close.py or close beads manually.

@@ -15,6 +15,8 @@ import sys
 from pathlib import Path
 
 import atm_bd
+import atm_bd.repo_config
+from atm_bd import cli
 
 import pytest
 
@@ -50,14 +52,12 @@ def installed(tmp_path_factory):
     repo = tmp_path_factory.mktemp("suites") / "my-repo"
     run_command(["git", "init", "-q", str(repo)], check=True)
     run_command(["git", "-C", str(repo), "remote", "add", "origin", "git@github.com:owner/my-repo.git"], check=True)
-    kit = Path(atm_bd.__path__[0])  # atm-bd installs its kit beside the profile
-    shutil.copytree(kit / "skills", repo / ".claude/skills", ignore=UNSHIPPED, symlinks=True)
-    shutil.copytree(PKG / "skills", repo / ".claude/skills", ignore=UNSHIPPED, symlinks=True, dirs_exist_ok=True)
-    shutil.copytree(kit / "agents", repo / ".claude/agents", ignore=UNSHIPPED, symlinks=True)
-    shutil.copytree(PKG / "agents", repo / ".claude/agents", ignore=UNSHIPPED, symlinks=True, dirs_exist_ok=True)
-    config = repo / ".atm-bd/atm-bd-orchestration/config.yaml"
-    config.parent.mkdir(parents=True)
-    config.write_text(CONFIG, encoding="utf-8")
+    with pytest.MonkeyPatch.context() as patch:  # atm-bd reads the bead prefix at install; no Beads here
+        patch.setattr(atm_bd.repo_config, "_prefix", lambda repo: "myp")
+        assert cli.main(["install", "atm-bd-orchestration", "--repo", str(repo)]) == 0
+    for suite in SUITES:  # atm-bd does not install tests; place each suite where it runs
+        shutil.copytree(PKG / "skills" / Path(suite).relative_to(".claude/skills"), repo / suite, ignore=UNSHIPPED)
+    (repo / ".atm-bd/atm-bd-orchestration/config.yaml").write_text(CONFIG, encoding="utf-8")
     (repo / ".beads").mkdir()
     (repo / ".beads/metadata.json").write_text(json.dumps({"backend": "dolt", "dolt_mode": "server"}))
     run_command(["git", "-C", str(repo), "add", "-A"], check=True)
@@ -97,7 +97,7 @@ def test_dev_bead_ids_take_the_installed_prefix(installed):
 def test_sprint_bead_template_renders_a_valid_sprint_bead(installed, example):
     """A strict render of the sprint-bead template is a valid SprintBead: a stage:sprint container with a numbered
     Deliverables list and its metadata (difficulty)."""
-    skill = installed / ".claude/skills/atm-beads"
+    skill = installed / ".atm-bd/atm-beads"  # the kit's templates and examples (ANC-025, ANC-146)
     sys.path.insert(0, str(installed / ".claude/skills/atm-bd-orchestration/scripts"))
     import sc_render
     bead = json.loads(sc_render.render(skill / "templates/sprint-bead.json.j2",

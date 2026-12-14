@@ -9,8 +9,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 from sprint_index_common import render_phase_file  # noqa: E402
+from skill_assets import asset_dir  # noqa: E402
 
-TEMPLATE_DIRECTORY = Path(".claude/skills/atm-bd-orchestration/templates")
+TEMPLATE_DIRECTORY = Path(".atm-bd/atm-bd-orchestration/templates")
 TEMPLATE_NAMES = {
     "dev": "dev-template.xml.j2",
     "fix": "fix-assignment.xml.j2",
@@ -45,7 +46,7 @@ def phase_toml(data, phase="t"):
 
 
 def install_templates(repo):
-    source = Path(__file__).resolve().parents[2] / "templates"
+    source = asset_dir("templates")
     target = Path(repo) / TEMPLATE_DIRECTORY
     shutil.copytree(source, target, dirs_exist_ok=True)
 
