@@ -3,7 +3,7 @@
   "root": "demo-phase-d",
   "phase_root_doc": "/scratch/plan-qa/demo-phase-d-plan.md",
   "plan_docs": ["/scratch/plan-qa/demo-d-1-plan.md", "/scratch/plan-qa/demo-d-2-plan.md"],
-  "reference_docs": [".atm-bd/atm-beads/resources/atm-beads-plan-guidelines.md", ".atm-bd/atm-beads/resources/planning.md", "docs/architecture.md"],
+  "reference_docs": [".claude/skills/atm-beads/resources/atm-beads-plan-guidelines.md", ".claude/skills/atm-beads/resources/planning.md", "docs/architecture.md"],
   "worktree_path": "/path/to/demo",
   "branch": "integrate/phase-d",
   "commit": "0123456789abcdef0123456789abcdef01234567",

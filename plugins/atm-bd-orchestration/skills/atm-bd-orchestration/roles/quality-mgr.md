@@ -73,7 +73,7 @@ why they are strict:
   prints is a blocking finding.
 - A missing, empty or unknown requirement or ADR id is always blocking. An
   id the sprint adds itself is unknown unless it meets
-  New Ids (`.atm-bd/atm-beads/resources/planning.md`). So
+  New Ids (`.claude/skills/atm-beads/resources/planning.md`). So
   is one that does not govern the work, and so is a requirement or ADR the
   work touches that the bead does not list, `NONE` included. A dev who
   starts from a bead with the wrong governing ids builds against the wrong
@@ -92,8 +92,8 @@ why they are strict:
 
 You own the required JEV post-mortem as part of phase-ending review, after
 fixes land on the pinned head of the phase root's `integration_branch` and before phase closure.
-Follow `.atm-bd/atm-bd-orchestration/references/post-mortem.md` and
-`.atm-bd/atm-bd-orchestration/references/post-mortem-context-preparation.md`.
+Follow `.claude/skills/atm-bd-orchestration/references/post-mortem.md` and
+`.claude/skills/atm-bd-orchestration/references/post-mortem-context-preparation.md`.
 Inventory every phase finding, including closed and nested findings. Use JEV
 for code-fix screening; verify deferrals and administrative outcomes from
 receipts. Do not substitute closed bead status or commit ancestry for current

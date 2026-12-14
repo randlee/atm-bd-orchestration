@@ -21,6 +21,14 @@ def bead_prefix(monkeypatch):
     monkeypatch.setattr("atm_bd.repo_config._prefix", lambda repo: "myp")
 
 
+@pytest.fixture(autouse=True)
+def quality_policy(tmp_path):
+    """Without a quality policy atm-bd warns on a profile with a quality-mgr role (ANC-128); write one so installs are clean."""
+    policy = tmp_path / ".claude/project/quality-policy.md"
+    policy.parent.mkdir(parents=True)
+    policy.write_text("# Quality Policy\n", encoding="utf-8")
+
+
 def run_atm_bd(repo: Path, capsys) -> tuple[int, str]:
     rc = cli.main(["install", "atm-bd-orchestration", "--repo", str(repo)])
     return rc, capsys.readouterr().out
@@ -131,7 +139,7 @@ CLAUDE_PATH = re.compile(
 # atm-bd 0.25.21 installs these folders, and a skill's top-level *.j2 as templates, once under
 # .atm-bd/<profile>/ for every skill of the profile (ANC-025, ANC-146).
 LINK = re.compile(r"\]\(([^)#\s]+)")
-MOVED_KINDS = frozenset({"templates", "formulas", "references", "resources", "steps", "examples", "schemas"})
+MOVED_KINDS = frozenset({"templates", "formulas"})  # G7: the prose kinds and roles/ stay in the skill folder
 
 
 def installed(rel: str) -> Path:

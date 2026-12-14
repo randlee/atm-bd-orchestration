@@ -23,7 +23,7 @@ from typing import TypeGuard, TypedDict
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from operation_models import is_object_list, matches_typeddict  # noqa: E402
 
-PREPARATION_REFERENCE = ".atm-bd/atm-bd-orchestration/references/post-mortem-context-preparation.md"
+PREPARATION_REFERENCE = ".claude/skills/atm-bd-orchestration/references/post-mortem-context-preparation.md"
 ID_PATTERN = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 
 

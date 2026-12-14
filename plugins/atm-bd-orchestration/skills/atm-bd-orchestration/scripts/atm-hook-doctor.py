@@ -25,7 +25,7 @@ RECORD = ".atm-bd/installed.toml"
 # atm-bd installs the skills' templates, formulas, references... once under .atm-bd/<profile>/ (ANC-025, ANC-146).
 # Spelled out here because this doctor runs alone on the standard library (skill_assets.py has the same root).
 ASSET_ROOT = Path(".atm-bd/atm-bd-orchestration")
-ASSET_KINDS = ("templates", "formulas", "references", "resources", "schemas", "steps", "examples")
+ASSET_KINDS = ("templates", "formulas", "roles")  # G7: prose kinds are in the skill folder
 PLUGIN = "atm-bd-orchestration"
 FIX = f"atm-bd install {PLUGIN}"
 CODES = {"modified": "skill_file_modified", "missing": "skill_file_missing", "extra": "skill_file_extra"}

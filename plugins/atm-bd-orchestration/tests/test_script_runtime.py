@@ -34,7 +34,7 @@ def _profile_script(path: Path) -> bool:
 SCRIPTS = sorted(p for p in PKG.glob("skills/*/scripts/*") if p.is_file() and p.read_bytes().startswith(b"#!")
                  and not p.read_bytes().startswith(b"#!/bin/sh") and not _profile_script(p))  # profile hooks retain their approved source headers
 DOCUMENTS = sorted(p for p in PKG.rglob("*") if p.suffix in {".md", ".j2", ".yaml", ".json"}
-                   and p.is_file() and "CHANGELOG" not in p.name and ".pytest_cache" not in p.parts)
+                   and p.is_file() and "CHANGELOG" not in p.name and not {".pytest_cache", ".venv"} & set(p.parts))
 PROBE_TIMEOUT_SECONDS = 30
 
 
