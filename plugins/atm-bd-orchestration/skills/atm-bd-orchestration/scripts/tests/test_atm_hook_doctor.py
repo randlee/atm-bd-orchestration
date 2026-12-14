@@ -25,6 +25,7 @@ SKILL_FILES = {
     ".claude/skills/atm-bd-orchestration/scripts/tool.py": "print('tool')\n",
     ".claude/skills/atm-beads/SKILL.md": "# beads\n",
     ".claude/agents/dev-sanity.md": "---\nname: dev-sanity\n---\n",
+    ".atm-bd/atm-bd-orchestration/templates/dev-template.xml.j2": "<task/>\n",
     ".atm-bd/atm-bd-orchestration/roles/sanity.md": "# sanity\n",
     ".atm-bd/atm-bd-orchestration/formulas/README.md": "# formulas\n",
 }
@@ -49,7 +50,7 @@ def install(tmp_path: Path) -> Path:
         (repo / rel).write_text(text, encoding="utf-8")
     doctor = repo / ".claude/skills/atm-bd-orchestration/scripts/atm-hook-doctor.py"
     shutil.copy2(SCRIPT, doctor)
-    (repo / ".atm-bd").mkdir(exist_ok=True)  # the installed formulas and roles live under it
+    (repo / ".atm-bd").mkdir(exist_ok=True)  # the installed templates, formulas and roles live under it
     (repo / ".atm-bd/installed.toml").write_text(_record(repo, [*SKILL_FILES, doctor.relative_to(repo).as_posix()]),
                                                  encoding="utf-8")
     # Byte-compiled caches are not shipped files and never count as extra.
