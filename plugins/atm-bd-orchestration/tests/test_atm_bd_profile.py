@@ -126,8 +126,22 @@ def test_queues_groups_the_console_queue_rows(tmp_path, monkeypatch):
                                    ["All children closed -> close it", "lead", "p-4"]]
 
 
-CLAUDE_PATH = re.compile(r"\.claude/skills/(?:atm-bd-orchestration|atm-beads|plan-hardening)/[A-Za-z0-9_./-]+[A-Za-z0-9_]")
+CLAUDE_PATH = re.compile(
+    r"(?:\.claude/skills|\.atm-bd)/(?:atm-bd-orchestration|atm-beads|plan-hardening)/[A-Za-z0-9_./-]+[A-Za-z0-9_]")
+# atm-bd 0.25.21 installs these folders, and a skill's top-level *.j2 as templates, once under
+# .atm-bd/<profile>/ for every skill of the profile (ANC-025, ANC-146).
 LINK = re.compile(r"\]\(([^)#\s]+)")
+MOVED_KINDS = frozenset({"templates", "formulas", "references", "resources", "steps", "examples", "schemas"})
+
+
+def installed(rel: str) -> Path:
+    """Where atm-bd installs a package file named by its manifest path, relative to the repository."""
+    parts = Path(rel).parts
+    if parts[0] == "skills" and len(parts) > 3 and parts[2] in MOVED_KINDS:
+        return Path(".atm-bd/atm-bd-orchestration", *parts[2:])
+    if parts[0] == "skills" and len(parts) == 3 and parts[2].endswith(".j2"):
+        return Path(".atm-bd/atm-bd-orchestration/templates", parts[2])
+    return Path(".claude", rel)
 
 
 def test_every_installed_path_this_package_names_exists(tmp_path, capsys):
@@ -135,7 +149,7 @@ def test_every_installed_path_this_package_names_exists(tmp_path, capsys):
     (with the atm-bd kit) places: moved files are found where they now live."""
     assert run_atm_bd(tmp_path, capsys)[0] == 0
     manifest = yaml.safe_load((Path(__file__).resolve().parents[1] / "manifest.yaml").read_text(encoding="utf-8"))
-    owned = [tmp_path / ".claude" / rel for group in manifest["artifacts"].values() for rel in group
+    owned = [tmp_path / installed(rel) for group in manifest["artifacts"].values() for rel in group
              if rel.endswith((".md", ".j2"))]
     missing = []
     for doc in owned:

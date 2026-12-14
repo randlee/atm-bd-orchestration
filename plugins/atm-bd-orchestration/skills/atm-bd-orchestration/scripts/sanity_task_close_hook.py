@@ -39,13 +39,14 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from skill_assets import asset_dir  # noqa: E402
 import bd_cache  # noqa: E402
 import close_fields  # noqa: E402
 import sprint_index_common  # noqa: E402
 import repo_config  # noqa: E402
 
 TIMEOUT_MS = 2500
-TEMPLATES = Path(__file__).resolve().parents[1] / "templates"
+TEMPLATES = asset_dir("templates")
 ASSIGNMENTS = {"assigned", "reassigned", "reopened"}
 
 

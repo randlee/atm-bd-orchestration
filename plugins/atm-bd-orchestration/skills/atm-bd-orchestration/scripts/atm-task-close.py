@@ -27,6 +27,7 @@ import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from skill_assets import asset_dir  # noqa: E402
 import bd_cache
 import close_fields
 import phase_settings
@@ -39,7 +40,7 @@ from task_close_validation import (ASSIGNMENT_EVENTS, CloseError, assignment_det
                                    sanity_close_mode, bd_value, read_vars, merge_result, validate_outcome,
                                    read_config)
 
-TEMPLATES = Path(__file__).resolve().parents[1] / "templates"
+TEMPLATES = asset_dir("templates")
 ROLES = ("dev", "fix", "sanity", "qa")
 COMMAND_TIMEOUT = import_timeout()
 TERMINAL_STATES = frozenset(("complete",))

@@ -92,16 +92,16 @@ integration_branch = "integrate/phase-bh"
 lead = "solar"
 
 [templates]
-dev = ".claude/skills/atm-bd-orchestration/templates/dev-template.xml.j2"
-fix = ".claude/skills/atm-bd-orchestration/templates/fix-assignment.xml.j2"
-sanity = ".claude/skills/atm-bd-orchestration/templates/dev-sanity-template.xml.j2"
-qa = ".claude/skills/atm-bd-orchestration/templates/qa-template.xml.j2"
-plan_review = ".claude/skills/atm-bd-orchestration/templates/plan-review-template.xml.j2"
-review = ".claude/skills/atm-bd-orchestration/templates/review-template.xml.j2"
+dev = ".atm-bd/atm-bd-orchestration/templates/dev-template.xml.j2"
+fix = ".atm-bd/atm-bd-orchestration/templates/fix-assignment.xml.j2"
+sanity = ".atm-bd/atm-bd-orchestration/templates/dev-sanity-template.xml.j2"
+qa = ".atm-bd/atm-bd-orchestration/templates/qa-template.xml.j2"
+plan_review = ".atm-bd/atm-bd-orchestration/templates/plan-review-template.xml.j2"
+review = ".atm-bd/atm-bd-orchestration/templates/review-template.xml.j2"
 ```
 
 All six purposes are required. Each value must name an existing file under
-`.claude/skills/atm-bd-orchestration/templates`, relative to the repository
+`.atm-bd/atm-bd-orchestration/templates`, relative to the repository
 root. A leftover `dev_fix` key is ignored; any other unknown key is rejected.
 
 `root` must end in `-phase-<phase>`. `plan` must name an existing file of

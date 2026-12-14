@@ -86,7 +86,7 @@ class JevClientTests(unittest.TestCase):
             path = write_phase(repo, "x", lead=phase_lead)
             path.write_text(phase_toml(phase_data("x", lead=phase_lead, team="phase-team"), "x"))
             config = repo / ".atm-bd/atm-bd-orchestration/config.yaml"
-            config.parent.mkdir(parents=True)
+            config.parent.mkdir(parents=True, exist_ok=True)  # write_phase installs the templates beside it
             config.write_text(f"tool_identity: {tool_identity}\n")
             return self.run_startup(argv, environ, repo, run)
 

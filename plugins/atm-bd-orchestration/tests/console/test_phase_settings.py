@@ -54,7 +54,7 @@ def test_invalid_phase_setting_fails_launch_before_effects(phase_repo, monkeypat
     "missing_file", "absolute", "outside", "traversal", "directory", "symlink", "trailing_slash", "trailing_dot",
 ))
 def test_template_paths_must_name_existing_installed_files(phase_repo, tmp_path, monkeypatch, capsys, purpose, damage):
-    directory = Path(".claude/skills/atm-bd-orchestration/templates")
+    directory = Path(".atm-bd/atm-bd-orchestration/templates")
     outside = tmp_path / "outside.xml.j2"
     outside.write_text("outside")
     link = phase_repo / directory / "escape.xml.j2"
@@ -112,7 +112,7 @@ def test_retired_dev_fix_template_purpose_is_optional(phase_repo):
 
 
 def test_stale_dev_fix_template_purpose_is_ignored(phase_repo):
-    removed_template = ".claude/skills/atm-bd-orchestration/templates/dev-fix.xml.j2"
+    removed_template = ".atm-bd/atm-bd-orchestration/templates/dev-fix.xml.j2"
     (phase_repo / removed_template).unlink()
     assert not (phase_repo / removed_template).exists()
     set_setting(phase_repo, "dev_fix", removed_template)
@@ -126,7 +126,7 @@ def test_stale_dev_fix_template_purpose_is_ignored(phase_repo):
 
 @pytest.mark.parametrize("kind", ("sanity", "qa"))
 def test_real_assignment_receives_phase_lead_and_configured_path(phase_repo, monkeypatch, fake_bin, capsys, kind):
-    template = f".claude/skills/atm-bd-orchestration/templates/custom-{kind}.xml.j2"
+    template = f".atm-bd/atm-bd-orchestration/templates/custom-{kind}.xml.j2"
     (phase_repo / template).write_text("custom assignment")
     set_setting(phase_repo, kind, template)
     set_setting(phase_repo, "lead", "phase-owner")
@@ -200,7 +200,7 @@ esac
     loaded = config.load_config(phase_repo, "bh", github="off")
     assert isinstance(loaded, Ok) and loaded.value.lead == "phase-owner"
     set_setting(phase_repo, "lead", "updated-phase-owner")
-    updated_template = f".claude/skills/atm-bd-orchestration/templates/updated-{kind}.xml.j2"
+    updated_template = f".atm-bd/atm-bd-orchestration/templates/updated-{kind}.xml.j2"
     (phase_repo / updated_template).write_text("updated assignment")
     set_setting(phase_repo, kind, updated_template)
     acquired = acquire_lock(phase_repo, root.id)

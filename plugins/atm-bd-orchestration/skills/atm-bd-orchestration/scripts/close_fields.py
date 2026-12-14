@@ -13,11 +13,12 @@ import subprocess
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from skill_assets import asset_dir  # noqa: E402
 import sprint_index_common  # noqa: E402
 
 import yaml
 
-CONTRACT = Path(__file__).resolve().parents[2] / "atm-bd-orchestration" / "templates" / "task-close-vars.j2"
+CONTRACT = asset_dir("templates") / "task-close-vars.j2"
 # An important or minor finding is fixed under the fix template; the lead stamps its close fields at dispatch.
 ROLE_BY_STAGE = {"stage:dev": "dev", "stage:fix": "fix", "stage:finding": "fix", "stage:dev-sanity": "sanity", "stage:qa": "qa"}
 # Stamped at pour on every open stage bead; bead_schema.CloseMetadata enforces them.

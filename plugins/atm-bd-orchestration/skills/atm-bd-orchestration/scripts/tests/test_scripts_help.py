@@ -34,7 +34,7 @@ def test_script_population():
     assert selected == main_entries | {SCRIPTS / name for name in other_pep_scripts}
     excluded_libraries = {"bd_models.py", "bead_formulas.py", "command_timeout.py", "qa_reviewers.py",
                           "stack_top.py", "task_close_validation.py", "transitions.py",
-                          "close_fields.py", "operation_models.py", "plan_contract.py", "sanity_shared.py",
+                          "close_fields.py", "operation_models.py", "skill_assets.py", "plan_contract.py", "sanity_shared.py",
                           "sc_render.py", "sprint_index_common.py"}
     excluded_shell_scripts = {"bead-queues"}
     assert {path.name for path in python_files - selected} == excluded_libraries

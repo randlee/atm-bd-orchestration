@@ -13,6 +13,7 @@ from pathlib import Path
 import atm_bd
 
 from phase_fixtures import phase_data, phase_toml, run_subprocess, write_phase
+from skill_assets import asset_dir  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 SCRIPT = ROOT / "scripts" / "validate-plan"
@@ -266,7 +267,7 @@ class ValidatePlan(Repo):
             run_subprocess([sys.executable, str(ROOT / "scripts" / "bead_schema.py"), "export", d], check=True)
             for exported in sorted(Path(d).iterdir()):
                 with self.subTest(schema=exported.name):
-                    shipped = ROOT / "schemas" / exported.name
+                    shipped = asset_dir("schemas") / exported.name
                     if shipped.is_file():
                         self.assertEqual(shipped.read_text(), exported.read_text(),
                                          "run: scripts/bead_schema.py export schemas")
@@ -377,7 +378,7 @@ class CiCheck(Repo):
         for key in phase_data()["templates"]:
             with self.subTest(key=key):
                 data = phase_data()
-                data["templates"][key] = f".claude/skills/atm-bd-orchestration/templates/missing-{key}.xml.j2"
+                data["templates"][key] = f".atm-bd/atm-bd-orchestration/templates/missing-{key}.xml.j2"
                 (self.repo / ".atm-bd/phase-t.toml").write_text(phase_toml(data))
                 out = self.ci(".atm-bd/phase-t.toml", "plans/phase-t.jsonl")
                 self.assertEqual(out.returncode, 5, out.stdout + out.stderr)

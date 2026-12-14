@@ -22,10 +22,11 @@ from subprocess_helpers import (
     run_fixture_git,
     set_fixture_hooks_path,
 )
+from skill_assets import asset_dir
 
 ROOT = Path(__file__).parents[2]
 SCRIPT = ROOT / "scripts/sanity-merge"
-TEMPLATES = ROOT / "templates"
+TEMPLATES = asset_dir("templates")
 TASK, DEV, SPRINT, BRANCH = "demo-d-4-sanity", "demo-d-4", "d-4", "sprint/d-4-x"
 FINDING = {"kind": "skipped", "file": "crates/x/src/lib.rs", "line": 3, "issue": "no 503 test"}
 run_bounded = partial(run_command, timeout=HANG_GUARD_SECONDS)

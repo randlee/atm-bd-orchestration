@@ -24,10 +24,10 @@ ready: `bd ready` answers it, from the dependency edges written at plan time
 and at runtime. Agents never decide phase, cursor or done-ness.
 
 The plan is written with the `atm-beads` skill
-([`planning.md`](../atm-beads/resources/planning.md),
-[`atm-beads-plan-guidelines.md`](../atm-beads/resources/atm-beads-plan-guidelines.md)).
+(`.atm-bd/atm-beads/resources/planning.md`,
+`.atm-bd/atm-beads/resources/atm-beads-plan-guidelines.md`).
 The flow and the dependency edges are in
-[`orchestrating.md`](../atm-bd-orchestration/references/orchestrating.md); this skill is
+`.atm-bd/atm-bd-orchestration/references/orchestrating.md`; this skill is
 the lead's loop and the full set of assignment, close and bead templates.
 
 Never block on bureaucracy. Dev waits only on its prerequisites'
@@ -45,7 +45,7 @@ gh stack --version   # the gh-stack extension
 ```
 
 If anything is missing or too old, **read
-[`../atm-beads/references/installation-and-troubleshooting.md`](../atm-beads/references/installation-and-troubleshooting.md)
+`.atm-bd/atm-beads/references/installation-and-troubleshooting.md`
 before proceeding.**
 
 ## Lead Role
@@ -62,7 +62,7 @@ The lead (or its work-orchestrator) is the only stack writer, one at a time (`gh
 files those from a phase-end review.
 
 The lead keeps BV, the read-only graph analysis it runs at plan review, wave
-boundaries, stalls and phase end: [`references/bv.md`](references/bv.md).
+boundaries, stalls and phase end: `.atm-bd/atm-bd-orchestration/references/bv.md`.
 
 Before treating a finding or unresolved decision as a development stop, read
 [`blocking-findings-guidelines.md`](blocking-findings-guidelines.md). Scope the
@@ -108,7 +108,7 @@ The shared phase reader requires `plan`, `root`, `integration_branch`, `lead`,
 and the `templates` table, and rejects unknown top-level keys. `code_checkout`
 is optional. An optional `team` names the ATM team that owns the phase's tasks; without it `atm-bd queues` and the console use `.atm.toml` `[atm] default_team`, never the caller's `ATM_TEAM`. The table requires `dev`, `fix`, `sanity`, `qa`,
 `plan_review` and `review`; each points to an existing repository-relative
-file inside `.claude/skills/atm-bd-orchestration/templates/`. The phase lead
+file inside `.atm-bd/atm-bd-orchestration/templates/`. The phase lead
 has no repository YAML, registry-role, CLI identity or environment fallback.
 Only the legacy `templates.dev_fix` key is tolerated in addition to those six.
 
@@ -317,7 +317,7 @@ Requirements and ADRs are the tight part of the gate. Every dev bead lists
 its governing ids in `metadata.requirements` and `metadata.adrs`, or exactly
 `["NONE"]`. quality-mgr rejects the plan as blocking when a list is missing,
 names an id that does not exist (except as
-[New Ids](../atm-beads/resources/planning.md#new-ids) allows), names an id that does not govern the work,
+New Ids (`.atm-bd/atm-beads/resources/planning.md`) allows), names an id that does not govern the work,
 or omits one the work touches. The dev reads them before coding, and QA
 checks the change against them.
 
@@ -356,7 +356,7 @@ this skill; use the configured path when the phase overrides a default.
 | QA (`stage:qa`) | `templates.qa`, vars from `scripts/close-vars.py <qa bead> --qa-assignment --out <vars>` (its PR, commit and branch are the checked bead's recorded close); run the `next` command it prints | quality-mgr |
 | fix (`stage:fix`) | `templates.fix` | the member the lead picks for its `difficulty` |
 | finding from a quick-fix QA (its `discovered-from` QA bead has `metadata.quick_fix` true) | `templates.fix`, no sanity bead; once every finding from that failed QA has closed, one more quick-fix QA bead (Parallel Quick Fix step 4) | an idle dev picked for its `difficulty`, by priority |
-| important or minor finding (`stage:finding`, no `metadata.sanity_finding`, not from a quick-fix QA) | `templates.fix`, in the same step as one `bd import` of its sanity bead (`atm-beads` [`dev-sanity-bead.json.j2`](templates/dev-sanity-bead.json.j2), `dev_bead` = the finding) and its QA bead ([`qa-bead.json.j2`](templates/qa-bead.json.j2), `checked_bead` = the finding, `sprint_bead` = the finding's `metadata.sprint_bead`, `blocked_by` = the sanity bead), each with `parent` = the finding's parent and the cut layer's `branch`, `worktree`, `pr_target`, and `difficulty`; a minor finding left in the backlog gets neither until it is assigned. On dispatch run `bd update <finding> --status in_progress --assignee <dev>`, then `bd update <finding> --metadata <full JSON plus branch, worktree, pr_target and base = pr_target>`, `close_fields_backfill.py --phase <x> --apply`, and `uv run --script .claude/skills/atm-bd-orchestration/scripts/bd_cache.py --root . drain` before rendering close vars | an idle dev, by priority |
+| important or minor finding (`stage:finding`, no `metadata.sanity_finding`, not from a quick-fix QA) | `templates.fix`, in the same step as one `bd import` of its sanity bead (`atm-beads` `.atm-bd/atm-bd-orchestration/templates/dev-sanity-bead.json.j2`, `dev_bead` = the finding) and its QA bead (`.atm-bd/atm-bd-orchestration/templates/qa-bead.json.j2`, `checked_bead` = the finding, `sprint_bead` = the finding's `metadata.sprint_bead`, `blocked_by` = the sanity bead), each with `parent` = the finding's parent and the cut layer's `branch`, `worktree`, `pr_target`, and `difficulty`; a minor finding left in the backlog gets neither until it is assigned. On dispatch run `bd update <finding> --status in_progress --assignee <dev>`, then `bd update <finding> --metadata <full JSON plus branch, worktree, pr_target and base = pr_target>`, `close_fields_backfill.py --phase <x> --apply`, and `uv run --script .claude/skills/atm-bd-orchestration/scripts/bd_cache.py --root . drain` before rendering close vars | an idle dev, by priority |
 | review (`stage:review`) | `templates.review` | the phase-end reviewer |
 
 `difficulty` is a minimum. Pick a dev at that tier, or one tier up when none is idle (fast to terra/sonnet); never far
@@ -380,7 +380,7 @@ Then, on each task close:
 | fix-complete (`not_reproducible`) | no commit, no sanity check; the finding is closed. For a poured fix bead or an important or minor finding bead, close its group's sanity bead, then its QA bead, each with `bd close <bead> --reason "not_reproducible: <fix bead>"`. For a quick-fix finding, as for `fixed` |
 | assignee stopped on an active task (it acts as if pair-programming: states what it will do next and waits for a user who does not exist; a turn ending on a promise of future work, status-only replies to reminders, `lead_notified` mail, or an atm-bd `task_stalled` row) | the lead gets it running again on the first sign, never waiting for the reminder budget: `atm send <assignee>` "Create a checklist for all deliverables for this task, outside the worktree's tracked tree (an untracked file in the worktree fails the dev-sanity clean-worktree check). Go through the checklist one item at a time and complete the task, marking the task complete AFTER you verify that the task is done and tests pass. Follow the task complete process, closing bd and notifying the task assigner when all deliverables are complete." |
 | assignee silent past the re-nudge | announce it as in Lead Role, then `bd update <bead> --status open --assignee <new agent>` and re-assign the same task id with the same template and vars: `atm task assign <new agent> --task-id <same id> --template <same> --vars <same>` |
-| not-ready or blocker refusal | the task is closed `refused` and the bead is open. Fix the cause it names (usually a blocker still open; a blocker that is not a bead, such as an unfiled fix, gets one first: [`finding-bead.json.j2`](templates/finding-bead.json.j2)) and add the dependency it recommends (`bd dep add <bead> --blocked-by <blocker>`, or the right one, sprint beads included; never a replan) so `bd ready` holds the bead until the blocker closes. When bd refuses that edge (it keeps one edge type per bead pair, so a QA bead that already `validates` its checked bead takes no other, and it refuses a parent-child edge), add the edge to an open bead the blocker's work goes through instead (`bd dep add <bead> --blocked-by <it>`, unless it already blocks the bead): for a QA bead whose checked bead changes after its sanity PASS, the change is a new fix bead with its own sanity bead (a passed sanity is frozen, never reopened), and that sanity bead holds the QA bead; never remove an edge; re-assign the same bead (same task id, template and vars) only once `bd ready` lists it. A blocker refusal is never answered with "wait". If the work is no longer wanted, close the bead with a reason instead |
+| not-ready or blocker refusal | the task is closed `refused` and the bead is open. Fix the cause it names (usually a blocker still open; a blocker that is not a bead, such as an unfiled fix, gets one first: `.atm-bd/atm-bd-orchestration/templates/finding-bead.json.j2`) and add the dependency it recommends (`bd dep add <bead> --blocked-by <blocker>`, or the right one, sprint beads included; never a replan) so `bd ready` holds the bead until the blocker closes. When bd refuses that edge (it keeps one edge type per bead pair, so a QA bead that already `validates` its checked bead takes no other, and it refuses a parent-child edge), add the edge to an open bead the blocker's work goes through instead (`bd dep add <bead> --blocked-by <it>`, unless it already blocks the bead): for a QA bead whose checked bead changes after its sanity PASS, the change is a new fix bead with its own sanity bead (a passed sanity is frozen, never reopened), and that sanity bead holds the QA bead; never remove an edge; re-assign the same bead (same task id, template and vars) only once `bd ready` lists it. A blocker refusal is never answered with "wait". If the work is no longer wanted, close the bead with a reason instead |
 
 Re-run `bd ready` after every close. Never cache the ready list. The open
 phase root also appears in it; it is never dispatched.
@@ -413,7 +413,7 @@ run `bd sync`.
 ### Phase-End Review
 
 Quality-mgr runs the required JEV screening and investigated post-mortem.
-Read [references/post-mortem.md](references/post-mortem.md). The phase-end
+Read `.atm-bd/atm-bd-orchestration/references/post-mortem.md`. The phase-end
 review includes a reconciliation of every finding bead, including closed
 ones, against the final integration source. Assign `branch` = the root's
 `integration_branch` and `commit` = its fetched, pinned head; reviewing a
@@ -580,7 +580,7 @@ one of these defaults; close and package-internal data templates retain their pa
 
 Bead templates render with `sc-compose render --strict --file <t> --var-file <v>
 --strict`, then `jq -c .` into a JSONL file for `bd import`. Examples of every
-template's vars are in [`examples/`](examples/).
+template's vars are in `.atm-bd/atm-bd-orchestration/examples/`.
 
 ## Priority
 

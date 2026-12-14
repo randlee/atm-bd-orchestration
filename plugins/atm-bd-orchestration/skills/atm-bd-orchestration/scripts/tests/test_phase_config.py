@@ -153,7 +153,7 @@ class PhaseConfigTests(unittest.TestCase):
         data.pop("lead")
         self.write(data)
         config = self.repo / ".atm-bd/atm-bd-orchestration/config.yaml"
-        config.parent.mkdir(parents=True)
+        config.parent.mkdir(parents=True, exist_ok=True)  # write_phase installs the templates beside it
         config.write_text("lead: repository-fallback\n")
         code = ("from pathlib import Path; from sprint_index_common import load_phase_config; "
                 "load_phase_config(Path('.'), 't')")
@@ -168,7 +168,7 @@ class PhaseConfigTests(unittest.TestCase):
 
     def configure_repo(self):
         config = self.repo / ".atm-bd/atm-bd-orchestration/config.yaml"
-        config.parent.mkdir(parents=True)
+        config.parent.mkdir(parents=True, exist_ok=True)  # write_phase installs the templates beside it
         config.write_text("bead_prefix: chosen\nplans_dir: work/plans\nintegration_branch_pattern: custom/{phase}\n")
 
     def test_init_writes_explicit_lead_and_six_defaults_without_overwrite(self):

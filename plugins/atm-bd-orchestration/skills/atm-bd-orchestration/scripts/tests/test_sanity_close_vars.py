@@ -6,6 +6,7 @@ import json
 from pathlib import Path
 
 import pytest
+from skill_assets import asset_dir  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 LOADER = importlib.machinery.SourceFileLoader("sanity_close_vars", str(ROOT / "scripts/sanity-close-vars"))
@@ -23,7 +24,7 @@ def task_events(monkeypatch):
 
 @pytest.fixture
 def inputs():
-    context = json.loads((ROOT / "examples/task-close-vars-sanity.json").read_text())
+    context = json.loads((asset_dir("examples") / "task-close-vars-sanity.json").read_text())
     context.update(budget="full")
     manifest = {"run_id": "run", "sha": context["commit"], "sanity_bead": context["sanity_bead"],
                 "dev_bead": context["checked_bead"], "branch": context["branch"],
@@ -101,7 +102,7 @@ def test_lint_only_failure_marks_numbered_deliverables_undone(inputs):
 def test_minimal_documented_dev_dispatch_needs_no_hand_built_fields(inputs):
     manifest, selected = inputs
     # The dev close hook adds the QA bead's reviewer list to close_context (atm-task-close.py sanity_dispatch, #821).
-    manifest["close_context"] = {**json.loads((ROOT / "examples/task-close-vars-dev.json").read_text()), "reviewers_round1": ["req-qa"]}
+    manifest["close_context"] = {**json.loads((asset_dir("examples") / "task-close-vars-dev.json").read_text()), "reviewers_round1": ["req-qa"]}
     result = CLOSE.build(manifest, selected)
     assert result["evidence"] == "" and result["outcome"] == "fixed"
     assert result["round"] == 1 and result["findings_blocking"] == 0

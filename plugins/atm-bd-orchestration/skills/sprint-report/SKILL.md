@@ -148,7 +148,7 @@ render manually, write a variables JSON in the shape of "Table variables" or
 root:
 
 ```bash
-sc-compose render --strict --file .claude/skills/sprint-report/report.md.j2 --var-file <json>
+sc-compose render --strict --file .atm-bd/atm-bd-orchestration/templates/report.md.j2 --var-file <json>
 ```
 
 ## Table variables

@@ -34,7 +34,7 @@ SPRINT_NAME = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
 GROUP_REF = "group"
 PHASE_DIR = Path(".atm-bd")
 PHASE_KEYS = ("plan", "root", "integration_branch")
-TEMPLATE_DIR = Path(".claude/skills/atm-bd-orchestration/templates")
+TEMPLATE_DIR = Path(".atm-bd/atm-bd-orchestration/templates")
 DEFAULT_TEMPLATES = {
     "dev": str(TEMPLATE_DIR / "dev-template.xml.j2"),
     "fix": str(TEMPLATE_DIR / "fix-assignment.xml.j2"),
