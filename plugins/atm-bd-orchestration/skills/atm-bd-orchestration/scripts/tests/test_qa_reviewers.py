@@ -1,8 +1,10 @@
 from pathlib import Path
 
+from skill_assets import asset_dir
+
 from qa_reviewers import qa_capable_reviewer, qa_capable_reviewers
 
-TEMPLATES = Path(__file__).parents[2] / "templates"
+TEMPLATES = asset_dir("templates")
 
 
 def test_only_sprint_qa_contracts_qualify():

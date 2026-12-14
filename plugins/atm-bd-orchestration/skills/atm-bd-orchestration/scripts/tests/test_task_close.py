@@ -20,6 +20,7 @@ from unittest.mock import patch
 
 
 from task_close_world import DERIVED, EXAMPLES, SCRIPTS, World, cache_call, example_values, hook
+from skill_assets import asset_dir  # noqa: E402
 
 
 def record_checked_commit(world):
@@ -90,7 +91,7 @@ def test_template_rebase_and_hook_ancestry_use_the_same_stack_top(world, templat
     values = json.loads((EXAMPLES / f"{template}-vars.json").read_text())
     values.update(primary_checkout=str(world.root), worktree_path=str(world.root),
                   phase_root="atm-phase-bj", pr_target="lower-target")
-    rendered = hook.sc_render.render(SCRIPTS.parent / "templates" / f"{template}.xml.j2", values)
+    rendered = hook.sc_render.render(asset_dir("templates") / f"{template}.xml.j2", values)
     match = re.search(r"`([^`]*assignment-gates\.py stack-top [^`]*)`", rendered)
     assert match
     argv = shlex.split(match.group(1))[1:]

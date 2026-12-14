@@ -15,6 +15,7 @@ import sys
 import yaml
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from skill_assets import asset_dir  # noqa: E402
 import close_fields  # noqa: E402
 
 
@@ -37,7 +38,7 @@ def build(manifest, selected, stacked=None, *, events=None):
             raise ValueError(f"selected {key} does not match manifest")
     if selected.get("reviewer") != "sanity-selected" or selected.get("verdict") not in ("PASS", "FAIL", "CANNOT_RUN"):
         raise ValueError("a selected PASS, FAIL or CANNOT_RUN result is required")
-    template = Path(__file__).resolve().parents[1] / "templates/task-close-vars.j2"
+    template = asset_dir("templates") / "task-close-vars.j2"
     contract = yaml.safe_load(template.read_text().split("---", 2)[1])
     context = manifest.get("close_context")
     if not isinstance(context, dict) or not context:

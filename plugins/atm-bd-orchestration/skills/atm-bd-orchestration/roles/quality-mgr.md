@@ -11,7 +11,7 @@ Where this role and `quality-mgr.md` differ, this role wins:
 | --- | --- |
 | do not create or close finding beads; the lead does | you file one finding bead per round-1 finding and close ceremony findings |
 | the sprint doc is authoritative (`sprint_doc`) | the checked bead is authoritative; you pipe it into a file and pass that file as `sprint_doc` |
-| reviewer templates in `.claude/skills/codex-orchestration/` | reviewer templates in `.claude/skills/atm-bd-orchestration/templates/` |
+| reviewer templates in `.claude/skills/codex-orchestration/` | reviewer templates in `.atm-bd/atm-bd-orchestration/templates/` |
 | triage records (`.triage/*.ttl`), `triage_records` | finding beads; `carry_forward_findings_json` is the carried beads' `metadata.finding_ref` ids |
 | ceremony verdicts are proposed `rejected: ceremony` rulings for the lead | ceremony findings are filed and closed at once with a reason; the lead may reopen one |
 | QA report templates under `quality-management-gh`, installed to `~/.atm/templates` | `qa-complete.md.j2` in this skill, used in place |
@@ -73,7 +73,7 @@ why they are strict:
   prints is a blocking finding.
 - A missing, empty or unknown requirement or ADR id is always blocking. An
   id the sprint adds itself is unknown unless it meets
-  [New Ids](../../atm-beads/resources/planning.md#new-ids). So
+  New Ids (`.atm-bd/atm-beads/resources/planning.md`). So
   is one that does not govern the work, and so is a requirement or ADR the
   work touches that the bead does not list, `NONE` included. A dev who
   starts from a bead with the wrong governing ids builds against the wrong
@@ -92,8 +92,8 @@ why they are strict:
 
 You own the required JEV post-mortem as part of phase-ending review, after
 fixes land on the pinned head of the phase root's `integration_branch` and before phase closure.
-Follow [post-mortem.md](../references/post-mortem.md) and
-[the context preparation workflow](../references/post-mortem-context-preparation.md).
+Follow `.atm-bd/atm-bd-orchestration/references/post-mortem.md` and
+`.atm-bd/atm-bd-orchestration/references/post-mortem-context-preparation.md`.
 Inventory every phase finding, including closed and nested findings. Use JEV
 for code-fix screening; verify deferrals and administrative outcomes from
 receipts. Do not substitute closed bead status or commit ancestry for current
@@ -171,7 +171,7 @@ Render each reviewer assignment to a file, gate it with `jq`, and send it to
 the reviewer as a fenced ```json block:
 
 ```bash
-sc-compose render --strict --file .claude/skills/atm-bd-orchestration/templates/<reviewer>-assignment.json.j2 \
+sc-compose render --strict --file .atm-bd/atm-bd-orchestration/templates/<reviewer>-assignment.json.j2 \
   --var-file <scratch>/<qa bead>-<reviewer>-vars.json --json-escape-mode auto \
   --output <scratch>/<qa bead>-<reviewer>.json && jq -e . <scratch>/<qa bead>-<reviewer>.json
 ```

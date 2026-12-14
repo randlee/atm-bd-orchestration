@@ -209,7 +209,6 @@ def test_installed_cron_command_runs_one_headless_tick(tmp_path) -> None:
     fixtures = Path(__file__).parent / "fixtures/beads/repo"
     shutil.copytree(fixtures / ".atm-bd", repo / ".atm-bd")
     shutil.copytree(fixtures / "docs/plans", repo / "docs/plans")
-    shutil.copytree(fixtures / ".claude/skills", repo / ".claude/skills")
     (repo / ".claude/project").mkdir(parents=True)
     shutil.copy2(fixtures / ".atm-bd/atm-bd-orchestration/config.yaml", repo / ".atm-bd/atm-bd-orchestration/config.yaml")
     current_config(repo)

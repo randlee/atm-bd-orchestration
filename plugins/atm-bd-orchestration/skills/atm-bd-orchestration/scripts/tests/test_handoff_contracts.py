@@ -27,12 +27,13 @@ from subprocess_helpers import (
     run_fixture_git,
     set_fixture_hooks_path,
 )
+from skill_assets import asset_dir
 
 ROOT = Path(__file__).parents[2]
 AGENTS = ROOT.parents[1] / "agents"
-TEMPLATES = ROOT / "templates"
+TEMPLATES = asset_dir("templates")
 KIT = Path(atm_bd.__path__[0])  # the atm-bd kit: atm-beads, plan-hardening, plan reviewers
-EXAMPLES = ROOT / "examples"
+EXAMPLES = asset_dir("examples")
 def jev_environment():
     return {key: os.environ[key] for key in ("PATH", "HOME") if key in os.environ}
 
@@ -300,6 +301,7 @@ class FencedJsonTests(unittest.TestCase):
         documents += [KIT / "agents/ceremony-qa.md", *sorted((KIT / "skills/atm-beads").rglob("*.md"))]
         documents += [doc for name in PACKAGE_SKILLS for doc in sorted((ROOT.parent / name).rglob("*.md"))
                       if "node_modules" not in doc.parts]
+        documents += [doc for doc in sorted(asset_dir("references").glob("*.md")) if doc not in documents]
         checked = 0
         for doc in documents:
             text = doc.read_text()
@@ -441,7 +443,7 @@ class DocumentedShapeTests(unittest.TestCase):
     def test_the_post_mortem_question_mapping_is_accepted_by_its_validator(self):
         sys.path.insert(0, str(ROOT / "scripts"))
         import post_mortem_jev
-        text = (ROOT / "references/post-mortem-jev.md").read_text()
+        text = (asset_dir("references") / "post-mortem-jev.md").read_text()
         (body,) = [m.group(2) for m in FENCE.finditer(text) if m.group(1) == "json"]
         specs = json.loads(body)
         questions = {qid: {"criteria": {"yes": "y", "no": "n", "insufficient": "?"}} for qid in specs}
@@ -455,6 +457,8 @@ class DocumentedShapeTests(unittest.TestCase):
 
     def test_the_sprint_report_variable_examples_render_the_report(self):
         report = ROOT.parent / "sprint-report"
+        installed = asset_dir("templates") != ROOT / "templates"  # atm-bd moves *.j2 to .atm-bd/<profile>/templates
+        template = asset_dir("templates") / "report.md.j2" if installed else report / "report.md.j2"
         text = (report / "SKILL.md").read_text()
         blocks = [m.group(2) for m in FENCE.finditer(text) if m.group(1) == "json"]
         self.assertEqual(len(blocks), 2)
@@ -466,7 +470,7 @@ class DocumentedShapeTests(unittest.TestCase):
                     with self.subTest(mode=values["mode"], case=case):
                         path = Path(tmp) / "vars.json"
                         path.write_text(json.dumps(sent))
-                        proc = rendering.render(report / "report.md.j2", path)
+                        proc = rendering.render(template, path)
                         self.assertEqual(proc.returncode == 0, ok, proc.stderr)
                         if ok:
                             self.assertIn(values["integration_row"], proc.stdout)
@@ -474,8 +478,8 @@ class DocumentedShapeTests(unittest.TestCase):
     def test_the_sanity_bead_template_renders_a_bead_the_plan_schema_accepts(self):
         sys.path.insert(0, str(ROOT.parent / "atm-bd-orchestration/scripts"))
         import bead_schema
-        beads = ROOT
-        proc = rendering.render(beads / "templates/dev-sanity-bead.json.j2", beads / "examples/dev-sanity-bead-vars-d-4.json")
+        proc = rendering.render(asset_dir("templates") / "dev-sanity-bead.json.j2",
+                                asset_dir("examples") / "dev-sanity-bead-vars-d-4.json")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         bead = json.loads(proc.stdout)
         self.assertEqual(bead_schema.problems(bead, bead_schema.SanityBead), [])
@@ -501,7 +505,7 @@ def required_inputs(agent: str) -> set:
 # ceremony-finding-screen is a host agent (the host repository's .claude/agents/ceremony-finding-screen.md `## Inputs`), not shipped here.
 CEREMONY_FINDING_SCREEN_REQUIRED = {"worktree_path", "sprint_doc", "findings"}
 RENDER_ASSIGNMENTS = ("Render every reviewer's structured JSON assignment from "
-                      "`.claude/skills/atm-bd-orchestration/templates/<reviewer>-assignment.json.j2`; if a reviewer has no "
+                      "`.atm-bd/atm-bd-orchestration/templates/<reviewer>-assignment.json.j2`; if a reviewer has no "
                       "template there, give it the fenced-JSON input its own contract, `.claude/agents/<reviewer>.md`, names.")
 
 

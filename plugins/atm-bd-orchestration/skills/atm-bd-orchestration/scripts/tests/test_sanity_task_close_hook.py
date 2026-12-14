@@ -13,6 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import bd_cache
 import sanity_task_close_hook as hook
 from test_bd_cache import FakeBd, workspace
+from skill_assets import asset_dir  # noqa: E402
 
 
 class World:
@@ -25,7 +26,7 @@ class World:
         monkeypatch.setenv("ATM_IDENTITY", "test-sanity")
         (tmp_path / ".atm-bd").mkdir()
         (tmp_path / ".atm-bd/phase-test.toml").write_text('phase = "test"\nteam = "phase-team"\nphase-lead = "test-lead"\n[plugin]\nprofile = "atm-bd-orchestration"\nroot = "atm-phase-test"\n[plugin.templates]\ndev = "templates/dev-template.xml.j2"\nfix = "templates/fix-assignment.xml.j2"\n')
-        (tmp_path / "templates").symlink_to(SCRIPTS.parent / "templates", target_is_directory=True)
+        (tmp_path / "templates").symlink_to(asset_dir("templates"), target_is_directory=True)
         config = tmp_path / ".atm-bd/atm-bd-orchestration/config.yaml"
         config.parent.mkdir(parents=True)
         config.write_text('test_command: just test\nlint_command: just lint\npolicy_path: policy.md\nrequirements_globs: ["docs/requirements.md"]\nadr_globs: ["docs/adr/*.md"]\n')

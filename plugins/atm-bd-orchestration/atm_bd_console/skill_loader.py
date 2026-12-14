@@ -8,7 +8,7 @@ from types import ModuleType
 
 
 @cache
-def load_skill(repo_root: str, script: str, required: str = "") -> tuple[ModuleType, Path]:
+def load_skill(repo_root: str, script: str) -> tuple[ModuleType, Path]:
     root = Path(repo_root)
     candidates = (
         root / ".claude/skills",
@@ -16,10 +16,9 @@ def load_skill(repo_root: str, script: str, required: str = "") -> tuple[ModuleT
         Path(__file__).resolve().parents[1] / "skills",
         Path(__file__).resolve().parents[1] / "atm_bd_orchestration/skills",
     )
-    skills = next((path for path in candidates if (path / script).is_file()
-                   and (not required or (path / required).is_file())), None)
+    skills = next((path for path in candidates if (path / script).is_file()), None)
     if skills is None:
-        raise RuntimeError(f"skill script or required resource is not installed: {script}")
+        raise RuntimeError(f"skill script is not installed: {script}")
     spec = importlib.util.spec_from_file_location(f"atm_bd_skill_{Path(script).stem}", skills / script)
     if spec is None or spec.loader is None:
         raise RuntimeError(f"cannot load skill script: {script}")

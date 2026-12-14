@@ -758,7 +758,7 @@ def test_dispatch_spec_vars_are_exact_and_render_strict(kind: str, pr: PullReque
         return
     assert isinstance(spec, Ok), spec
     template, values = expected(kind, current_pr)
-    assert spec.value.template == f".claude/skills/atm-bd-orchestration/templates/{template}"
+    assert spec.value.template == f".atm-bd/atm-bd-orchestration/templates/{template}"
     assert dict(spec.value.vars) == values
     rendered = render(template, dict(spec.value.vars), tmp_path)
     assert rendered.returncode == 0, rendered.stderr
@@ -837,7 +837,7 @@ def test_a_missing_resolver_is_refused_with_the_install_fix(monkeypatch: pytest.
 
 def test_dispatch_spec_uses_named_template_variable_keys(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setitem(DISPATCH_KEYS, "task", "task_identifier")
-    templates = {**PHASE_TEMPLATES, "sanity": ".claude/skills/atm-bd-orchestration/templates/custom-sanity.xml.j2"}
+    templates = {**PHASE_TEMPLATES, "sanity": ".atm-bd/atm-bd-orchestration/templates/custom-sanity.xml.j2"}
 
     spec = dispatch_spec(context(mapped(SANITY), PR), templates)
 
@@ -965,7 +965,7 @@ def test_unsupported_kind_is_config_invalid_not_a_missing_value(kind: str) -> No
 
 def test_sanity_dispatch_without_lint_command_is_held_naming_the_config() -> None:
     unset = replace(context(mapped(SANITY), PR), repo=replace(DISPATCH_REPO, lint_command=""))
-    templates = {**PHASE_TEMPLATES, "sanity": ".claude/skills/atm-bd-orchestration/templates/custom-sanity.xml.j2"}
+    templates = {**PHASE_TEMPLATES, "sanity": ".atm-bd/atm-bd-orchestration/templates/custom-sanity.xml.j2"}
     result = dispatch_spec(unset, templates)
     assert isinstance(result, Err) and isinstance(result.error, ConfigInvalid)
     config = Path(DISPATCH_REPO.primary_checkout) / ".atm-bd/atm-bd-orchestration/config.yaml"

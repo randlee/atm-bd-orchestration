@@ -19,6 +19,7 @@ from unittest.mock import MagicMock, patch
 from subprocess_helpers import HANG_GUARD_SECONDS, run_command
 from jev_receipts import CLIENT, env as receipt_env, receipted, split
 from rendering import render
+from skill_assets import asset_dir  # noqa: E402
 
 ROOT = Path(__file__).parents[2]
 SCRIPTS = ROOT / "scripts"
@@ -177,9 +178,9 @@ class SanityHistory(unittest.TestCase):
         self.assertEqual(self.log.read_bytes(), before)
 
     def test_assignment_selection_renders_without_legacy_reviewers(self):
-        variables = json.loads((SCRIPTS.parent / "examples/dev-sanity-template-vars.json").read_text())
+        variables = json.loads((asset_dir("examples") / "dev-sanity-template-vars.json").read_text())
         variables["sanity_close_mode"] = "legacy"  # the split/merge coordinator path; daemon mode has its own step b
-        rendered = render(SCRIPTS.parent / "templates/dev-sanity-template.xml.j2", variables)
+        rendered = render(asset_dir("templates") / "dev-sanity-template.xml.j2", variables)
         self.assertEqual(rendered.returncode, 0, rendered.stderr)
         self.assertNotIn("<reviewers>", rendered.stdout)
         self.assertIn("canonical coordinator", rendered.stdout)
@@ -405,7 +406,7 @@ class ShippedFlow(unittest.TestCase):
         (bin_dir / "bd").chmod(0o755)
         self.env = dict(os.environ, PATH=str(bin_dir) + os.pathsep + os.environ["PATH"])
         self.primary = self.root / "primary"  # where the console command runs: .claude/skills/... resolves
-        shutil.copytree(ROOT / "templates", self.primary / ".claude/skills/atm-bd-orchestration/templates")
+        shutil.copytree(asset_dir("templates"), self.primary / ".claude/skills/atm-bd-orchestration/templates")
         bead = SPLIT_TESTS.bead()
         self.bead, self.task = bead[0]["id"], "t-1-sanity"
         (self.root / "bead.json").write_text(json.dumps(bead))

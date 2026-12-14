@@ -12,7 +12,7 @@ The daemon-mode sanity assignment instructions invoke only:
 
 ```
 atm task close <sanity-bead> completed \
-  --template <checkout>/.claude/skills/atm-bd-orchestration/templates/sanity-task-close.md.j2 \
+  --template <checkout>/.atm-bd/atm-bd-orchestration/templates/sanity-task-close.md.j2 \
   --vars <selected-vars.json>
 ```
 

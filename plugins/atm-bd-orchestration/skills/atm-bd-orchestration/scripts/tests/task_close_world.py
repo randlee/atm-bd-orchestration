@@ -8,13 +8,14 @@ import io
 import json
 from pathlib import Path
 import subprocess
+from skill_assets import asset_dir  # noqa: E402
 
 SCRIPTS = Path(__file__).parents[1]
 SPEC = importlib.util.spec_from_file_location("task_close", SCRIPTS / "atm-task-close.py")
 assert SPEC is not None and SPEC.loader is not None
 hook = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(hook)
-EXAMPLES = SCRIPTS.parent / "examples"
+EXAMPLES = asset_dir("examples")
 # Completion values the hook derives from git and the PR, so the lead file never carries them.
 DERIVED = ("commit", "generated_at", "pr_number", "pr_url", "rebased_onto")
 BD_SCHEMA = (SCRIPTS / "tests/fixtures/bd-1.3.1/bd-schema.json").read_text()
@@ -59,7 +60,7 @@ class World:
         (root / ".beads/metadata.json").write_text(json.dumps({"dolt_database": "testdb", "project_id": "p-1"}))
         self.stamps = 0
         (root / ".atm-bd/phase-bj.toml").write_text('phase = "bj"\nteam = "phase-team"\nphase-lead = "phase-lead"\n[plugin]\nprofile = "atm-bd-orchestration"\nroot = "atm-phase-bj"\n[plugin.templates]\ndev = "templates/dev-template.xml.j2"\nfix = "templates/fix-assignment.xml.j2"\n')
-        (root / "templates").symlink_to(SCRIPTS.parent / "templates", target_is_directory=True)
+        (root / "templates").symlink_to(asset_dir("templates"), target_is_directory=True)
         (root / ".atm.toml").write_text('[atm]\ndefault_team = "test-team"\n')
         config = root / hook.repo_config.RELATIVE_PATH
         config.parent.mkdir(parents=True)

@@ -78,12 +78,13 @@ IGNORED_STATUS_PATHS = (".beads.gate.lock", ".sc-compose/")
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
+from skill_assets import asset_dir  # noqa: E402
 import sc_render  # noqa: E402
 from jev_client import evidence_ref  # noqa: E402
 from operation_models import matches_typeddict  # noqa: E402
 from sprint_index_common import JsonObject, JsonValue, is_json_object, is_json_value  # noqa: E402
 
-TEMPLATE = HERE.parent / "templates" / "dev-sanity-assignment.json.j2"
+TEMPLATE = asset_dir("templates") / "dev-sanity-assignment.json.j2"
 CODES = {2: "SANITY.PLAN_INVALID", 3: "SANITY.TARGET_UNREADABLE", 4: "SANITY.COMMIT_MISMATCH", 5: "RENDER_FAILED"}
 
 

@@ -31,7 +31,7 @@ PHASE_DIR = ".atm-bd"
 PHASE_KEYS = ("plan", "root", "integration_branch")
 TEMPLATE_PURPOSES = ("dev", "fix", "sanity", "qa", "plan_review", "review")
 RETIRED_TEMPLATE_PURPOSES = frozenset({"dev_fix"})
-TEMPLATE_DIRECTORY = Path(".claude/skills/atm-bd-orchestration/templates")
+TEMPLATE_DIRECTORY = Path(".atm-bd/atm-bd-orchestration/templates")
 PLAN_KEYS = frozenset({"sprint", "depends_on"})
 PHASE_ID = re.compile(r"[a-z0-9]+")
 SPRINT_NAME = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*")
@@ -524,7 +524,6 @@ def dispatch_spec(ctx: DispatchContext, templates: Mapping[str, str]) -> Result[
 
 
 CLOSE_FIELDS_SCRIPT = "atm-bd-orchestration/scripts/close_fields.py"
-CLOSE_VARS_CONTRACT = "atm-bd-orchestration/templates/task-close-vars.j2"
 
 
 def qa_assignment(current: Step, repo_root: str, pr: PullRequest | None, worktree_path: str) -> Result[Mapping[str, Any]]:
@@ -533,7 +532,7 @@ def qa_assignment(current: Step, repo_root: str, pr: PullRequest | None, worktre
     if current.qa_row is None or current.checked_row is None:
         return _missing(f"{current.checked_bead} (the checked bead of {current.bead_id}) in the bead read")
     try:
-        module, _ = load_skill(repo_root, CLOSE_FIELDS_SCRIPT, CLOSE_VARS_CONTRACT)
+        module, _ = load_skill(repo_root, CLOSE_FIELDS_SCRIPT)
     except RuntimeError as error:
         return Err(ConfigInvalid("config_invalid", CLOSE_FIELDS_SCRIPT, str(error),
                                  "install atm-bd-orchestration with close_fields.py (#557) into the repository's "

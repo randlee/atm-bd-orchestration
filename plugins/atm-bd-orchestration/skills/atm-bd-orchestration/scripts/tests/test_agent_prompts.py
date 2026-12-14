@@ -1,11 +1,12 @@
 from pathlib import Path
 
 from subprocess_helpers import run_command
+from skill_assets import asset_dir  # noqa: E402
 
 
 AGENTS = Path(__file__).resolve().parents[4] / "agents"
-TEMPLATE = AGENTS.parent / "skills/atm-bd-orchestration/templates/qa-template.xml.j2"
-EXAMPLES = AGENTS.parent / "skills/atm-bd-orchestration/examples"
+TEMPLATE = asset_dir("templates") / "qa-template.xml.j2"
+EXAMPLES = asset_dir("examples")
 
 
 def render_qa_template(example: str) -> str:
@@ -58,7 +59,7 @@ def test_qa_reviewers_leave_upstream_owned_installed_content_to_the_lead():
 
 def test_qa_template_does_not_request_stack_view():
     """#154: QA assignments do not spend GraphQL quota on stack views."""
-    template = (AGENTS.parent / "skills/atm-bd-orchestration/templates/qa-template.xml.j2").read_text()
+    template = (asset_dir("templates") / "qa-template.xml.j2").read_text()
     assert "sc-gh-stack-view" not in template
     assert "`gh-stack-view`" not in template
     for example in ("qa-template-vars.json", "qa-template-fix-round-vars.json"):

@@ -28,6 +28,7 @@ assert spec is not None
 groups = importlib.util.module_from_spec(spec)
 loader.exec_module(groups)
 import sc_render
+from skill_assets import asset_dir  # noqa: E402
 
 
 class PlanFixture:
@@ -279,7 +280,7 @@ class RealAttachTests(unittest.TestCase):
         self.formula_dir = root / ".atm-bd/formula"
         self.formula_dir.mkdir(parents=True)
         for suffix in ("formula.toml.j2", "relations.json"):
-            shutil.copy2(SCRIPTS.parent / "formulas" / f"sprint-group.{suffix}", self.formula_dir / f"sprint-group.{suffix}")
+            shutil.copy2(asset_dir("formulas") / f"sprint-group.{suffix}", self.formula_dir / f"sprint-group.{suffix}")
         self.import_rows({"id": self.sprint, "title": "x-1: the work", "issue_type": "task"})
         self.ids = {step: f"{self.sprint}.group-{step}" for step in ("dev", "sanity", "qa")}
         self.fixture.rows.pop(self.ids["qa"])  # the attach pours it; the bd stand-in answers only for the container

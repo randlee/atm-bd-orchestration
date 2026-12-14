@@ -28,7 +28,9 @@ class SprintReportTests(unittest.TestCase):
 
     def test_report_template_and_skill_keep_current_usage_text(self):
         skill_dir = Path(__file__).resolve().parents[1]  # .claude/skills/sprint-report installed, skills/sprint-report in the package
-        template = (skill_dir / 'report.md.j2').read_text()
+        installed = skill_dir.parents[1].name in ('.claude', '.codex', '.cursor')  # atm-bd moves *.j2 to .atm-bd/<profile>/templates
+        template_path = skill_dir.parents[2] / '.atm-bd/atm-bd-orchestration/templates/report.md.j2' if installed else skill_dir / 'report.md.j2'
+        template = template_path.read_text()
         skill = (skill_dir / 'SKILL.md').read_text()
         script = (skill_dir / 'scripts/sprint-report').read_text()
         self.assertIn('Sprint status report for phase plans.', template)

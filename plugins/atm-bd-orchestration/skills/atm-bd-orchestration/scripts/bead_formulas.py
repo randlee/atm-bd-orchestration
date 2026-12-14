@@ -18,9 +18,10 @@ from pathlib import Path
 from subprocess import CompletedProcess
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from skill_assets import asset_dir  # noqa: E402
 from operation_models import BeadRecord, bead_record_to_json as bead_record_to_json, is_bead_records  # noqa: E402
 
-PACKAGE_FORMULAS = Path(__file__).resolve().parents[1] / "formulas"
+PACKAGE_FORMULAS = asset_dir("formulas")
 OVERRIDE_DIR = Path(".atm-bd") / "formula"
 TEMPLATE_SUFFIX = ".formula.toml.j2"
 RELATIONS_SUFFIX = ".relations.json"
