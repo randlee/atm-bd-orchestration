@@ -52,7 +52,7 @@ def installed(tmp_path_factory):
     repo = tmp_path_factory.mktemp("suites") / "my-repo"
     run_command(["git", "init", "-q", str(repo)], check=True)
     run_command(["git", "-C", str(repo), "remote", "add", "origin", "git@github.com:owner/my-repo.git"], check=True)
-    (repo / ".claude/project").mkdir(parents=True)  # atm-bd 0.25.24 refuses the install without a quality policy
+    (repo / ".claude/project").mkdir(parents=True)  # without a quality policy atm-bd warns (ANC-128); write one so the install is clean
     (repo / ".claude/project/quality-policy.md").write_text("# Quality Policy\n", encoding="utf-8")
     with pytest.MonkeyPatch.context() as patch:  # atm-bd reads the bead prefix at install; no Beads here
         patch.setattr(atm_bd.repo_config, "_prefix", lambda repo: "myp")

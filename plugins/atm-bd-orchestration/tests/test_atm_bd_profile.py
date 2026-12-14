@@ -23,7 +23,7 @@ def bead_prefix(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def quality_policy(tmp_path):
-    """atm-bd 0.25.24 refuses a profile with a quality-mgr role when the repository has no quality policy."""
+    """Without a quality policy atm-bd warns on a profile with a quality-mgr role (ANC-128); write one so installs are clean."""
     policy = tmp_path / ".claude/project/quality-policy.md"
     policy.parent.mkdir(parents=True)
     policy.write_text("# Quality Policy\n", encoding="utf-8")
