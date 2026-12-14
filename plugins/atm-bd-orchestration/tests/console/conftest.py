@@ -18,10 +18,19 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[4] / "plugins/atm-bd-orc
 from host_isolation import _fixed_atm_identity  # noqa: F401  # pyright: ignore[reportMissingImports]
 
 
+def current_config(root: Path) -> Path:
+    """The recorded fixture config still carries the repository `lead` key; repo_config.py, the one reader of
+    this file, refuses it (lead lives in the phase file), as a re-run install would remove it. Drop it in the copy."""
+    path = root / ".atm-bd/atm-bd-orchestration/config.yaml"
+    path.write_text("".join(line + "\n" for line in path.read_text().splitlines() if not line.startswith("lead:")))
+    return root
+
+
 @pytest.fixture
 def phase_repo(tmp_path: Path) -> Path:
     root = tmp_path / "phase-repo"
     shutil.copytree(Path(__file__).parent / "fixtures/beads/repo", root)
+    current_config(root)
     (root / ".atm.toml").write_text('[atm]\ndefault_team = "atm-dev"\n')
     # The repository `git init` + `git remote add origin` would leave, written directly: no child process to wait on.
     git = root / ".git"

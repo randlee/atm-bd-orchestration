@@ -70,7 +70,7 @@ def test_console_startup_checks(tmp_path, monkeypatch, failure):
     monkeypatch.setattr(cli.config_source, "load_config", lambda *_a, **_kw: Ok(config))
     error = NotFound("not_found", "test", "test fix")
     checks, launched = [], []
-    def repo(root):
+    def repo(root, _team):
         checks.append(("repo", root))
         return Err(error) if failure == "repo" else Ok(object())
     def which(command):

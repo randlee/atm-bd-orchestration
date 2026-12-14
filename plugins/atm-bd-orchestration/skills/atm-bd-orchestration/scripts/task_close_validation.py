@@ -6,10 +6,11 @@ import re
 
 import repo_config
 import sc_render
+from skill_assets import asset_dir
 
 import yaml
 
-TEMPLATES = Path(__file__).resolve().parents[1] / "templates"
+TEMPLATES = asset_dir("templates")
 ASSIGNMENT_EVENTS = frozenset(("assigned", "reassigned", "reopened"))
 
 

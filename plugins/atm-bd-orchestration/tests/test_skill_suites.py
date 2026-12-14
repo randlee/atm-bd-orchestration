@@ -14,6 +14,10 @@ import subprocess
 import sys
 from pathlib import Path
 
+import atm_bd
+import atm_bd.repo_config
+from atm_bd import cli
+
 import pytest
 
 from subprocess_helpers import SUITE_TIMEOUT, run_command
@@ -24,7 +28,6 @@ pytestmark = pytest.mark.skipif(shutil.which("sc-compose") is None, reason="sc-c
 
 SUITES = (
     ".claude/skills/atm-bd-orchestration/scripts/tests",
-    ".claude/skills/atm-beads/tests",
     ".claude/skills/sprint-report/tests",
     ".claude/skills/prompt-rewrite-judge/scripts/tests",
 )
@@ -32,7 +35,6 @@ CONFIG = """\
 bead_prefix: myp
 dev_sanity_member: my-sanity
 qa_member: quality-mgr
-worktree_base: ../my-repo-worktrees
 integration_branch_pattern: integrate/phase-{phase}
 test_command: just test
 lint_command: just lint
@@ -50,11 +52,14 @@ def installed(tmp_path_factory):
     repo = tmp_path_factory.mktemp("suites") / "my-repo"
     run_command(["git", "init", "-q", str(repo)], check=True)
     run_command(["git", "-C", str(repo), "remote", "add", "origin", "git@github.com:owner/my-repo.git"], check=True)
-    shutil.copytree(PKG / "skills", repo / ".claude/skills", ignore=UNSHIPPED, symlinks=True)
-    shutil.copytree(PKG / "agents", repo / ".claude/agents", ignore=UNSHIPPED, symlinks=True)
-    config = repo / ".atm-bd/atm-bd-orchestration/config.yaml"
-    config.parent.mkdir(parents=True)
-    config.write_text(CONFIG, encoding="utf-8")
+    (repo / ".claude/project").mkdir(parents=True)  # without a quality policy atm-bd warns (ANC-128); write one so the install is clean
+    (repo / ".claude/project/quality-policy.md").write_text("# Quality Policy\n", encoding="utf-8")
+    with pytest.MonkeyPatch.context() as patch:  # atm-bd reads the bead prefix at install; no Beads here
+        patch.setattr(atm_bd.repo_config, "_prefix", lambda repo: "myp")
+        assert cli.main(["install", "atm-bd-orchestration", "--repo", str(repo)]) == 0
+    for suite in SUITES:  # atm-bd does not install tests; place each suite where it runs
+        shutil.copytree(PKG / "skills" / Path(suite).relative_to(".claude/skills"), repo / suite, ignore=UNSHIPPED)
+    (repo / ".atm-bd/atm-bd-orchestration/config.yaml").write_text(CONFIG, encoding="utf-8")
     (repo / ".beads").mkdir()
     (repo / ".beads/metadata.json").write_text(json.dumps({"backend": "dolt", "dolt_mode": "server"}))
     run_command(["git", "-C", str(repo), "add", "-A"], check=True)
@@ -81,7 +86,7 @@ def test_dev_bead_ids_take_the_installed_prefix(installed):
     plan = installed / "docs/plans/phase-x.jsonl"
     plan.parent.mkdir(parents=True, exist_ok=True)
     plan.write_text('{"sprint": "x-1"}\n{"sprint": "x-2", "depends_on": ["x-1"]}\n')
-    code = ("import json, sys; from pathlib import Path; sys.path.insert(0, '.claude/skills/atm-beads/scripts');"
+    code = ("import json, sys; from pathlib import Path; sys.path.insert(0, '.claude/skills/atm-bd-orchestration/scripts');"
             "import sprint_index_common as c; print(json.dumps(c.load_phase_plan(Path(sys.argv[1]))))")
     out = run_command([sys.executable, "-c", code, str(plan)], cwd=installed, check=True, text=True).stdout
     index = json.loads(out)
@@ -94,11 +99,12 @@ def test_dev_bead_ids_take_the_installed_prefix(installed):
 def test_sprint_bead_template_renders_a_valid_sprint_bead(installed, example):
     """A strict render of the sprint-bead template is a valid SprintBead: a stage:sprint container with a numbered
     Deliverables list and its metadata (difficulty)."""
-    skill = installed / ".claude/skills/atm-beads"
-    sys.path.insert(0, str(skill / "scripts"))
+    templates = installed / ".atm-bd/atm-beads/templates"  # the kit's templates: .atm-bd (G7; ANC-025, ANC-146)
+    examples = installed / ".claude/skills/atm-beads/examples"  # its examples: the harness skill folder
+    sys.path.insert(0, str(installed / ".claude/skills/atm-bd-orchestration/scripts"))
     import sc_render
-    bead = json.loads(sc_render.render(skill / "templates/sprint-bead.json.j2",
-                                       json.loads((skill / "examples" / example).read_text())))
+    bead = json.loads(sc_render.render(templates / "sprint-bead.json.j2",
+                                       json.loads((examples / example).read_text())))
     import bead_schema
     assert bead_schema.problems(bead, bead_schema.SprintBead) == []
     assert "stage:sprint" in bead["labels"]

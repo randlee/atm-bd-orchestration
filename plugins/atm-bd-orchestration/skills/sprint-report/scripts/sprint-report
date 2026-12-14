@@ -19,7 +19,7 @@ from pathlib import Path
 from typing import TypedDict
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "atm-beads/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "atm-bd-orchestration/scripts"))
 from sprint_index_common import (
     JsonValue, NormalizedIndex, index_bead_pairs, is_json_object,
     load_phase_plan, phase_id, run_json as _run_json, sprint_beads,
@@ -299,7 +299,7 @@ def integration_detail(branch: str | None, pr: PullRequest | None) -> str:
 
 
 def index_path(repo: Path, root: str) -> Path:
-    helper = repo / ".claude/skills/atm-beads/scripts/phase-index-path"
+    helper = repo / ".claude/skills/atm-bd-orchestration/scripts/phase-index-path"
     return Path(subprocess.check_output([str(helper), "--root", root], text=True).strip())
 
 
@@ -584,7 +584,7 @@ def main() -> int:
         "integration_row": detailed_integration if args.detailed else integration_row,
     }
     try:
-        rendered = sc_render.render(repo / ".claude/skills/sprint-report/report.md.j2", variables)
+        rendered = sc_render.render(repo / ".atm-bd/atm-bd-orchestration/templates/report.md.j2", variables)
     except sc_render.RenderError as exc:
         print(sc_render.error_text(exc), file=sys.stderr)
         return 1

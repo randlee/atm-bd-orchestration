@@ -345,7 +345,8 @@ def step(config: Config, state: State, force_github: bool, store: StateStore,
     logger = TickLog(create_console_logger(config.repo_root))
     logger.event("tick_start", phase=config.phase)
     file = logger.result("phase_file", atm_bd.phase_file(config.repo_root, config.phase), phase=config.phase)
-    repo = logger.result("repo_config", atm_bd.repo_config(config.repo_root))
+    # The roster read waits for a valid phase file: an invalid phase makes no external calls.
+    repo = file if isinstance(file, Err) else logger.result("repo_config", atm_bd.repo_config(config.repo_root, config.team))
     if isinstance(file, Err) or isinstance(repo, Err):
         errors = (*store.load_errors, *(item.error for item in (file, repo) if isinstance(item, Err)))
         snapshot = Snapshot(1, now, config.phase, False, None, (), (), (), errors, Metrics(0, 0, 0, 0),

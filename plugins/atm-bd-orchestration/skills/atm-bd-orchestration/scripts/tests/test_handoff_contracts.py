@@ -16,6 +16,8 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+import atm_bd
 from unittest.mock import patch
 
 import rendering
@@ -25,11 +27,13 @@ from subprocess_helpers import (
     run_fixture_git,
     set_fixture_hooks_path,
 )
+from skill_assets import asset_dir
 
 ROOT = Path(__file__).parents[2]
 AGENTS = ROOT.parents[1] / "agents"
-TEMPLATES = ROOT / "templates"
-EXAMPLES = ROOT / "examples"
+TEMPLATES = asset_dir("templates")
+KIT = Path(atm_bd.__path__[0])  # the atm-bd kit: atm-beads, plan-hardening, plan reviewers
+EXAMPLES = asset_dir("examples")
 def jev_environment():
     return {key: os.environ[key] for key in ("PATH", "HOME") if key in os.environ}
 
@@ -56,8 +60,12 @@ def required_match(match: re.Match[str] | None) -> re.Match[str]:
     return match
 
 
+def agent_path(agent: str) -> Path:
+    return AGENTS / agent if (AGENTS / agent).is_file() else KIT / "agents" / agent
+
+
 def inputs_json(agent: str) -> dict:
-    return json.loads(required_match(INPUTS.search((AGENTS / agent).read_text())).group(1))
+    return json.loads(required_match(INPUTS.search(agent_path(agent).read_text())).group(1))
 
 
 # Fenced JSON as agents send and return it.
@@ -66,8 +74,8 @@ FENCE = re.compile(r"^```(jsonl?)\n(.*?)^```", re.S | re.M)
 QUOTED_PLACEHOLDER = re.compile(r'"[^"\n]*(?:<[^"\n>]*>|\{\{[^"\n}]*\}\})[^"\n]*"')
 BARE_PLACEHOLDER = re.compile(r"<[^<>\n]*>|\{\{[^}\n]*\}\}")
 # What this package ships; a host repository's other agents and skills are not this package's handoffs.
-PACKAGE_AGENTS = ("ceremony-qa.md", "dev-sanity.md", "parallax.md", "sc-sanity-jev.md", "sc-sanity-llm.md")
-PACKAGE_SKILLS = ("atm-bd-orchestration", "atm-beads", "prompt-rewrite-judge", "qa-report", "sprint-report", "sprint-review")
+PACKAGE_AGENTS = ("dev-sanity.md", "parallax.md", "sc-sanity-jev.md", "sc-sanity-llm.md")
+PACKAGE_SKILLS = ("atm-bd-orchestration", "prompt-rewrite-judge", "qa-report", "sprint-report", "sprint-review")
 
 
 def fence(value) -> str:
@@ -88,7 +96,7 @@ def fenced_json(text: str, heading: str):
 
 
 def section_fence(agent: str, heading: str) -> str:
-    return required_match(re.search(r"^## " + heading + r"\b.*?```json\n(.*?)\n```", (AGENTS / agent).read_text(), re.S | re.M)).group(1)
+    return required_match(re.search(r"^## " + heading + r"\b.*?```json\n(.*?)\n```", agent_path(agent).read_text(), re.S | re.M)).group(1)
 
 
 def load_client():
@@ -264,7 +272,7 @@ class ReviewerHandoffTests(unittest.TestCase):
                 continue
             with self.subTest(reviewer=reviewer):
                 sent = json.loads(render(template.name, EXAMPLES / f"{reviewer}-assignment-vars.json"))
-                agent = AGENTS / f"{reviewer}.md"
+                agent = agent_path(f"{reviewer}.md")
                 if not agent.is_file() or not INPUTS.search(agent.read_text()):
                     self.skipTest(f"{reviewer}.md is absent or declares no ## Inputs JSON here; sender checked as valid JSON only")
                 self.assertLessEqual(set(sent), set(inputs_json(f"{reviewer}.md")))
@@ -290,8 +298,10 @@ class FencedJsonTests(unittest.TestCase):
 
     def test_every_json_fence_in_the_package_parses_once_placeholders_are_filled(self):
         documents = [AGENTS / name for name in PACKAGE_AGENTS if (AGENTS / name).is_file()]
+        documents += [KIT / "agents/ceremony-qa.md", *sorted((KIT / "skills/atm-beads").rglob("*.md"))]
         documents += [doc for name in PACKAGE_SKILLS for doc in sorted((ROOT.parent / name).rglob("*.md"))
                       if "node_modules" not in doc.parts]
+        documents += [doc for doc in sorted(asset_dir("references").glob("*.md")) if doc not in documents]
         checked = 0
         for doc in documents:
             text = doc.read_text()
@@ -371,7 +381,7 @@ class SanityReplyHandoffTests(unittest.TestCase):
                  "suggested_action": "re-pin the target"}
         for agent in ("sc-sanity-llm.md", "sc-sanity-jev.md"):
             with self.subTest(agent=agent):
-                text = (AGENTS / agent).read_text()
+                text = agent_path(agent).read_text()
                 keys = required_match(re.search(r"`error: \{([^}]*)\}`", text)).group(1).replace(" ", "").split(",")
                 assignment = inputs_json(agent)
                 number = assignment["deliverable"]["number"]
@@ -433,7 +443,7 @@ class DocumentedShapeTests(unittest.TestCase):
     def test_the_post_mortem_question_mapping_is_accepted_by_its_validator(self):
         sys.path.insert(0, str(ROOT / "scripts"))
         import post_mortem_jev
-        text = (ROOT / "references/post-mortem-jev.md").read_text()
+        text = (asset_dir("references") / "post-mortem-jev.md").read_text()
         (body,) = [m.group(2) for m in FENCE.finditer(text) if m.group(1) == "json"]
         specs = json.loads(body)
         questions = {qid: {"criteria": {"yes": "y", "no": "n", "insufficient": "?"}} for qid in specs}
@@ -445,20 +455,10 @@ class DocumentedShapeTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 post_mortem_jev.validate_question_specs(questions, broken, coverage, predicates)
 
-    def test_the_plan_file_example_is_accepted_by_the_plan_parser(self):
-        sys.path.insert(0, str(ROOT.parent / "atm-beads/scripts"))
-        import sprint_index_common
-        text = (ROOT.parent / "atm-beads/resources/planning.md").read_text()
-        (body,) = [m.group(2) for m in FENCE.finditer(text) if m.group(1) == "jsonl"]
-        rows, problems = sprint_index_common.parse_plan(body, "planning.md")
-        self.assertEqual(problems, [])
-        self.assertTrue(rows)
-        _, problems = sprint_index_common.parse_plan(body.replace('"depends_on": [', '"depends_on": "', 1)
-                                                     .replace('"]}', '"}', 1), "planning.md")
-        self.assertTrue(problems)  # planted negative: depends_on as a string
-
     def test_the_sprint_report_variable_examples_render_the_report(self):
         report = ROOT.parent / "sprint-report"
+        installed = asset_dir("templates") != ROOT / "templates"  # atm-bd moves *.j2 to .atm-bd/<profile>/templates
+        template = asset_dir("templates") / "report.md.j2" if installed else report / "report.md.j2"
         text = (report / "SKILL.md").read_text()
         blocks = [m.group(2) for m in FENCE.finditer(text) if m.group(1) == "json"]
         self.assertEqual(len(blocks), 2)
@@ -470,16 +470,16 @@ class DocumentedShapeTests(unittest.TestCase):
                     with self.subTest(mode=values["mode"], case=case):
                         path = Path(tmp) / "vars.json"
                         path.write_text(json.dumps(sent))
-                        proc = rendering.render(report / "report.md.j2", path)
+                        proc = rendering.render(template, path)
                         self.assertEqual(proc.returncode == 0, ok, proc.stderr)
                         if ok:
                             self.assertIn(values["integration_row"], proc.stdout)
 
     def test_the_sanity_bead_template_renders_a_bead_the_plan_schema_accepts(self):
-        sys.path.insert(0, str(ROOT.parent / "atm-beads/scripts"))
+        sys.path.insert(0, str(ROOT.parent / "atm-bd-orchestration/scripts"))
         import bead_schema
-        beads = ROOT.parent / "atm-beads"
-        proc = rendering.render(beads / "templates/dev-sanity-bead.json.j2", beads / "examples/dev-sanity-bead-vars-d-4.json")
+        proc = rendering.render(asset_dir("templates") / "dev-sanity-bead.json.j2",
+                                asset_dir("examples") / "dev-sanity-bead-vars-d-4.json")
         self.assertEqual(proc.returncode, 0, proc.stderr)
         bead = json.loads(proc.stdout)
         self.assertEqual(bead_schema.problems(bead, bead_schema.SanityBead), [])
@@ -499,13 +499,13 @@ def named_fields(instruction: str) -> dict:
 
 
 def required_inputs(agent: str) -> set:
-    return set(re.findall(r"^- `(\w+)` \(required\)", (AGENTS / agent).read_text(), re.M))
+    return set(re.findall(r"^- `(\w+)` \(required\)", agent_path(agent).read_text(), re.M))
 
 
 # ceremony-finding-screen is a host agent (the host repository's .claude/agents/ceremony-finding-screen.md `## Inputs`), not shipped here.
 CEREMONY_FINDING_SCREEN_REQUIRED = {"worktree_path", "sprint_doc", "findings"}
 RENDER_ASSIGNMENTS = ("Render every reviewer's structured JSON assignment from "
-                      "`.claude/skills/atm-bd-orchestration/templates/<reviewer>-assignment.json.j2`; if a reviewer has no "
+                      "`.atm-bd/atm-bd-orchestration/templates/<reviewer>-assignment.json.j2`; if a reviewer has no "
                       "template there, give it the fenced-JSON input its own contract, `.claude/agents/<reviewer>.md`, names.")
 
 

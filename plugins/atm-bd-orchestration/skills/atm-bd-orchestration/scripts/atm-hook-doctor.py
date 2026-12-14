@@ -22,6 +22,10 @@ from pathlib import Path
 from typing import TypeAlias, TypedDict, cast
 
 RECORD = ".atm-bd/installed.toml"
+# atm-bd installs the skills' templates, formulas, references... once under .atm-bd/<profile>/ (ANC-025, ANC-146).
+# Spelled out here because this doctor runs alone on the standard library (skill_assets.py has the same root).
+ASSET_ROOT = Path(".atm-bd/atm-bd-orchestration")
+ASSET_KINDS = ("templates", "formulas", "roles")  # G7: prose kinds are in the skill folder
 PLUGIN = "atm-bd-orchestration"
 FIX = f"atm-bd install {PLUGIN}"
 CODES = {"modified": "skill_file_modified", "missing": "skill_file_missing", "extra": "skill_file_extra"}
@@ -96,11 +100,14 @@ def check(dest: Path) -> list[tuple[str, str]] | None:
         hashes = parse_record(tomllib.loads(record_path.read_text(encoding="utf-8")), record_path)
     except (OSError, UnicodeDecodeError, tomllib.TOMLDecodeError) as error:
         raise RecordError(f"{record_path} is not readable: {error!r}") from error
-    recorded = {path: digest for path, digest in hashes.items() if path.startswith(dest.name + "/")}
+    assets = tuple(f"{(ASSET_ROOT / kind).as_posix()}/" for kind in ASSET_KINDS)
+    recorded = {path: digest for path, digest in hashes.items() if path.startswith((dest.name + "/", *assets))}
     prefix = dest.name + "/skills/"
     skill_dirs = {path[len(prefix):].split("/", 1)[0] for path in recorded if path.startswith(prefix) and path.count("/") >= 3}
     present = {path.relative_to(repo).as_posix() for name in skill_dirs if (dest / "skills" / name).is_dir()
                for path in _shipped(dest / "skills" / name)}
+    present |= {path.relative_to(repo).as_posix() for kind in ASSET_KINDS if (repo / ASSET_ROOT / kind).is_dir()
+                for path in _shipped(repo / ASSET_ROOT / kind)}
     results: list[tuple[str, str]] = []
     for path in sorted(recorded.keys() | present):
         file = repo / path
