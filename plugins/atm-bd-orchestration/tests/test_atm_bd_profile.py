@@ -21,6 +21,14 @@ def bead_prefix(monkeypatch):
     monkeypatch.setattr("atm_bd.repo_config._prefix", lambda repo: "myp")
 
 
+@pytest.fixture(autouse=True)
+def quality_policy(tmp_path):
+    """atm-bd 0.25.24 refuses a profile with a quality-mgr role when the repository has no quality policy."""
+    policy = tmp_path / ".claude/project/quality-policy.md"
+    policy.parent.mkdir(parents=True)
+    policy.write_text("# Quality Policy\n", encoding="utf-8")
+
+
 def run_atm_bd(repo: Path, capsys) -> tuple[int, str]:
     rc = cli.main(["install", "atm-bd-orchestration", "--repo", str(repo)])
     return rc, capsys.readouterr().out
