@@ -2,18 +2,19 @@
 
 ## [0.22.1] - 2026-12-11
 
-Requires atm-bd >= 0.25.22. 0.22.0 was published to TestPyPI only; 0.22.1 is the first PyPI release.
+Requires atm-bd >= 0.25.25. 0.22.0 was published to TestPyPI only; 0.22.1 is the first PyPI release.
 
 ### Migration
-- atm-bd 0.25.21 installs a profile's templates, formulas, references, resources, schemas, steps and examples once
-  under `.atm-bd/atm-bd-orchestration/`, outside the harness folders, and moves a skill's top-level `*.j2` into that
-  `templates/` folder (ANC-025, ANC-146). Phase files must name templates as
+- atm-bd 0.25.25 (G7) installs a profile's templates and formulas once under `.atm-bd/atm-bd-orchestration/`,
+  outside the harness folders, and moves a skill's top-level `*.j2` into that `templates/` folder; references,
+  resources, schemas, examples and roles stay in each harness skill folder (ANC-025, ANC-146, ANC-140; #1088). Phase files must name templates as
   `.atm-bd/atm-bd-orchestration/templates/<name>`; an old `.claude/skills/atm-bd-orchestration/templates/...`
   path is `config_invalid`, and the message names the fix (#1086).
 
 ### Changed
 - The skills, console and hook doctor read the installed templates and formulas from `.atm-bd/atm-bd-orchestration/`;
-  the hook doctor checks them for modified, missing and extra files (#1086).
+  the hook doctor checks them for modified, missing and extra files (#1086, #1088).
+- `assets/profile.toml` declares 0.22.1, the version atm-bd records in `installed.toml` (#1088).
 - atm-beads, plan-hardening and the plan reviewer agents come from the atm-bd kit; this package's copies are removed,
   and the orchestration-only scripts moved under `skills/atm-bd-orchestration/` (#1083).
 - A step's worktree is the `git worktree list` entry on the bead's branch; `worktree_base` and the bead
