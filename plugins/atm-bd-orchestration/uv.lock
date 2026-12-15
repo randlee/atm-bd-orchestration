@@ -13,7 +13,7 @@ wheels = [
 
 [[package]]
 name = "atm-bd"
-version = "0.25.32"
+version = "0.25.33"
 source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "packaging" },
@@ -21,11 +21,11 @@ dependencies = [
     { name = "sc-compose" },
     { name = "tomlkit" },
 ]
-sdist = { url = "https://files.pythonhosted.org/packages/25/5c/e3613c571acad6d6a72d1968ba67c999ed6921eb02e9e270716c5024ea8b/atm_bd-0.25.32.tar.gz", hash = "sha256:38226f662d1441de7d8d49fb59b859ab7b85d5ac3c070b60d5d99c5ca3f902cd", size = 387014, upload-time = "2026-12-15T02:01:42.818Z" }
+sdist = { url = "https://files.pythonhosted.org/packages/41/22/4655ad2b929b52c59c75ef0d16d2bee7588d42c6c25aa1636d2f018e808d/atm_bd-0.25.33.tar.gz", hash = "sha256:efbd1b87992039396837367e12b9020d0e2ee4e18350000e49ed8c8ee46a7c47", size = 387507, upload-time = "2026-12-15T04:57:29.935Z" }
 wheels = [
-    { url = "https://files.pythonhosted.org/packages/4b/f5/4ddcf3eb4489bfc8282fb0faf6d0646979b921e6b09b6b69f0a159d35d7e/atm_bd-0.25.32-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:d0a97df47e25f2c41f278142b88a4cae8942b37436354402c07b9c12bed7c9a2", size = 1057478, upload-time = "2026-12-15T02:01:38.664Z" },
-    { url = "https://files.pythonhosted.org/packages/fd/41/4c38a9b98329c8b61ff21ecad6a6e6a776f6b96394f0a2e90c50e7c5ff17/atm_bd-0.25.32-cp311-abi3-manylinux_2_34_x86_64.whl", hash = "sha256:2a78739d6f443cd4f4afb1212b7f7b2d0ef4b624bfd6a1fdb266009d52328537", size = 1134144, upload-time = "2026-12-15T02:01:40.113Z" },
-    { url = "https://files.pythonhosted.org/packages/77/7f/4c0018b7aee822a4e3f349fef8bd91cb89079cea2f6a57358f5ade488ec6/atm_bd-0.25.32-cp311-abi3-win_amd64.whl", hash = "sha256:bfb16c66b7ff72b692761e6b16f6e44cc09b796dcdbdb3a781a5e2fc27383cc4", size = 941098, upload-time = "2026-12-15T02:01:41.576Z" },
+    { url = "https://files.pythonhosted.org/packages/8e/a4/4d5dd374bc21aba327587ad93a991d640469f762e58a8afa6722f9297ef6/atm_bd-0.25.33-cp311-abi3-macosx_11_0_arm64.whl", hash = "sha256:76e043258e304a456c5a5a80584a7c400c943a211bdedc31ce8eb12147800df5", size = 1057515, upload-time = "2026-12-15T04:57:25.347Z" },
+    { url = "https://files.pythonhosted.org/packages/16/1f/00f176713e199701120b1f0f8e5e33870f66d6d0b7de48d1c7f75eb3e618/atm_bd-0.25.33-cp311-abi3-manylinux_2_34_x86_64.whl", hash = "sha256:607fd829a6bf4ab78e5fde2ae7f084942109c3fa5153a4f9dd7cf617dff8de54", size = 1134162, upload-time = "2026-12-15T04:57:27.1Z" },
+    { url = "https://files.pythonhosted.org/packages/6b/63/98766bbe683583e4ae52fa24aca43b88b11792bd4eb13d2203d5446200e6/atm_bd-0.25.33-cp311-abi3-win_amd64.whl", hash = "sha256:5c13ea6e8ced287ca849416b59b7044f4b12f32750a0847a140de44ad7691a2a", size = 941198, upload-time = "2026-12-15T04:57:28.575Z" },
 ]
 
 [[package]]
@@ -53,7 +53,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "atm-bd", specifier = ">=0.25.32" },
+    { name = "atm-bd", specifier = ">=0.25.33" },
     { name = "pydantic", specifier = ">=2" },
     { name = "pyyaml" },
     { name = "rich", specifier = ">=15.0.0,<16" },

@@ -73,6 +73,7 @@ artifacts:
     - skills/atm-bd-orchestration/references/post-mortem-context-preparation.md
     - skills/atm-bd-orchestration/references/post-mortem-jev.md
     - skills/atm-bd-orchestration/references/post-mortem.md
+    - skills/atm-bd-orchestration/resources/pour.md
     - skills/atm-bd-orchestration/roles/quality-mgr.md
     - skills/atm-bd-orchestration/schemas/sanity-bead.schema.json
     - skills/atm-bd-orchestration/scripts/BD-CACHE.md
