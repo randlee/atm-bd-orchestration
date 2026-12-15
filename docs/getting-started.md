@@ -166,7 +166,7 @@ Two files are easy to mix up. The **sprint index**, `<plans_dir>/phase-<x>.jsonl
 2. **Create the integration branch** (the phase file's `integration_branch`) from your base branch and push it.
 3. **Check beads.** Run `bd doctor --json`. Any check with `"status": "error"` stops the plan.
 4. **Write the plan.**
-   - Render the phase root (`plan-root.json.j2`), the stack bead (`stack-bead.json.j2`) and one sprint bead per sprint (`sprint-bead.json.j2`) from `.atm-bd/atm-beads/templates/`, each with `sc-compose render --strict`, into `<scratch>/plan.jsonl`. Example vars are in `.claude/skills/atm-beads/examples/`, and `.claude/skills/atm-beads/resources/planning.md` has the exact commands.
+   - Render the phase root (`plan-root.json.j2`), the stack bead (`stack-bead.json.j2`) and one sprint bead per sprint (`sprint-bead.json.j2`) from `.atm-bd/atm-beads/templates/`, each with `sc-compose render --strict`, into `<scratch>/plan.jsonl`. Example vars are in `.claude/skills/atm-beads/examples/`, and `.atm-bd/atm-beads/resources/planning.md` has the exact commands.
    - Write the sprint index `<plans_dir>/phase-<x>.jsonl`.
 5. **Validate it before import.** `.claude/skills/atm-bd-orchestration/scripts/validate-plan --file <scratch>/plan.jsonl --phase <x> --index <plans_dir>/phase-<x>.jsonl` must pass. Never edit the plan or the script just to make it pass.
 6. **Import and pour.**
@@ -190,7 +190,7 @@ When the phase is done (or paused), turn things off: `atm hook disable --phase <
 
 A prompt that works: *"Use atm-beads to turn docs/design/x.md into a phase plan for phase bk with `<lead>` as lead, validate it, pour the beads, and send it for plan review."*
 
-To bring in a plan you already wrote in markdown, ask Claude to follow `.claude/skills/atm-beads/resources/importing-md-plan.md`.
+To bring in a plan you already wrote in markdown, ask Claude to follow `.atm-bd/atm-beads/resources/importing-md-plan.md`.
 
 ## Who sends which work
 

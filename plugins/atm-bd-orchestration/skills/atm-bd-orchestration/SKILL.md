@@ -24,8 +24,8 @@ ready: `bd ready` answers it, from the dependency edges written at plan time
 and at runtime. Agents never decide phase, cursor or done-ness.
 
 The plan is written with the `atm-beads` skill
-(`.claude/skills/atm-beads/resources/planning.md`,
-`.claude/skills/atm-beads/resources/atm-beads-plan-guidelines.md`).
+(`.atm-bd/atm-beads/resources/planning.md`,
+`.atm-bd/atm-beads/resources/atm-beads-plan-guidelines.md`).
 The flow and the dependency edges are in
 `.claude/skills/atm-bd-orchestration/references/orchestrating.md`; this skill is
 the lead's loop and the full set of assignment, close and bead templates.
@@ -317,7 +317,7 @@ Requirements and ADRs are the tight part of the gate. Every dev bead lists
 its governing ids in `metadata.requirements` and `metadata.adrs`, or exactly
 `["NONE"]`. quality-mgr rejects the plan as blocking when a list is missing,
 names an id that does not exist (except as
-New Ids (`.claude/skills/atm-beads/resources/planning.md`) allows), names an id that does not govern the work,
+New Ids (`.atm-bd/atm-beads/resources/planning.md`) allows), names an id that does not govern the work,
 or omits one the work touches. The dev reads them before coding, and QA
 checks the change against them.
 
