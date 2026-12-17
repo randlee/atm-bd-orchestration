@@ -9,6 +9,8 @@ For each `stage:finding` bead:
 3. When findings tied to one record keep accumulating, stop and review that record before accepting more.
 4. Decide reversible single-module questions yourself; file anything else as a decision bead for the lead.
 
+## Line-budget overruns
+
 A line overage (delivered lines over the bead's `line_budget`) escalates to you. Determine the root cause and decide (Rand, 2026-12-17):
 
 a) gap missed in planning (arch can approve).
