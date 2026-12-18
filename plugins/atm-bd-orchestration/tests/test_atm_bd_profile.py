@@ -139,7 +139,7 @@ CLAUDE_PATH = re.compile(
 # atm-bd 0.25.21 installs these folders, and a skill's top-level *.j2 as templates, once under
 # .atm-bd/<profile>/ for every skill of the profile (ANC-025, ANC-146).
 LINK = re.compile(r"\]\(([^)#\s]+)")
-MOVED_KINDS = frozenset({"templates", "formulas"})  # G7: the prose kinds and roles/ stay in the skill folder
+MOVED_KINDS = frozenset({"templates", "formulas", "resources"})  # G7 + atm-bd 0.25.32: the other prose kinds and roles/ stay in the skill folder
 
 
 def installed(rel: str) -> Path:
@@ -184,3 +184,21 @@ def test_lite_and_orchestration_install_together_in_either_order(tmp_path, capsy
         assert rc == 0, (profile, capsys.readouterr())
     done = run_doctor(tmp_path)
     assert (done.returncode, done.stdout.splitlines()[-1]) == (0, "PASS"), done.stdout + done.stderr
+
+
+def test_the_installed_task_close_hook_declares_the_timeout_atm_requires(tmp_path, capsys):
+    """`atm hook register` reads exactly one positive integer TIMEOUT_MS from the module (atm 1.7.2,
+    crates/atm/src/commands/hook_module.rs); atm-bd verify checks the same contract when it has it."""
+    import ast
+
+    assert run_atm_bd(tmp_path, capsys)[0] == 0
+    module = tmp_path / ".claude/skills/atm-bd-orchestration/scripts/task.close.py"
+    values = [node.value for node in ast.parse(module.read_text()).body
+              if isinstance(node, ast.Assign) and any(getattr(t, "id", None) == "TIMEOUT_MS" for t in node.targets)]
+    assert len(values) == 1 and isinstance(values[0], ast.Constant) and type(values[0].value) is int
+    assert values[0].value > 0
+    try:
+        from atm_bd.hook_contract import timeout_issues
+    except ImportError:  # atm-bd before 0.25.45 has no hook contract check
+        return
+    assert not timeout_issues(module, "hook")

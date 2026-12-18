@@ -10,7 +10,6 @@ import tempfile
 import unittest
 from pathlib import Path
 
-import atm_bd
 
 from phase_fixtures import phase_data, phase_toml, run_subprocess, write_phase
 from skill_assets import asset_dir  # noqa: E402
@@ -263,29 +262,17 @@ class ValidatePlan(Repo):
         self.assertIn(".atm-bd/phase-t.toml does not exist", out.stderr)
 
     def test_published_schemas_are_exported_from_the_models(self):
+        """Orchestration's own shipped schemas match its models' export. The atm-bd kit ships the base models,
+        which a profile extends, so the kit is not compared here (arch-ai, 2026-12-18)."""
         with tempfile.TemporaryDirectory() as d:
             run_subprocess([sys.executable, str(ROOT / "scripts" / "bead_schema.py"), "export", d], check=True)
-            for exported in sorted(Path(d).iterdir()):
-                with self.subTest(schema=exported.name):
-                    shipped = asset_dir("schemas") / exported.name
-                    if shipped.is_file():
-                        self.assertEqual(shipped.read_text(), exported.read_text(),
-                                         "run: scripts/bead_schema.py export schemas")
-                        continue
-                    # The stage schemas ship in the atm-bd kit's atm-beads. The kit still requires `worktree`, which
-                    # this repo no longer pours; atm-bd 0.25.16 drops it (arch-ai, #1078). Until then they match without it.
-                    kit = Path(atm_bd.__path__[0]) / "skills/atm-beads/schemas" / exported.name
-                    self.assertEqual(without_worktree(json.loads(kit.read_text())),
-                                     json.loads(exported.read_text()), "run: scripts/bead_schema.py export schemas")
-
-
-def without_worktree(node):
-    """A JSON schema with the `worktree` property and its `required` entry removed, at every level."""
-    if isinstance(node, list):
-        return [without_worktree(item) for item in node if item != "worktree"]
-    if isinstance(node, dict):
-        return {key: without_worktree(value) for key, value in node.items() if key != "worktree"}
-    return node
+            shipped = sorted(asset_dir("schemas").glob("*.schema.json"))
+            self.assertTrue(shipped, "orchestration ships no schemas")
+            for schema in shipped:
+                with self.subTest(schema=schema.name):
+                    exported = Path(d) / schema.name
+                    self.assertTrue(exported.is_file(), f"{schema.name} has no model; run: scripts/bead_schema.py export")
+                    self.assertEqual(schema.read_text(), exported.read_text(), "run: scripts/bead_schema.py export schemas")
 
 
 class CiCheck(Repo):
