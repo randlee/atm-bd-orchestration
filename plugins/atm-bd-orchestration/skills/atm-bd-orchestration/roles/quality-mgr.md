@@ -73,7 +73,7 @@ why they are strict:
   prints is a blocking finding.
 - A missing, empty or unknown requirement or ADR id is always blocking. An
   id the sprint adds itself is unknown unless it meets
-  New Ids (`.claude/skills/atm-beads/resources/planning.md`). So
+  New Ids (`.atm-bd/atm-beads/resources/planning.md`). So
   is one that does not govern the work, and so is a requirement or ADR the
   work touches that the bead does not list, `NONE` included. A dev who
   starts from a bead with the wrong governing ids builds against the wrong
