@@ -18,6 +18,8 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 import repo_config  # noqa: E402
+
+TIMEOUT_MS = 2500  # atm hook register requires exactly one integer TIMEOUT_MS
 import sanity_task_close_hook  # noqa: E402
 
 
