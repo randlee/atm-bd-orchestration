@@ -108,6 +108,8 @@ def check(dest: Path) -> list[tuple[str, str]] | None:
                for path in _shipped(dest / "skills" / name)}
     present |= {path.relative_to(repo).as_posix() for kind in ASSET_KINDS if (repo / ASSET_ROOT / kind).is_dir()
                 for path in _shipped(repo / ASSET_ROOT / kind)}
+    overlays = f"{(ASSET_ROOT / 'roles').as_posix()}/"  # roles/*.repo.md: the repo's own role extensions, not installed files
+    present = {path for path in present if not (path.startswith(overlays) and path.endswith(".repo.md"))}
     results: list[tuple[str, str]] = []
     for path in sorted(recorded.keys() | present):
         file = repo / path
