@@ -1,256 +1,379 @@
-# Getting going with atm-bd
+# Getting started
 
-A plain-language guide for people who drive the work by asking Claude or Codex to do tasks. For exact settings and options, see the [console README](../plugins/atm-bd-orchestration/atm_bd_console/README.md) and the [plugin README](../plugins/atm-bd-orchestration/README.md).
+Four steps take a repository from nothing to a published release:
 
-## What atm-bd is
+1. Read this guide.
+2. Write the pin and the JSON, then install the kit.
+3. Add one block per destination, plus its secrets.
+4. Publish.
 
-atm-bd runs a team of AI agents through a planned phase of work, and gives you a dashboard to watch it. You steer by asking Claude or Codex to do things; the agents pass work to each other through ATM messages and beads.
+Most destinations are one JSON block plus secrets. Two need more than the JSON:
 
-- **Beads** are the to-do items. Each sprint becomes a group of beads: dev, then sanity, then QA. `bd ready` lists what can start now.
-- **ATM** is the mail system the agents use to assign and close tasks.
-- **The skills** (`atm-beads`, `atm-bd-orchestration`) teach each agent its job. They are installed into the repo.
-- **The console** (`atm-bd console`) shows the phase live and sends QA work out on its own when it's ready. Sanity work is sent by the dev's own close, not by the console.
+- crates.io also needs the Cargo layout below and a committed `Cargo.lock`.
+- PyPI also needs a static version in each `pyproject.toml`, and each binding crate listed as a workspace member.
 
-```mermaid
-flowchart LR
-    plan[Write plan] --> review[Plan review]
-    review -- "fail, up to 3 rounds" --> plan
-    review --> pour[Pour beads] --> dev[Dev] --> sanity[Sanity]
-    sanity -- fail --> dev
-    sanity -- pass --> qa[QA]
-    qa -- blocking finding --> fix[Fix] --> fsanity[Sanity] --> fqa[QA]
-    fqa -- pass --> stack
-    qa -- pass --> stack[Land stack] --> done[Phase end]
+Field lists: [`publish-kit-requirements.md`](../.claude/skills/publishing/ref/publish-kit-requirements.md)
+and [`channel-contracts.md`](../.claude/skills/publishing/ref/channel-contracts.md).
+
+## Files you write
+
+1. `release/sc-publish-pin.toml`: copy `release/sc-publish-pin.toml.example` and set the 40-character kit SHA.
+2. `release/sc-publish-consumer-input.json`: the only release manifest. Start from the minimum JSON below.
+3. `scripts/prerelease_tag.py`: only if you opt into GitHub prereleases.
+
+Never edit a file that `install.py` writes. That covers every copied kit file (`.github/`, `.claude/`, `.codex/`, `.cursor/`, `docs/`, `README.sc-publish.md`, the starter templates under `release/homebrew/` and `release/scoop/`) and the three rendered files (`release/publish-artifacts.toml`, `release/publish-channel-contracts.toml`, `release/publish-preflight.toml`). To change anything, edit the JSON or the pin and re-run install. A repeat `--dry-run` must exit 0.
+
+## Install
+
+Clone sc-publish at the pin SHA into `.sc-publish-kit/`. Add both `.sc-publish-kit/` and `.sc-publish-venv/` to `.gitignore`.
+
+`install.py` overwrites any file of yours at a kit path without warning, for example `.github/workflows/release.yml`, `docs/getting-started.md` or anything under `docs/sprints/`. Only `README.md` is installed under another name (`README.sc-publish.md`). Move conflicting files first.
+
+```bash
+publish_python="$(python3 .sc-publish-kit/plugins/sc-publish/.github/scripts/bootstrap_sc_compose.py --venv .sc-publish-venv)"
+"$publish_python" .sc-publish-kit/plugins/sc-publish/install.py \
+  --input release/sc-publish-consumer-input.json .
+"$publish_python" .sc-publish-kit/plugins/sc-publish/install.py \
+  --dry-run --input release/sc-publish-consumer-input.json .
 ```
 
-The next sprint's dev starts as soon as this one's sanity passes; it doesn't wait for QA. A blocking QA finding gets its own fix, sanity and QA beads under the same sprint; the sprint's dev bead does not run again.
+Check the manifest and the Cargo versions, then list the secrets and environments the manifest needs. `validate-manifest` alone does not check versions; Release Preflight runs `verify-version-lockstep` and fails on it.
 
-| Role | What it does |
-| --- | --- |
-| Lead | Runs the phase: dispatches ready work, owns the PR stack and the merge, makes the calls, escalates to you |
-| Planner | Turns a design into the phase plan |
-| Dev | Builds one bead on its own branch and opens a PR |
-| Dev-sanity | Checks every promised deliverable exists and lint passes; not a quality review |
-| Quality-mgr | Runs QA, plan review and the phase-end review through a panel of reviewers |
-| `atm-bd@tool` | The sender address of the console and the bd-cache cron, not an agent |
+```bash
+python3 .github/scripts/release_artifacts.py validate-manifest \
+  --manifest release/publish-artifacts.toml --workspace-toml Cargo.toml
+python3 .github/scripts/release_artifacts.py verify-version-lockstep \
+  --manifest release/publish-artifacts.toml --workspace-toml Cargo.toml
+python3 .github/scripts/release_artifacts.py preflight-secret-plan \
+  --manifest release/publish-artifacts.toml
+```
 
-The lead does not write code. If you find it implementing, that's a stall.
+Commit the installed files. Release workflows run the kit from the release tag, so install before you tag.
 
-## One-time machine setup
+## Cargo layout
 
-You need these command-line tools and three Python packages. Check them once per machine. The installer refuses to run when a tool it checks is missing or older than the version shown.
+- `workspace_toml` names the root `Cargo.toml`. A workspace uses `[workspace.package].version` as its release version. A single-crate project may instead use `[package].version` in that root manifest.
+- List every non-root `cargo_toml` directory literally in `[workspace].members`. A glob such as `"crates/*"` fails `validate-manifest`; a root package needs no members entry.
+- Every `"publish": true` workspace member sets `version.workspace = true`. A root package with no `[workspace]` may declare the release version directly in `[package].version`; a root package with `[workspace]` must use `version.workspace = true`.
+- Commit `Cargo.lock`. Preflight runs `cargo package --locked` and releases run `cargo publish --locked`.
 
-| Tool | Why | Needs | Install | Check |
+```toml
+[workspace]
+members = ["crates/example"]
+
+[workspace.package]
+version = "0.1.0"
+```
+
+## Minimum JSON
+
+This JSON publishes crates.io and a GitHub Release carrying the `example` binary archive. `"channels": {}` adds nothing else.
+
+- `release_targets` must be non-empty.
+- Each `release_binaries` name must be a Cargo `[[bin]]` name.
+- The GitHub Release needs at least one asset: a binary, a wheel or sdist, or an npm package. A crates-only manifest (`"release_binaries": []` with no Python or npm packages) fails at `release.yml` "Collect archives", because nothing was uploaded and `artifacts/` does not exist. This is a kit gap.
+- Crates publish in `publish_order`. A crate with `"publish": false` takes `"publish_order": 0`.
+- A crate may opt in to `"verify_registry_visibility": true`. After uploading that exact
+  version, both the first-publish and retry workflows confirm its contract-derived
+  registry lookup reports published before continuing to dependent crates. An
+  absent or indeterminate result stops the run; use the existing release/channel
+  retry once visibility is established. Omit the field (or use `false`) to retain
+  the existing behavior. The optional wait interval is not used as visibility proof.
+
+```json
+{
+  "schema_version": 1,
+  "project": {
+    "name": "example",
+    "archive_prefix": "example",
+    "description": "Example library",
+    "homepage": "https://github.com/example/example",
+    "license": "MIT",
+    "workspace_toml": "Cargo.toml",
+    "rust_toolchain": "1.94.1"
+  },
+  "release_targets": [
+    {"target": "x86_64-unknown-linux-gnu", "os": "ubuntu-latest", "archive": "tar.gz"}
+  ],
+  "crates": [
+    {
+      "artifact": "example",
+      "package": "example",
+      "cargo_toml": "crates/example/Cargo.toml",
+      "publish": true,
+      "publish_order": 1,
+      "wait_after_publish_seconds": 0
+    }
+  ],
+  "release_binaries": [{"name": "example"}],
+  "python_packages": [],
+  "python_distributions": [],
+  "npm_packages": [],
+  "channels": {}
+}
+```
+
+## One-time repository setup
+
+- Enable immutable releases: Settings → General → Releases. `release.yml` fails closed without it, and every downstream channel is denied. Enable it before the first release. A release created mutable cannot be fixed; publish a new version instead.
+- Create each GitHub environment a destination below names (Settings → Environments). Release Preflight fails when one is missing.
+- Use a `develop` and `main` branch model. `release-candidate.yml` tags `origin/develop` as `release-candidate-vX.Y.Z`. `release.yml` requires that tag to be an ancestor of `origin/main`, and builds and tags `vX.Y.Z` from `origin/main`. Merge the version bump to `main` before you publish. See [`release-state-strategy.md`](../.claude/skills/publishing/ref/release-state-strategy.md).
+
+## Destinations
+
+Each block merges into the minimum JSON. `project` and `channels` blocks add keys. `release_targets` blocks add targets; keep the ones you already have. Every other key replaces its list.
+
+### crates.io (always on)
+
+- **JSON:** the `crates` list in the minimum JSON. Nothing else.
+- **Templates:** none.
+- **Setup:** create environment `crates-io`. Add repository secret `CARGO_REGISTRY_TOKEN`: a crates.io API token with the publish-new and publish-update scopes.
+- **Confirm:** `curl -sf https://crates.io/api/v1/crates/example/0.1.0` succeeds.
+
+### GitHub Release (always on)
+
+- **JSON:** none. Binary archives come from `release_binaries` × `release_targets`. Wheels, sdists and npm tarballs come from their own blocks.
+- **Templates:** none.
+- **Setup:** immutable releases. No secret: `release.yml` uses `GITHUB_TOKEN` with `contents: write`.
+- **Confirm:** `gh api repos/OWNER/REPO/releases/tags/v0.1.0 --jq '.immutable, [.assets[].name]'` prints `true` and lists every asset plus `checksums.txt`.
+
+### PyPI and TestPyPI
+
+One channel covers both. The `testpypi` release target uploads to TestPyPI as a rehearsal. Production PyPI publishes from `pypi-publish.yml` after the immutable Release exists.
+
+**JSON:** each distribution needs a `python_packages` entry with the same `package` name. Declaring `channels.pypi` is what publishes to PyPI; the optional `publish` string on a package is a label the kit does not read. Use `cargo_manifest` for maturin, or `"build_system": "setuptools"` instead. `wheels` lists GitHub runner labels. A wheels-only project sets `"release_binaries": []`.
+
+```json
+{
+  "python_packages": [
+    {"artifact": "example-py-wheel", "package": "example-py", "manifest": "crates/example-py/pyproject.toml", "module": "example_py"}
+  ],
+  "python_distributions": [
+    {"name": "example-py", "source": "crates/example-py", "cargo_manifest": "crates/example-py/Cargo.toml", "module_path": "crates/example-py", "sdist": true, "wheels": ["ubuntu-latest", "macos-latest", "windows-latest"]}
+  ],
+  "channels": {
+    "pypi": {
+      "workflow": "pypi-publish.yml",
+      "dispatch_inputs": {"target": "production"},
+      "credential_rehearsal_inputs": {"target": "testpypi"},
+      "test_repository": "testpypi",
+      "production_repository": "pypi"
+    }
+  }
+}
+```
+
+- **Templates:** none. Edit each `pyproject.toml`: `[project].name` must equal `package`, and `[project].version` must be a static `version = "X.Y.Z"` line equal to the workspace version. `dynamic = ["version"]` fails `sync-python-version` in the wheel build. List a maturin crate in `[workspace].members`.
+- **Setup:** create environments `pypi` and `testpypi`. Add environment secret `PYPI_API_TOKEN` to `pypi` and `TEST_PYPI_API_TOKEN` to `testpypi`. A new project needs an account-scoped token for its first upload.
+- **Confirm:** `curl -sf https://pypi.org/pypi/example-py/0.1.0/json` succeeds (`test.pypi.org` for the rehearsal); `pip install example-py==0.1.0`.
+
+To rehearse a candidate before it reaches `main`, dispatch `release.yml` on
+the candidate ref with `target=testpypi` and `rehearsal_dispatch_ref=true`.
+The readiness gate validates that ref and the builds use its validated commit;
+production and rehearsals without the opt-in continue to use `origin/main`.
+When `GITHUB_OUTPUT` is set, the readiness gate writes the validated commit
+as `release_sha`, the same value the release workflow uses as `build_ref`.
+TestPyPI does not replace existing files: uploads use `--skip-existing`, so a
+later run of the same version may skip artifacts from the earlier run. A
+skipped upload is not evidence that the newly built artifact was published.
+
+For any channel, `credential_rehearsal_workflow` may name a workflow installed
+by the kit; omitted, it uses the channel's production workflow.
+`credential_rehearsal_tag_input` selects the workflow input receiving the
+unchanged `vX.Y.Z` tag; omitted, it is `tag`. For a candidate-ref rehearsal,
+set these to `release.yml` and `version`, and include `target=testpypi` and
+`rehearsal_dispatch_ref=true` in `credential_rehearsal_inputs`. Production
+dispatch remains unchanged.
+
+### Homebrew
+
+**JSON:** `release_targets` must include both macOS targets and the Linux target. `assets` maps exactly `macos_arm`, `macos_intel` and `linux`. `renderer_target` must be an `ubuntu-latest` `tar.gz` target. `test_output` must appear in the output of `<test_binary> <test_command>`.
+
+```json
+{
+  "project": {"renderer_archive_path": "bin/example"},
+  "release_targets": [
+    {"target": "x86_64-unknown-linux-gnu", "os": "ubuntu-latest", "archive": "tar.gz"},
+    {"target": "aarch64-apple-darwin", "os": "macos-latest", "archive": "tar.gz"},
+    {"target": "x86_64-apple-darwin", "os": "macos-latest", "archive": "tar.gz"}
+  ],
+  "release_binaries": [{"name": "example"}],
+  "channels": {
+    "homebrew": {
+      "workflow": "homebrew-publish.yml",
+      "dispatch_inputs": {},
+      "tap_repository": "example/homebrew-tap",
+      "renderer_target": "x86_64-unknown-linux-gnu",
+      "formulas": [
+        {"path": "Formula/example.rb", "template": "release/homebrew/formula.rb.j2", "class": "Example", "binaries": ["example"], "test_binary": "example", "test_command": "--version", "test_output": "example", "release_track": "stable"}
+      ],
+      "assets": [
+        {"key": "macos_arm", "target": "aarch64-apple-darwin"},
+        {"key": "macos_intel", "target": "x86_64-apple-darwin"},
+        {"key": "linux", "target": "x86_64-unknown-linux-gnu"}
+      ]
+    }
+  }
+}
+```
+
+- **Templates:** `release/homebrew/formula.rb.j2` is a shipped starter and works unedited. To customize, copy it to a new path such as `release/homebrew/example.rb.j2`, edit the copy, and point `template` at it.
+- **Setup:** create the tap repository `example/homebrew-tap` with at least one commit on its default branch. Add repository secret `HOMEBREW_TAP_TOKEN`: a token with contents write access to the tap.
+- **Confirm:** the tap gets a commit `chore: bump example to v0.1.0`; `brew install example/tap/example && example --version`.
+
+### Scoop
+
+**JSON:** `release_targets` must include the Windows `zip` target and the Linux `tar.gz` renderer target. `binary` is the path inside the archive: `bin/<name>.exe`.
+
+```json
+{
+  "project": {"renderer_archive_path": "bin/example"},
+  "release_targets": [
+    {"target": "x86_64-unknown-linux-gnu", "os": "ubuntu-latest", "archive": "tar.gz"},
+    {"target": "x86_64-pc-windows-msvc", "os": "windows-latest", "archive": "zip"}
+  ],
+  "release_binaries": [{"name": "example"}],
+  "channels": {
+    "scoop": {
+      "workflow": "scoop-publish.yml",
+      "dispatch_inputs": {},
+      "bucket_repository": "example/scoop-bucket",
+      "manifest_path": "bucket/example.json",
+      "manifest_template": "release/scoop/manifest.json.j2",
+      "installer_target": "x86_64-pc-windows-msvc",
+      "binary": "bin/example.exe",
+      "renderer_target": "x86_64-unknown-linux-gnu"
+    }
+  }
+}
+```
+
+- **Several binaries:** to put more than one binary on `PATH`, replace `"binary"` with `"binaries": ["example", "example-helper"]`. Each name must be in `release_binaries`, and each gets a Scoop shim at `bin/<name>.exe`. Set `binary` or `binaries`, not both.
+- **Templates:** `release/scoop/manifest.json.j2` is a shipped starter and works unedited. To customize, use a copy at a new path, as for Homebrew.
+- **Setup:** create the bucket repository `example/scoop-bucket` with at least one commit. Add repository secret `SCOOP_BUCKET_TOKEN`: a token with contents write access to the bucket.
+- **Confirm:** the bucket's `bucket/example.json` shows the new version; `scoop bucket add example https://github.com/example/scoop-bucket`, then `scoop install example/example`.
+
+### WinGet
+
+**JSON:** `release_targets` must include the Windows `zip` target. `identifier` must match the package already in winget-pkgs.
+
+```json
+{
+  "release_targets": [
+    {"target": "x86_64-pc-windows-msvc", "os": "windows-latest", "archive": "zip"}
+  ],
+  "release_binaries": [{"name": "example"}],
+  "channels": {
+    "winget": {
+      "workflow": "winget-publish.yml",
+      "dispatch_inputs": {},
+      "identifier": "Example.Example",
+      "installer_target": "x86_64-pc-windows-msvc"
+    }
+  }
+}
+```
+
+- **Templates:** none. `winget-publish.yml` derives the new manifest from the previous winget-pkgs version.
+- **Setup:**
+  - Fork `microsoft/winget-pkgs` into the account that owns this repository.
+  - Submit the first version by hand, for example with `wingetcreate new`, and wait for it to merge. The workflow only updates an existing package.
+  - In the hand-submitted first version, set `NestedInstallerType: portable` and give `NestedInstallerFiles` one entry per binary to put on PATH, each with a `PortableCommandAlias`. Later updates keep exactly that list, so adding a binary later takes a manual edit to winget-pkgs.
+  - Add repository secret `WINGET_GITHUB_TOKEN`: a classic token with `public_repo` scope from the fork owner.
+- **Confirm:** a pull request for `Example.Example 0.1.0` opens on `microsoft/winget-pkgs`. After it merges, `winget install Example.Example`.
+
+### npm
+
+**JSON:** declare `npm_packages` and `channels.npm` together. `source` is a directory with a committed `package.json` and `package-lock.json`.
+
+```json
+{
+  "npm_packages": [{"name": "@example/client", "source": "bindings/js"}],
+  "channels": {
+    "npm": {"workflow": "npm-publish.yml", "dispatch_inputs": {"dry_run": "false"}}
+  }
+}
+```
+
+- **Templates:** none. In `package.json`, `name` must equal the declared name, `version` must equal the release version, and the package must be public.
+- **Setup:** the npm scope (user or organization) must already exist. Create environment `npm` and add environment secret `NPM_TOKEN`: an npm token allowed to publish new packages in that scope. The workflow publishes with `--access public`. Immutable releases are required.
+- **Confirm:** `npm view @example/client@0.1.0 version` prints `0.1.0`.
+
+### GitHub prerelease (`/prerelease`)
+
+A prerelease creates a GitHub prerelease only. It never touches crates.io, PyPI, Homebrew, Scoop, WinGet or npm. It needs `release_binaries` or Python wheels.
+
+**JSON:** keep `tag_prefix` as `prerelease/v`, because `prerelease-archive.yml` triggers only on `prerelease/v*.*.*` tags. Every name in `binaries` must be a release binary. `verify` must print the installed version. Placeholders: `{version}`, `{stage_dir}`, `{python}`, `{selector_dir}`, `{wheels}`.
+
+```json
+{
+  "release_binaries": [{"name": "example"}],
+  "prerelease": {
+    "tag_prefix": "prerelease/v",
+    "tag_script": "scripts/prerelease_tag.py",
+    "install_root": "~/.example-builds",
+    "binaries": ["example"],
+    "selector_dir": {
+      "darwin": "~/.example-builds/selectors/darwin",
+      "linux": "~/.example-builds/selectors/linux",
+      "windows": "%LOCALAPPDATA%\\example\\prerelease-selectors"
+    },
+    "post_install": "{selector_dir}/example --version",
+    "verify": "{selector_dir}/example --version",
+    "protected_branches": ["develop", "main"]
+  }
+}
+```
+
+A wheels-only project sets `"release_binaries": []` and `"binaries": []`, and installs its wheels instead:
+
+```json
+{
+  "post_install": "{python} -m pip install --force-reinstall {wheels}",
+  "verify": "{python} -m pip show example-py"
+}
+```
+
+**Tag script:** you write `scripts/prerelease_tag.py`. The kit does not choose the version or create the tag. With `--dry-run`, the script prints its plan and changes nothing. A real run:
+
+1. picks a version never published, patch-bumping the workspace version if needed;
+2. commits the bump, so the tagged commit's workspace version equals the tag version;
+3. pushes the branch, then creates and pushes `prerelease/vX.Y.Z`;
+4. prints this line, which the kit parses:
+
+```text
+created and pushed prerelease/v0.1.1 from <commit>
+```
+
+- **Templates:** none.
+- **Setup:** no secret. Run from a clean, non-protected branch with an authenticated `gh`. Do not pass a version to `/prerelease`.
+- **Confirm:** `/prerelease --publish` prints the Release URL once every asset and checksum verifies. `/prerelease --list` shows it, and `/prerelease --install` installs it.
+
+## Publish
+
+Publish with `/cursor-publish` (`.cursor/agents/publisher.md`) or the ATM `publisher` teammate. In order, it:
+
+1. cuts `release-candidate-vX.Y.Z` from `develop` with `release-candidate.yml`;
+2. merges the release, including the version bump, to `main`;
+3. runs Release Preflight on that `main` commit;
+4. runs `release.yml`: the TestPyPI rehearsal, then production (crates.io, the `vX.Y.Z` tag and the immutable GitHub Release);
+5. dispatches each declared channel workflow.
+
+Each leg retries by tag on its own. Branch rules: [`release-state-strategy.md`](../.claude/skills/publishing/ref/release-state-strategy.md).
+
+## Checklist
+
+Every destination is a block in `release/sc-publish-consumer-input.json`. Re-run install and `--dry-run` after each change. crates.io and PyPI also need the files in the last column.
+
+| Destination | JSON keys you add | Secrets | Environments | Other repositories or files |
 | --- | --- | --- | --- | --- |
-| `python3` | Runs the installed scripts; the installer accepts 3.11+ when its dependency probe passes | 3.11 for scripts | your system package manager | `python3 --version` |
-| `atm-bd` | The console and the skill installer | 0.19.2 for these steps | `uv tool install atm-bd` | `atm-bd --version` |
-| `atm` | Agent messaging, task assignment, hooks and crons | 1.6.3 or newer | the GitHub prerelease from [randlee/atm-core](https://github.com/randlee/atm-core/releases) until a stable release has `atm hook`; `brew install randlee/tap/atm` gives 1.6.1, which lacks `atm hook` and `atm cron` | `atm --version`, `atm hook --help` |
-| `bd` | Beads, the issue tracker the work runs on | 1.3.0 or newer | `brew install beads` | `bd --version` |
-| `dolt` | The database server behind beads (server mode) | not checked | Homebrew | `which dolt` |
-| `git` | Branches and worktrees | 2.27 or newer | `brew install git` | `git --version` |
-| `jq` | Used by the installed scripts | 1.6 or newer | ships with macOS 15 and later; otherwise `brew install jq` | `jq --version` |
-| `sc-compose` | Renders templates during install | 1.9.0 or newer | `brew update`, then `brew install randlee/tap/sc-compose` | `sc-compose --version` |
-| `gh` | Reads pull requests from GitHub | not checked | Homebrew, then `gh auth login` | `gh auth status` |
-| `gh-stack` | The `gh stack` extension the lead uses to land the stack | not checked | `gh extension install github/gh-stack` | `gh stack --version` |
+| crates.io | `crates` | `CARGO_REGISTRY_TOKEN` (repository) | `crates-io` | root `Cargo.toml` (members, `[workspace.package].version`), each crate `Cargo.toml` (`version.workspace = true`), committed `Cargo.lock` |
+| GitHub Release | none | none (`GITHUB_TOKEN`) | none | none |
+| PyPI and TestPyPI | `python_packages`, `python_distributions`, `channels.pypi` | `PYPI_API_TOKEN`, `TEST_PYPI_API_TOKEN` (environment) | `pypi`, `testpypi` | each `pyproject.toml` (static `version`); binding crate in `[workspace].members` |
+| Homebrew | `release_targets`, `release_binaries`, `project.renderer_archive_path`, `channels.homebrew` | `HOMEBREW_TAP_TOKEN` (repository) | none | tap |
+| Scoop | `release_targets`, `release_binaries`, `project.renderer_archive_path`, `channels.scoop` | `SCOOP_BUCKET_TOKEN` (repository) | none | bucket |
+| WinGet | `release_targets`, `release_binaries`, `channels.winget` | `WINGET_GITHUB_TOKEN` (repository) | none | `winget-pkgs` fork; first version merged by hand |
+| npm | `npm_packages`, `channels.npm` | `NPM_TOKEN` (environment) | `npm` | existing npm scope; `package.json` and `package-lock.json` |
+| `/prerelease` | `prerelease`, plus `scripts/prerelease_tag.py` | none | none | none |
 
-`gh` and `gh-stack` are not checked by the installer, but the orchestration skill checks both before it starts.
-
-atm-bd 0.19.2 is the first release that adds the dev-sanity member and lists its changes when it installs. With 0.19.1, add the dev-sanity member by hand (see "Setting up the team").
-
-The installer checks that its own `uv tool` interpreter can import pydantic, PyYAML and the same sc-compose wheel version as the CLI. The `python3` on PATH is not used for installed scripts; their inline metadata selects Python 3.11.
-
-`atm-bd` carries its own copy of the sc-compose wheel, inside its uv tool environment, and the installer checks that one against the CLI too ("the installer interpreter wheel"). When they differ, reinstall `atm-bd` with the CLI's version:
-
-```bash
-uv tool install --force atm-bd --with "sc-compose>=$(sc-compose --version | awk '{print $NF}')"
-```
-
-Keep `atm-bd` current with `uv tool upgrade atm-bd`, and run the reinstall above again after you upgrade `sc-compose`.
-
-Jev, the reviewer service behind half of each sanity check and the phase-end post-mortem, needs `TYPESAFE_API_KEY` in the environment of the dev-sanity and quality-mgr agents. Without it the Jev half of every sanity check is unavailable, and the phase-end review cannot complete: its check refuses a post-mortem whose Jev status is `unavailable`. Once the repo is installed, check the key with `.claude/skills/atm-bd-orchestration/scripts/jev_client.py --startup`.
-
-## One-time repo setup
-
-Each repo your agents work in needs these in place. Ask Claude to check and create them, then install.
-
-- [ ] A git `origin` with an `owner/name` URL. The console also needs it to be on GitHub.
-- [ ] Beads in server mode: `.beads/metadata.json` has `"dolt_mode": "server"`. Start a `dolt sql-server`, then run `bd init --server --prefix <prefix>` in the repo (`bd init --help` lists the host, port and user options). The bead prefix is read from `.beads/metadata.json`. `bd sync` only works once the database has a Dolt remote: `bd dolt remote add origin <url>`.
-- [ ] The team roster: exactly one member each with agent type `quality-mgr` and `sanity` (`atm members --json`). The scripts find those roles there.
-
-The console and the agents also need:
-
-- [ ] `.atm.toml` at the repo root, with the team name under `[atm]` as `default_team`.
-- [ ] These lines in `.gitignore`, for the files 0.19.0 writes: `.atm-bd/sanity-close/`, `.atm-bd/*.bd-cache.sqlite3*` and `.atm-bd/*.bd-cache.drain.*`.
-- [ ] The file `policy_path` names (your repo's QA policy). QA and the dev templates read it.
-- [ ] The agents and skills the work needs that atm-bd does not ship:
-  - `.claude/agents/quality-mgr.md`;
-  - an agent file for every name in `reviewers_round1`;
-  - `req-qa`, `arch-qa`, `plan-scope-reviewer` and `ceremony-finding-screen`, which every plan review runs;
-  - the `sc-gh-stack` and `sc-gh-stack-view` skills. The dev's close carries `/sc-gh-stack-view` output, and the lead lands the stack with `sc-gh-stack`.
-
-  The two skills come from the `sc-gh-stack` package on [synaptic-canvas](https://github.com/randlee/synaptic-canvas): in Claude Code, run `/sc-manage --install sc-gh-stack --local` (`--global` puts it in `~/.claude` instead). `sc-manage` is itself a synaptic-canvas package; its README installs it with `python3 tools/sc-install.py install sc-manage --dest ~/.claude` from a synaptic-canvas checkout.
-
-  Language "team" packages are planned to provide the reviewer agents, a Rust team first. Until they exist, the repo must supply them itself.
-
-Then:
-
-- [ ] Run `atm-bd install atm-bd-orchestration` from the repo root.
-
-It copies the skills, templates and agents into `.claude/` and records them in `.atm-bd/installed.toml`. On the first install it writes the starter config `.atm-bd/atm-bd-orchestration/config.yaml` and prints the keys to fill in there: `test_command`, `lint_command`, `policy_path` and `reviewers_round1`. A later install keeps that file. The plugin README's "Configuration" table explains each key; `max_sanity_rounds` (default 5) and `gate_timeout_s` (default 180) are optional.
-
-Upgrading a repo from 0.18.x: rerun the install, add the `.gitignore` lines above, and for each active phase do step 7 of "Starting a phase" (the hook and the crons). Then run `.claude/skills/atm-bd-orchestration/scripts/close_fields_backfill.py --phase <x> --apply --actor <your identity>` once for each active phase, so its open beads pass validation. Without `--apply` it only reports what it would change. `--apply` only queues the writes; the bd-cache cron applies them on its next tick, or apply them at once with `.claude/skills/atm-bd-orchestration/scripts/bd_cache.py drain`.
-
-A member's name only has to be unique in its team. Herdr finds an agent by its alias, or by its member name when it has no alias, and that must be unique on the computer. Give the sanity member a name or alias no other member on the computer uses, like `<repo>-sanity`, and give its herdr agent the same name (`herdr agent rename <pane> <name>`), or nudges won't reach it. We recommend a startup block for it in `.atm.toml`:
-
-```toml
-[startup.<sanity-member>]
-all = ["Your role is dev-sanity under atm-bd-orchestration: read .claude/agents/dev-sanity.md now (again after every compaction) and run its Startup section",
-       "Use native atm send or atm ack for messages to <lead>",
-       "Use native atm read to read messages from team-members" ]
-```
-
-A prompt that works: *"Check this repo is ready for atm-bd-orchestration, list what's missing, then install it."*
-
-## Setting up the team
-
-Do this once per repo, after the install. Every agent is a member of your team (the `default_team` in `.atm.toml`).
-
-Add each member: the lead, quality-mgr, each dev, and dev-sanity if the installer didn't:
-
-```bash
-atm teams add-member <team> <member> --agent-type <type> --model <model> \
-  --home-dir <repo> --backend herdr --alias <host-unique name>
-```
-
-- The member name only has to be unique in the team; the alias must be unique on the computer, as for dev-sanity above. A pattern that works: member `team-lead`, alias `<repo>-lead`.
-- Give devs `--agent-type dev`: `sprint-report --dispatch` recommends idle members of that type.
-- Leave `--alias` off only when the member name is already unique on the computer.
-
-Each agent's session needs three environment variables, set when you launch it (in its `[[rmux.windows.panes]]` entry's `env`, for example):
-
-- `ATM_IDENTITY`: its member name, never the alias.
-- `ATM_TEAM`: your team.
-- `BEADS_ACTOR`: the same as `ATM_IDENTITY`.
-
-Give each long-running agent a startup block in `.atm.toml`, so it reads its role whenever it starts. Replace `<lead>`, `<qa>` and the member names with yours:
-
-```toml
-[startup.<lead>]
-all = ["Your role is lead under atm-bd-orchestration: read .claude/skills/atm-bd-orchestration/SKILL.md (Lead Role and Loop) and .claude/skills/atm-beads/SKILL.md now (again after every compaction); on each Loop pass run .claude/skills/atm-bd-orchestration/scripts/bead-queues --phase <x> and act on every row",
-       "Use native atm send or atm ack for messages to team-members",
-       "Use native atm read to read messages from team-members" ]
-
-[startup.<qa>]
-all = ["read .claude/agents/quality-mgr.md for directive",
-       "Your role is quality-mgr under atm-bd-orchestration: read .claude/skills/atm-bd-orchestration/roles/quality-mgr.md now (again after every compaction); where it and quality-mgr.md differ, the role file wins",
-       "Use native atm send or atm ack for messages to <lead>",
-       "Use native atm read to read messages from team-members" ]
-
-[startup.<dev>]
-all = ["Your role is dev under atm-bd-orchestration: work arrives by atm task assign with the dev template; no user is watching, so execute every step through to the task close and never end a turn on a promise of future work",
-       "Use native atm send or atm ack for messages to <lead> or <qa>",
-       "Use native atm read to read messages from team-members" ]
-```
-
-The dev-sanity block is the one the installer recommends, shown above.
-
-The bd-cache cron sends its notices as `atm-bd@tool`, the member the installer adds; there is no `cron` member to add. `cron@tool` is reserved by atm for its own scheduler, and atm refuses any other sender with that name.
-
-## Starting a phase
-
-A phase starts from a design and ends when its plan has passed review and its beads are poured. Name it with a short lowercase id, like `bk`. Hand this whole list to the planner in one ask; you approve the plan review.
-
-Two files are easy to mix up. The **sprint index**, `<plans_dir>/phase-<x>.jsonl`, is committed: one line per sprint, with what it depends on. The **bead file**, `<scratch>/plan.jsonl`, holds the rendered beads you import; keep it outside the repo and never commit it. Everything else about a sprint lives in its beads.
-
-1. **Create the phase file.** `.claude/skills/atm-bd-orchestration/scripts/phase-config init --phase <x> --lead <member>` writes `.atm-bd/phase-<x>.toml`. It never overwrites an existing file. Check the paths and the integration branch it wrote.
-2. **Create the integration branch** (the phase file's `integration_branch`) from your base branch and push it.
-3. **Check beads.** Run `bd doctor --json`. Any check with `"status": "error"` stops the plan.
-4. **Write the plan.**
-   - Render the phase root (`plan-root.json.j2`), the stack bead (`stack-bead.json.j2`) and one sprint bead per sprint (`sprint-bead.json.j2`) from `.atm-bd/atm-beads/templates/`, each with `sc-compose render --strict`, into `<scratch>/plan.jsonl`. Example vars are in `.claude/skills/atm-beads/examples/`, and `.atm-bd/atm-beads/resources/planning.md` has the exact commands.
-   - Write the sprint index `<plans_dir>/phase-<x>.jsonl`.
-5. **Validate it before import.** `.claude/skills/atm-bd-orchestration/scripts/validate-plan --file <scratch>/plan.jsonl --phase <x> --index <plans_dir>/phase-<x>.jsonl` must pass. Never edit the plan or the script just to make it pass.
-6. **Import and pour.**
-   - `bd import --dry-run -i <scratch>/plan.jsonl`, then `bd import -i <scratch>/plan.jsonl`.
-   - `.claude/skills/atm-bd-orchestration/scripts/bead-groups --phase <x>` creates the dev, sanity and QA beads for each sprint.
-   - Right away, create the plan-review bead and make every sprint wait on it: the commands are step 1 of "Plan Gate" in `.claude/skills/atm-bd-orchestration/SKILL.md`.
-   - Then commit the sprint index and the phase file, and push them to the integration branch.
-   - `.claude/skills/sprint-review/scripts/sprint-review --root <root>` draws the phase diagram locally.
-   - `.claude/skills/atm-bd-orchestration/scripts/validate-plan --phase <x>` checks the live beads. It reads the sprint index from the pushed integration branch, so it needs the push.
-7. **Switch on the hook and the crons.** Run these from the repo root before dev work starts.
-   - Register the sanity close hook, with `<prefix>` your bead id prefix and the `dev_sanity_member` from `.atm-bd/atm-bd-orchestration/config.yaml`:
-     `atm hook register task.close --phase <x> --cwd . --module .claude/skills/atm-bd-orchestration/scripts/sanity_task_close_hook.py --custom '{"task_prefix":"<prefix>-<x>-","sanity_agents":["<dev_sanity_member>"]}'`
-   - Once the hook is registered, dev-sanity must close through it (the daemon close flow). In 0.19.2 the dev's close sets this on the sanity assignment (`sanity_close_mode`) by itself. With 0.19.1 the assignment still says `legacy`, so the lead tells the dev-sanity member once, by `atm send`, that the hook is on for phase `<x>` and to use the daemon flow (`.claude/agents/dev-sanity.md`, "Close first, then stack handoff").
-   - Start the bd-cache cron, with the team from `.atm.toml`. It runs for the whole repo, and stops itself when no phase is active, so at each phase start check `atm cron list` and start it again when it isn't listed:
-     `atm cron start bd-cache --phase <x> --cron "*/30 * * * * *" --until-hook --module .claude/skills/atm-bd-orchestration/scripts/bd_cache_cron.py --cwd . --custom '{"team":"<team>"}'`
-   - Schedule `atm-bd cron --phase <x>` every 15 minutes while the phase runs. Each run is one console tick, so it dispatches ready QA work just as the console does. While a console is running, a cron run reports `lock_held` and does nothing. The plugin README's "Phase cron" section has crontab and Hermes examples.
-   - The hook and the bd-cache cron change local ATM daemon state only; they commit nothing and dispatch nothing.
-8. **Review the plan.** Quality-mgr reviews it, for up to three rounds. No dev work starts until it passes.
-
-When the phase is done (or paused), turn things off: `atm hook disable --phase <x> task.close`, and remove the `atm-bd cron` entry from crontab or Hermes.
-
-A prompt that works: *"Use atm-beads to turn docs/design/x.md into a phase plan for phase bk with `<lead>` as lead, validate it, pour the beads, and send it for plan review."*
-
-To bring in a plan you already wrote in markdown, ask Claude to follow `.atm-bd/atm-beads/resources/importing-md-plan.md`.
-
-## Who sends which work
-
-- **The lead** sends plan review, dev and fix work by hand, with `atm task assign` and the phase file's templates. For each dev or fix bead, it also writes the close vars file the dev will need: `.claude/skills/atm-bd-orchestration/scripts/close-vars.py <bead> --out <path>`.
-- **The dev's close sends sanity.** The dev finishes by running `.claude/skills/atm-bd-orchestration/scripts/atm-task-close.py` with that close vars file. It closes the dev bead and task and assigns sanity to the dev-sanity member. Without the close vars file, sanity is never assigned.
-- **The console** (and the `atm-bd cron` tick) sends QA once sanity passes. It never sends sanity work.
-
-## Day to day: what to ask Claude or Codex
-
-Ask the lead's session; it holds the phase and hands work out. Name the skill when you can, so the agent loads the right instructions.
-
-| You want | Ask |
-| --- | --- |
-| Keep work moving | "Using atm-bd-orchestration, run the loop for phase bk: check bd ready and dispatch what's ready." |
-| Know where things stand | "Run sprint-report for phase bk." |
-| See the dependency graph | "Run sprint-review for phase bk and show me the DAG." |
-| See QA results | "Run /qa-report and show the last 20 rows." |
-| Find out why a plan fails | "Run validate-plan --phase bk and tell me what's wrong." |
-| Land finished work | "Use sc-gh-stack to land the phase bk stack." (lead only) |
-| Finish the phase | "Run the phase-end review and post-mortem for phase bk." |
-
-Three rules the agents follow, so you don't have to ask for them:
-
-- A bead is only dispatched once `bd ready` lists it.
-- A task closes only through its close template; a push or a progress note closes nothing.
-- A missing tool, wrong identity or `bd doctor` error means stop and report, never work around it.
-
-## Watching the work with the console
-
-Start the console from the repo root in its own terminal pane, and leave it running. It refreshes every 60 seconds and hands out QA work as soon as it's ready.
-
-```bash
-cd <repo>
-atm-bd queues --phase bk --all        # quick check that the setup reads cleanly
-atm-bd console --phase bk --dry-run   # first run: shows what it would do, sends nothing
-atm-bd console --phase bk             # the real thing
-```
-
-- `--github off` stops it reading pull requests, which saves GitHub quota.
-- `atm-bd show --phase bk` prints the last saved picture without starting anything. If that picture is stale and the console is not stopped, it says the console is not running instead.
-- Defaults for these options can live in `.atm-bd/console.toml`, under `[console]`.
-
-Run it from the repo root exactly; it fails from a subfolder.
-
-## When something goes wrong
-
-Every error names the setting or tool at fault, so paste it to Claude and ask for the fix. Most errors print the fix first, in backticks, then the error kind. The common ones:
-
-| You see | It means | Fix |
-| --- | --- | --- |
-| `--phase <phase> is required` | No phase given | Add `--phase <x>`; lowercase letters and digits only |
-| `` `set lead in <repo>/.atm-bd/phase-<x>.toml to a nonempty ATM identity` config_invalid lead `` | The phase file is from an older version | Add `lead = "<member>"` and a `[templates]` table by hand. `phase-config init` never overwrites a phase file, so to recreate it, move the old one aside first |
-| `config_invalid` naming a `templates.` key | A template entry is missing, unknown, or names a missing file | Keep exactly six: dev, fix, sanity, qa, plan_review, review. A leftover `dev_fix` is ignored |
-| `` `install atm-bd-orchestration into this repository` not_found <repo>/.atm-bd/atm-bd-orchestration/config.yaml `` | No settings file for the team | Run `atm-bd install atm-bd-orchestration` in the repo |
-| `not_found: install bd and retry` (or atm, git) | A tool is missing from PATH | Install it (see machine setup) |
-| `` `run atm teams add-member tool atm-bd --agent-type tool --model none to provision atm-bd@tool` not_found atm-bd@tool `` | The console's sender, `atm-bd` on the team `tool`, doesn't exist | Run the command it prints |
-| `io_failed` on `.atm.toml` | You launched from a subfolder, or the file is missing | `cd` to the repo root |
-| `lock_held` from `atm-bd cron` | A console is running for this phase | Nothing; the console is doing the work |
-| GitHub quota paused in the status bar | The GraphQL quota ran low | Wait for the reset it shows, or use `--github rest` |
-
-The console only reads files in the folder you start it from; it does not look in parent folders.
-
-The installer accepts Python 3.11 or newer when its interpreter can import pydantic, PyYAML and the same sc-compose wheel version as the CLI; if that probe fails, reinstall with `uv tool install --upgrade atm-bd`. Installed scripts still use Python 3.11 from their inline metadata. Internal `atm` and `bd` calls use the phase team, lead and code checkout plus repository `tool_identity` configuration; the caller's environment identifies the caller and never selects those settings.
+Every destination except `/prerelease` needs immutable releases enabled and the `develop`/`main` release-candidate flow. Edit a template only as a copy at a new path.
