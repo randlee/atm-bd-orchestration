@@ -17,7 +17,7 @@ PRIORITY_SPRINT: int = 2
 # Difficulty of a sprint or finding bead and the model classes allowed to take it (user ruling R14).
 # A roster `model` string matches a class when it contains the class name (e.g. "gpt-5.6-terra", "claude-opus-5-5").
 DIFFICULTY_MODELS: dict[str, tuple[str, ...]] = {
-    "hard": ("fable", "opus", "astra"),
+    "hard": ("fable", "opus", "astra", "sol"),
     "normal": ("terra", "opus", "sonnet"),
     "fast": ("luna", "haiku"),
 }
